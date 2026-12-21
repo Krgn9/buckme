@@ -1,0 +1,1198 @@
+<!doctype html><html lang="el"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#7a3f99"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" href="/icon-192.png?v=3">
+<title>BuckMe</title><meta name="apple-mobile-web-app-title" content="BuckMe">
+<style>
+:root{--bg:#000;--card:#1c1c1e;--card2:#2c2c2e;--tx:#f2f2f7;--mut:#8e8e93;--ac:#4f8cff;--ok:#32d17a;--bad:#ff5a5f;--warn:#ffb020}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px -apple-system,system-ui,sans-serif;padding:env(safe-area-inset-top) 14px 110px;max-width:720px;margin:auto}
+h1{font-size:32px;margin:18px 0 10px}h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:18px 4px 8px}
+.card{background:var(--card);border-radius:20px;padding:16px;margin-bottom:12px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.grid .card{margin:0}
+.big{font-size:28px;font-weight:700}.mut{color:var(--mut);font-size:13px}.row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0}
+.pos{color:var(--ok)}.neg{color:var(--bad)}
+.bar{height:8px;border-radius:9px;background:var(--card2);overflow:hidden;margin-top:6px}.bar>i{display:block;height:100%;border-radius:9px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:-1px}
+.tag{padding:2px 9px;border-radius:99px;font-size:12px;color:#000;font-weight:600}.ensima{background:var(--ok)}.cash{background:var(--warn)}.unknown{background:#888}
+button,input,select{font:inherit;color:var(--tx);background:var(--card2);border:0;border-radius:12px;padding:11px 14px}
+input,select{width:100%}button.p{background:var(--ac);font-weight:600}button.d{background:#5a2226;color:#ff9a9d}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.chip{padding:8px 12px;border-radius:99px;background:var(--card2);border:2px solid transparent}.chip.on{border-color:#fff}
+nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:696px;margin:auto;display:flex;background:#1c1c1ecc;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-radius:32px;padding:6px;border:1px solid #fff2}
+nav button{flex:1;background:none;border-radius:26px;color:var(--mut);font-size:11px;padding:8px 2px}nav button b{display:block;height:26px;margin-bottom:2px}nav button svg{display:block;margin:auto}nav button.on{background:#000a;color:var(--ac)}
+.fab{position:fixed;right:20px;bottom:calc(96px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;background:var(--ac);font-size:30px;padding:0;box-shadow:0 4px 16px #0008}
+.modal{position:fixed;inset:0;background:#000b;display:flex;align-items:flex-end;justify-content:center;z-index:9}.sheet{background:var(--card);border-radius:24px 24px 0 0;padding:18px;width:100%;max-width:720px;max-height:92vh;overflow:auto}
+.donut{width:160px;height:160px;border-radius:50%;margin:8px auto;position:relative}.donut::after{content:"";position:absolute;inset:34px;background:var(--card);border-radius:50%}
+.bars{display:flex;align-items:flex-end;gap:5px;height:120px;margin-top:10px}.bars div{flex:1;text-align:center;font-size:10px;color:var(--mut)}.bars i{display:block;background:var(--ac);border-radius:5px 5px 0 0;margin-bottom:3px}
+.top{display:flex;justify-content:space-between;align-items:center}.st{font-size:12px;color:var(--mut)}.err{color:var(--bad)}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+.logo{width:36px;height:36px;border-radius:9px;vertical-align:-6px;margin-right:10px}
+html{min-height:calc(100% + env(safe-area-inset-top));background:#000}
+body{min-height:100vh;min-height:100dvh;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+h1{font-size:30px;margin:8px 0 8px}
+:root{--navb:max(calc(env(safe-area-inset-bottom) - 14px),6px)}
+nav{bottom:var(--navb)}
+.fab{bottom:calc(var(--navb) + 78px)}
+.empty{text-align:center;padding:26px 12px}.empty b{display:block;font-size:16px;margin-bottom:4px}
+.last{padding:9px 0;margin:0;min-height:44px}
+#title{white-space:nowrap}body{display:flex;flex-direction:column}#app{flex:1;display:flex;flex-direction:column}#app>.grow{flex:1;display:flex;flex-direction:column}.grow>.empty{margin:auto}
+#splash{position:fixed;inset:0;height:calc(100% + env(safe-area-inset-top));min-height:100vh;z-index:1000;background:#8648ac;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .3s}
+#splash img{width:160px;height:160px}#splash span{color:#ece5dd;font:700 30px -apple-system,system-ui,sans-serif;margin-top:6px}
+.seg{display:flex;background:var(--card);border-radius:14px;padding:4px;margin-bottom:8px}.seg button{flex:1;background:none;padding:9px 0;color:var(--mut);font-size:14px}.seg button.on{background:var(--card2);color:var(--tx);font-weight:600}
+.ttl{text-align:center;flex:1;font-size:19px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0 12px}.stats div{text-align:center}.stats b{display:block;font-size:19px;white-space:nowrap}.stats span{font-size:11px;color:var(--mut)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:0 -8px}.cal>span{text-align:center;font-size:12px;color:var(--mut)}
+.day{position:relative;background:#1c1c1e;border-radius:12px;height:clamp(58px,calc((100dvh - 390px)/6),72px);display:flex;align-items:center;justify-content:center;border:2px solid transparent}
+.day span{position:absolute;top:2px;left:5px;font-size:11px;color:var(--mut)}.day b{font-size:14px;margin-top:8px;white-space:nowrap;letter-spacing:-.03em}.day.has span{color:#ffffffb0}
+.day.today{border-color:#4f8cff}.day.future{background:#111113}.day.future span{color:#5a5a60}
+.wk{display:grid;grid-template-columns:46px 1fr 78px;align-items:center;gap:10px;background:var(--card);border-radius:14px;padding:10px 12px;margin-bottom:6px;min-height:56px;border:2px solid transparent}.wk.today{border-color:var(--ac)}.wk small{display:block;color:var(--mut);font-size:11px}.wk b{text-align:right;font-size:15px}.wk .bar{margin:0;height:10px}
+.months{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.months div{background:var(--card);border-radius:16px;min-height:84px;padding:10px;display:flex;flex-direction:column;justify-content:space-between;border:2px solid transparent;font-size:13px}.months div.today{border-color:var(--ac)}.months b{font-size:15px}
+.paytag{display:inline-block;font-size:10px;font-weight:700;border:1px solid #fff3;border-radius:6px;padding:0 5px;margin-left:6px;color:var(--mut)}
+.sheet{min-height:70vh;padding-bottom:calc(18px + env(safe-area-inset-bottom))}#f_amt{font-size:34px;font-weight:700;text-align:center;padding:12px}
+.chips .chip{min-height:44px;display:flex;align-items:center;cursor:pointer}
+.save{width:100%;margin-top:14px;padding:16px;font-size:18px}
+.subline{padding-left:20px;font-size:13px;color:var(--mut)}.chip.sub{min-height:38px;font-size:14px}
+.sw{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 8px 30px;align-items:center}.sw span{width:30px;height:30px;border-radius:50%;border:2px solid transparent}.sw span.on{border-color:#fff}.sw input{width:44px;height:34px;padding:2px}
+/* ---- εμφάνιση τύπου iOS ---- */
+:root{--ac:#0A84FF;--ok:#30D158;--bad:#FF453A;--warn:#FF9F0A;--brand:#BF5AF2;--sep:#38383a}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+h1{font-size:34px;font-weight:800;letter-spacing:-.022em}
+.card{border-radius:22px}.grid .card{border-radius:22px}
+button,select,input{border-radius:14px;min-height:44px}
+button{transition:transform .18s cubic-bezier(.3,1.4,.5,1),background-color .2s,color .2s,opacity .2s;cursor:pointer}
+button:active,.chip:active,.day:active,.wk:active,.months div:active,.last:active,.sw span:active{transform:scale(.96)}
+.day,.chip,.wk,.months div,.last{transition:transform .18s cubic-bezier(.3,1.4,.5,1)}
+button.p{border-radius:999px}button.d{border-radius:999px}
+input:focus,select:focus{outline:2px solid var(--ac);outline-offset:0}
+.card>.row+.row{border-top:.5px solid var(--sep);padding-top:8px}
+.card>.row+.row.subline{border-top:0;padding-top:0}
+.last::after{content:"›";color:#636366;font-size:22px;margin-left:2px}.last>b{margin-left:auto}
+input[type=checkbox]{-webkit-appearance:none;appearance:none;width:51px!important;height:31px;min-height:31px;border-radius:99px;background:#39393d;padding:0;position:relative;flex:none;transition:background .25s}
+input[type=checkbox]::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 5px #0006;transition:transform .28s cubic-bezier(.3,1.35,.5,1)}
+input[type=checkbox]:checked{background:var(--ok)}input[type=checkbox]:checked::after{transform:translateX(20px)}
+.seg{position:relative;background:#1c1c1e;border-radius:11px;padding:2px}.seg button{position:relative;min-height:34px;padding:6px 0;border-radius:9px}.seg button.on{background:none}
+.seg i{position:absolute;top:2px;bottom:2px;left:2px;width:calc((100% - 4px)/3);border-radius:9px;background:#636366;box-shadow:0 1px 6px #0007}
+.day,.wk,.months div{border-radius:14px}
+.fab{background:var(--brand);box-shadow:0 6px 20px #bf5af266}
+.modal{background:#0007;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.sheet{background:#1c1c1ef2;backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);border-radius:28px 28px 0 0;padding-top:8px;box-shadow:0 -10px 40px #0008}
+.sheet::before{content:"";display:block;width:36px;height:5px;border-radius:9px;background:#5a5a5f;margin:0 auto 10px}
+#bar{position:fixed;left:0;right:0;top:0;padding:env(safe-area-inset-top) 0 0;text-align:center;font-weight:600;background:#000a;backdrop-filter:blur(24px) saturate(1.6);-webkit-backdrop-filter:blur(24px) saturate(1.6);border-bottom:.5px solid var(--sep);opacity:0;pointer-events:none;transition:opacity .2s;z-index:5}
+#bar span{display:block;padding:11px 0}#bar.show{opacity:1}
+/* κάτω μπάρα «υγρό γυαλί» */
+nav{background:#2c2c2e99;backdrop-filter:blur(24px) saturate(1.8);-webkit-backdrop-filter:blur(24px) saturate(1.8);border:.5px solid #ffffff2e;box-shadow:0 8px 28px #000a,inset 0 1px 0 #ffffff1f;touch-action:none;-webkit-user-select:none;user-select:none}
+nav button{position:relative;z-index:1;background:none;min-height:52px;transition:color .3s,transform .18s}
+nav button.on{background:none;color:var(--ac)}nav button:active{transform:scale(.97)}
+#pill{position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/5);pointer-events:none;will-change:transform;transition:transform .34s cubic-bezier(.3,1.3,.5,1)}
+#pill i{display:block;height:100%;border-radius:26px;background:linear-gradient(#ffffff2b,#ffffff14);box-shadow:inset 0 1px 0 #ffffff33,inset 0 -1px 0 #0004;transition:transform .22s ease}
+#pill.moving i{transform:scale(1.16,.94)}#pill.drag{transition:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.day{height:auto;aspect-ratio:1/1;min-width:0;border-radius:12px}.day b{font-size:13px;margin-top:9px}
+/* ρυθμίσεις: λίστες όπως στο iPhone */
+.list{background:var(--card);border-radius:14px;margin:0 0 22px;overflow:hidden}
+.li{display:flex;align-items:center;gap:12px;min-height:50px;padding:6px 14px;position:relative;cursor:pointer}
+.li+.li::before{content:"";position:absolute;top:0;left:14px;right:0;border-top:.5px solid var(--sep)}
+.li:active{background:#2c2c2e}.li .t{flex:1;min-width:0}.li .t small{display:block;color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li .v{color:var(--mut);white-space:nowrap}.li.go::after{content:"›";color:#636366;font-size:22px}
+.li input:not([type=checkbox]):not([type=color]),.li select{background:none;border:0;padding:0;min-height:38px;border-radius:6px}
+.li.field>label{margin:0;color:var(--tx);font-size:16px;white-space:nowrap}.li.field input:not([type=checkbox]),.li.field select{flex:1;min-width:0;width:auto;text-align:right;text-align-last:right;color:var(--mut)}
+.li.act{color:var(--ac);justify-content:center}.li.act.red{color:var(--bad)}
+.li .ic{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex:none}.li .ic svg{width:19px;height:19px;color:#fff}
+.li .minus{min-height:28px;width:28px;height:28px;border-radius:50%;padding:0;background:var(--bad);color:#fff;font-weight:700;flex:none;line-height:1}
+.cap{font-size:13px;color:var(--mut);margin:0 14px 6px;text-transform:uppercase;letter-spacing:.04em}
+.back{background:none;color:var(--ac);padding:0;margin-bottom:10px;font-size:17px}
+.colors{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;padding:14px;justify-items:center}.colors span,.colors input{width:36px;height:36px;border-radius:50%;border:0;padding:0;min-height:36px;cursor:pointer}
+.colors span.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px #fff}.colors input{background:conic-gradient(red,#ff0,#0f0,#0ff,#00f,#f0f,red)}.colors input::-webkit-color-swatch-wrapper{padding:0}.colors input::-webkit-color-swatch{opacity:0}
+.big-btn{width:100%;margin:0 0 22px}
+.day b,.months b{text-shadow:0 1px 3px #000a;color:#fff}.day b.long{font-size:11px;letter-spacing:-.05em}.months b.mut{color:var(--mut)}
+.back{align-self:flex-start}
+.streak{display:flex;align-items:center;gap:14px}.streak .n{font-size:40px;font-weight:800;line-height:1}.streak svg{width:46px;height:46px;flex:none}
+.week{display:flex;justify-content:space-between;margin-top:14px}.week div{text-align:center;font-size:11px;color:var(--mut)}.week i{display:block;width:30px;height:30px;border-radius:50%;background:var(--card2);margin-bottom:4px}.week i.on{background:var(--warn)}
+.medals{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 8px}.medal{text-align:center;font-size:12px;line-height:1.25;cursor:pointer}.medal svg{width:84px;height:84px;display:block;margin:0 auto 6px}
+.medal small{display:block;color:var(--mut);font-size:11px;margin-top:2px}.medal.off{opacity:.38}.medal.off svg{filter:grayscale(1)}
+.seg.two i{width:calc((100% - 4px)/2)}
+input,select{min-width:0;max-width:100%}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;width:auto}
+.modal{top:0;bottom:auto;height:100vh;height:100dvh}
+.sheet{min-height:0;max-height:calc(100% - 20px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-left:14px;padding-right:14px}
+.sbar{position:sticky;top:-8px;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 -14px 12px;padding:8px 14px;background:#1c1c1e}
+.sbar b{font-size:17px;text-align:center;flex:1}.pill{border-radius:999px;min-height:36px;padding:6px 14px;font-size:15px;color:var(--ac);background:#2c2c2e}
+.pill.go{background:var(--ac);color:#fff;font-weight:600}.pill:disabled{background:#2c2c2e;color:#636366}
+.sheet .list{background:#2c2c2e;margin-bottom:14px}.sheet .li .row{flex:1;margin:0;padding:0;min-height:0}.sheet .li:active{background:none}
+.li.field input.amt{font-size:28px;font-weight:700;color:var(--tx)}
+.paybar{display:flex;width:100%;background:#1c1c1e;border-radius:11px;padding:2px}.paybar .chip{flex:1;display:flex;align-items:center;justify-content:center;border:0;background:none;border-radius:9px;min-height:36px;padding:4px}.paybar .chip.on{background:#636366}
+.li.field input.pillin{font-size:15px;flex:0 1 auto;min-width:0;width:auto;background:#3a3a3c;border-radius:10px;padding:6px 10px;color:var(--tx);min-height:36px}.li.field input.pillin+input.pillin{margin-left:-6px}
+.li.field>label:has(~.pillin){margin-right:auto}
+.cats{padding:10px 12px}.hint{font-size:12px;color:var(--mut);margin:-8px 14px 10px;min-height:0}.warnline{color:var(--warn);font-size:13px;margin:0 14px 10px}
+.coin{display:flex;width:84px;height:84px;margin:0 auto 6px;border-radius:50%;padding:6px;box-shadow:0 6px 14px #000a,inset 0 1px 1px #fff8}
+.coin>span{flex:1;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 3px 8px #000a,0 0 0 1px #0006}
+.coin.dim{opacity:.75}.medal.off{opacity:.45}.medal.off svg{filter:none}.medal svg{width:34px;height:34px;margin:0;display:block}
+.streak svg{width:30px;height:30px}.flame{width:52px;height:52px;border-radius:50%;background:#ff9f0a22;display:flex;align-items:center;justify-content:center;flex:none}.streak .n{font-size:34px}
+.week i{display:flex;align-items:center;justify-content:center;font-style:normal;color:#fff;font-weight:700;border:2px solid transparent;margin:0 auto 4px}.week i.on{background:var(--ac)}.week .now i{border-color:#fff}.week div{flex:1}
+.betfree{display:flex;align-items:center;gap:8px;margin-top:12px;padding-top:10px;border-top:.5px solid var(--sep);font-size:14px}.betfree svg{width:18px;height:18px}
+#warn{position:fixed;inset:0;z-index:50;background:#000e;display:flex;align-items:center;justify-content:center;padding:28px;text-align:center}#warn>div{max-width:340px;width:100%}#warn h3{font-size:28px;margin:12px 0 8px}#warn p{font-size:17px;line-height:1.45;color:#ebebf5cc}
+#warn button{display:block;width:100%;margin-top:10px;padding:15px;font-size:17px;border-radius:999px}#w_yes{background:none;color:var(--bad)}
+.medal.shame .coin{background:#4a0f12;box-shadow:0 0 0 2px var(--bad),0 6px 14px #000a;opacity:1}.medal.shame .coin>span{background:#1c0708!important}.medal.shame svg{stroke:var(--bad)}.medal.shame b,.medal.shame small{color:var(--bad)}
+.hdate{font-size:17px;color:var(--mut);margin:-4px 4px 12px;text-transform:capitalize}
+.wallet .big{font-size:34px}.split{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 2px}.split>div{background:var(--card2);border-radius:14px;padding:10px 12px}.split span{display:block;font-size:12px;color:var(--mut)}.split b{font-size:19px}
+.seg.four{margin-bottom:14px;background:#2c2c2e}.seg.four button{flex:1;font-size:13px;padding:6px 0}.seg.four button.on{background:#636366}
+.medal.r1:not(.off) .coin{box-shadow:0 4px 10px #000a,inset 0 1px 1px #fff8}.medal.r2:not(.off) .coin{box-shadow:0 0 18px #2f8cffaa,inset 0 1px 1px #fff8}
+.medal.r3:not(.off) .coin{box-shadow:0 0 24px #ffc83dcc,0 0 6px #fff6,inset 0 1px 1px #fff}.medal.r2 small{color:#5aa9ff}.medal.r3 small{color:#ffc83d}.medal.r2:not(.off) .coin>span{background:radial-gradient(circle at 35% 28%,#1f4f8f,#081a33)!important}.medal.r3:not(.off) .coin>span{background:radial-gradient(circle at 35% 28%,#7a5a10,#2a1d02)!important}
+.pcts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;text-align:center}.pcts span{display:block;font-size:12px;color:var(--mut)}.pcts b{display:block;font-size:40px;font-weight:800}.pcts small{color:var(--mut)}.leftsay{margin:12px 0 4px;font-size:16px}
+.seg.big3{border:1px solid #bf5af266;padding:3px}.seg.big3 button{min-height:44px;font-size:15px;font-weight:600}.seg.big3 i{background:var(--brand);top:3px;bottom:3px}.seg.big3 button.on{color:#fff}
+.qhead{margin:0 4px}.qhead h2{margin:6px 0 8px}.link{background:none;color:var(--ac);min-height:32px;padding:0;font-size:14px}
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.quick button{background:var(--card);border-radius:18px;padding:10px 12px;text-align:left;display:grid;grid-template-columns:auto 1fr;gap:2px 0;align-items:center;min-height:62px}
+.quick button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.quick button b{grid-column:2;font-size:17px}.quick button.add{display:flex;justify-content:center;color:var(--ac)}
+#toast{position:fixed;left:14px;right:14px;bottom:calc(var(--navb) + 76px);max-width:696px;margin:auto;z-index:8;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#2c2c2ef5;border-radius:18px;padding:8px 8px 8px 16px;box-shadow:0 8px 28px #000a}#toast button{background:none;color:var(--ac);font-weight:600}
+.quick button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.minis{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.minis span{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#7a8290}.minis span.r2{background:#2f8cff}.minis span.r3{background:#d9a21b}.minis span.bad{background:#a3242a}
+#story{position:fixed;inset:0;z-index:40;color:#fff;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 10px) 18px calc(env(safe-area-inset-bottom) + 18px);touch-action:none;-webkit-user-select:none;user-select:none;text-align:center}
+#story .prog{display:flex;gap:4px}#story .prog i{flex:1;height:3px;border-radius:9px;background:#ffffff45}#story .prog i.on{background:#fff}
+#story .x{align-self:flex-end;background:#0004;border-radius:50%;width:40px;padding:0;margin-top:10px}
+#story .slide{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;overflow:hidden}#story p{font-size:20px;margin:8px 0;opacity:.92}
+#story .huge{font-size:clamp(38px,13vw,68px);font-weight:900;letter-spacing:-.03em;line-height:1.05;margin:6px 0;max-width:100%;overflow-wrap:anywhere}#story .huge.neg{color:#ffd0cc}
+#story .medals{width:100%;margin-top:10px}#story .coin{width:64px;height:64px}#story .medal b,#story .medal small{color:#fff!important}#story button:not(.x){margin-top:28px;background:#fff;color:#000;border-radius:999px;padding:14px 34px;font-weight:700}
+.li.field input[type=time].pillin{flex:0 0 94px;padding:6px 8px}.li.pad{gap:6px;cursor:default}.li.pad button{flex:1;min-height:40px;padding:0;border-radius:11px;background:#2b3448;border:1px solid #ffffff1f;font-weight:700;font-size:15px}.li.pad button.clr{flex:.6;background:#3a3a3c;color:var(--mut)}
+.li.pad::before,.li.pad+.li::before{left:14px}
+:root{--sat:env(safe-area-inset-top,0px)}
+body{padding-top:calc(max(var(--sat),6px) + 8px)}
+.sheet{max-height:calc(100% - max(var(--sat),12px) - 14px)}
+#bar{padding-top:var(--sat)}
+#story{padding-top:calc(max(var(--sat),12px) + 10px)}
+#warn{padding-top:calc(var(--sat) + 28px)}
+/* «Σίγουρα;»: κόκκινη η Ακύρωση, μπλε το ναι */
+#w_no{background:var(--bad);color:#fff;font-weight:700}#w_yes{background:var(--ac);color:#fff;font-weight:600}
+.debt .drow{padding:10px 0;border-top:.5px solid var(--sep);cursor:pointer}.debt .row{margin:2px 0}.netline{border-top:.5px solid var(--sep);padding-top:8px;margin-bottom:0}
+.damt{display:flex;align-items:center;gap:10px}.plus{width:40px;height:40px;min-height:40px;border-radius:50%;padding:0;background:var(--ac);color:#fff;font-size:24px;line-height:1;flex:none}
+:root{--ac:#9b4fd0;--brand:#9b4fd0}
+.fab{box-shadow:0 6px 20px #9b4fd066}
+.li.pad button{background:#3a2350;border-color:#9b4fd088}
+.li.pad button.clr{background:#2e2338;color:#c9a7e6}
+.link,.pill,.back,.li.act,.quick button.add,#toast button{color:#c07cf0}
+.li.act.red{color:var(--bad)}.pill.go{color:#fff}.pill:disabled{color:#636366}
+.day.today{border-color:var(--ac)}
+input[type=checkbox]:checked{background:var(--ac)}
+.seg i,.seg.four button.on,.paybar .chip.on{background:var(--ac)}.seg button.on,.paybar .chip.on{color:#fff}
+.sheet .cats .chip{background:#3a3a3c}.sheet .cats .chip.on:not([data-cat]):not(.sub){background:var(--ac);color:#fff}
+</style></head><body>
+<div id="splash"><img src="/icon-512.png?v=3" alt=""><span>BuckMe</span></div>
+<script>setTimeout(function(){var s=document.getElementById("splash");s.style.opacity=0;setTimeout(function(){s.remove();document.querySelector('meta[name="theme-color"]').content="#000000"},320)},2000)</script>
+<div class="top"><h1 id="title"></h1><span class="st" id="st"></span></div>
+<div id="app"></div>
+<button class="fab" id="fab">＋</button>
+<nav id="nav"></nav>
+<div id="modal"></div>
+<div id="bar"><span></span></div>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const eur=n=>(+n||0).toLocaleString("el-GR",{minimumFractionDigits:2,maximumFractionDigits:2})+" €";
+const hr=n=>(+n||0).toLocaleString("el-GR",{maximumFractionDigits:1})+" ω";
+const MN=["Ιανουάριος","Φεβρουάριος","Μάρτιος","Απρίλιος","Μάιος","Ιούνιος","Ιούλιος","Αύγουστος","Σεπτέμβριος","Οκτώβριος","Νοέμβριος","Δεκέμβριος"];
+const TL={ensima:"Ενσημα/κάρτα",cash:"Μετρητά",unknown:"—"};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+let S=JSON.parse(localStorage.wt_state||'{"categories":[],"expenses":[],"goals":{},"work":{},"tips":[],"tip_jobs":[]}');S.tips=S.tips||[];S.tip_jobs=S.tip_jobs||[];
+let Q=JSON.parse(localStorage.wt_queue||"[]");
+let tab="home", month=today().slice(0,7), online=true, busy=false;
+function workFor(y){
+  if(S.work&&S.work.year===+y&&!S.work.error)return S.work;
+  try{return JSON.parse(localStorage["wt_work_"+y]||"null")}catch(e){return null}}
+const save=()=>{if(S.work&&S.work.year&&!S.work.error){const w=S.work;localStorage["wt_work_"+w.year]=JSON.stringify({year:w.year,months:w.months,day_earn:w.day_earn,pay_months:w.pay_months})}
+  localStorage.wt_state=JSON.stringify(S);localStorage.wt_queue=JSON.stringify(Q)};
+// κατηγορίες δύο επιπέδων: η υποκατηγορία (parent) παίρνει πάντα το χρώμα της γενικής
+const rawCat=id=>S.categories.find(c=>c.id===id)||{name:"Άλλο",color:"#94a3b8",id:"other"};
+const cat=id=>{const c=rawCat(id);return c.parent?{...c,color:rawCat(c.parent).color}:c};
+const rootOf=id=>{const c=rawCat(id);return c.parent?rawCat(c.parent).id:c.id};
+const gens=()=>S.categories.filter(c=>!c.parent), kids=id=>S.categories.filter(c=>c.parent===id);
+function subRows(list,gid){const by={};list.forEach(e=>{if(rootOf(e.cat)===gid&&rawCat(e.cat).parent)by[e.cat]=(by[e.cat]||0)+e.amount});
+  return Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="row subline"><span>${esc(cat(k).name)}</span><span>${eur(v)}</span></div>`).join("")}
+const goals=m=>Object.assign({},S.goals.default||{},S.goals[m]||{});
+
+// ---- τοπική εφαρμογή ενεργειών (δουλεύει και offline) + συγχρονισμός ----
+function applyLocal(op){
+  if(op.op==="put_expense"){const i=S.expenses.findIndex(e=>e.id===op.e.id);i<0?S.expenses.push(op.e):S.expenses[i]=op.e}
+  else if(op.op==="put_tip"){const i=S.tips.findIndex(e=>e.id===op.e.id);i<0?S.tips.push(op.e):S.tips[i]=op.e}
+  else if(op.op==="del_tip")S.tips=S.tips.filter(e=>e.id!==op.id);
+  else if(op.op==="del_expense")S.expenses=S.expenses.filter(e=>e.id!==op.id);
+  else if(op.op==="set_categories")S.categories=op.cats;
+  else if(op.op==="set_jobs"){S.jobs=op.jobs;S.ignore_titles=op.ignore;S.tips.forEach(t=>t.job=op.renames[t.job]||t.job);
+    S.tip_jobs=Object.entries(op.jobs).filter(([n,j])=>j.tips).map(([n])=>n);
+    S.job_options=Object.entries(op.jobs).flatMap(([n,j])=>j.venues?Object.keys(j.venues).map(v=>n+"|"+v):[n])}
+  else if(op.op==="assign"){S.assign=S.assign||{};if(op.job===null)delete S.assign[op.title];else S.assign[op.title]=op.job;
+    if(S.work&&S.work.pending)S.work.pending=S.work.pending.filter(p=>p.title!==op.title)}
+  else if(op.op==="set_goals")S.goals[op.month]=op.goals;
+  else if(op.op==="put_money")S.money=[...(S.money||[]).filter(x=>x.id!==op.e.id),op.e];
+  else if(op.op==="del_money")S.money=(S.money||[]).filter(x=>x.id!==op.id);
+  else if(op.op==="put_jar")S.jars=(S.jars||[]).some(x=>x.id===op.e.id)?S.jars.map(x=>x.id===op.e.id?op.e:x):[...(S.jars||[]),op.e];
+  else if(op.op==="del_jar")S.jars=(S.jars||[]).filter(x=>x.id!==op.id);
+  else if(op.op==="put_transfer")S.transfers=[...(S.transfers||[]).filter(x=>x.id!==op.e.id),op.e];
+  else if(op.op==="del_transfer")S.transfers=(S.transfers||[]).filter(x=>x.id!==op.id);
+  else if(op.op==="set_sources")S.sources=op.list;
+  else if(op.op==="put_debt")S.debts=(S.debts||[]).some(x=>x.id===op.e.id)?S.debts.map(x=>x.id===op.e.id?op.e:x):[...(S.debts||[]),op.e];
+  else if(op.op==="del_debt")S.debts=(S.debts||[]).filter(x=>x.id!==op.id);
+  else if(op.op==="put_quick")S.quick=[...(S.quick||[]).filter(x=>x.id!==op.e.id),op.e];
+  else if(op.op==="del_quick")S.quick=(S.quick||[]).filter(x=>x.id!==op.id);
+  else if(op.op==="put_pay")S.pays=[...(S.pays||[]).filter(x=>x.id!==op.e.id),op.e];
+  else if(op.op==="del_pay")S.pays=(S.pays||[]).filter(x=>x.id!==op.id);
+  else if(op.op==="put_manual_shift")S.manual_shifts=[...(S.manual_shifts||[]).filter(x=>x.id!==op.e.id),op.e];
+  else if(op.op==="del_manual_shift")S.manual_shifts=(S.manual_shifts||[]).filter(x=>x.id!==op.id);
+  else if(op.op==="put_mark")S.marks=[...(S.marks||[]).filter(m=>m.date!==op.date),{date:op.date}];
+  else if(op.op==="del_mark")S.marks=(S.marks||[]).filter(m=>m.date!==op.date);
+}
+function act(op){applyLocal(op);Q.push(op);save();render();sync()}
+async function api(path,body){const r=await fetch(path,body?{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)}:{});const j=await r.json();if(j.error)throw new Error(j.error);return j}
+async function sync(refresh){
+  if(busy)return;busy=true;
+  try{
+    const y=month.slice(0,4), sent=Q.length;
+    const j=Q.length?await api("/api/sync",{ops:Q}):await api("/api/state?year="+y+(refresh?"&refresh=1":""));
+    Q=Q.slice(sent);
+    if(!Q.length){S=j;} 
+    if(j.work&&j.work.year!=+y&&Q.length===0){S=await api("/api/state?year="+y)}
+    online=true;
+  }catch(e){online=false}
+  busy=false;save();render();
+}
+addEventListener("online",()=>sync());document.addEventListener("visibilitychange",()=>!document.hidden&&sync());
+
+// ---- υπολογισμοί ----
+const num=v=>{let t=String(v??"").replace(/[\s€]/g,"");if(t.includes(","))t=t.replace(/\./g,"").replace(",",".");return /^\d*\.?\d+$|^\d+\.$/.test(t)?parseFloat(t):NaN};
+const shown=v=>v===""||v==null?"":String(v).replace(".",",");
+const extras=p=>(S.money||[]).filter(m=>m.kind==="income"&&m.date.startsWith(p));
+// μεταφορικά που επιστρέφει η δουλειά: μετράνε και ως έξοδο και ως έσοδο
+const reimb=p=>S.expenses.filter(e=>e.reimb_job&&e.date.startsWith(p));
+const mexp=m=>S.expenses.filter(e=>e.date.startsWith(m));
+const sum=a=>a.reduce((s,e)=>s+e.amount,0);
+function earned(m){const w=workFor(m.slice(0,4)),b=(w&&w.months&&w.months[+m.slice(5)])||{earned:0,hours:0,days:0};
+  const t=(S.tips||[]).filter(x=>x.date.startsWith(m)).reduce((a,x)=>a+x.amount,0);const back=sum(reimb(m)),adj=(S.pays||[]).filter(x=>x.month===m).reduce((a,x)=>a+x.amount-x.expected,0);const extra=sum(extras(m));return {...b,tips:t,back,adj,extra,earned:b.earned+t+back+adj+extra}}
+function bar(v,max,color){const p=max>0?Math.min(100,v/max*100):0;return `<div class="bar"><i style="width:${p}%;background:${v>max&&max>0?"var(--bad)":color}"></i></div>`}
+
+// ---- πορτοφόλι: μετρητά, κάρτα και κουμπαράς ----
+const accOf=e=>e.pay==="card"||e.pay==="iris"?"card":"cash";
+// όλες οι κινήσεις: όσα μπήκαν/βγήκαν με το χέρι, τα tips (μετρητά) και τα έξοδα
+function flows(){return [...(S.transfers||[]).flatMap(x=>[{date:x.date,acc:x.src,amount:-x.amount},{date:x.date,acc:x.src==="cash"?"card":"cash",amount:x.amount}]),...(S.debts||[]).flatMap(q=>[...(q.into?[{date:q.date,acc:q.into,amount:q.total}]:[]),...(q.pays||[]).filter(x=>x.acc).map(x=>({date:x.date,acc:x.acc,amount:-x.amount}))]),...(S.pays||[]).filter(x=>x.wallet!==false).map(x=>({date:x.date,acc:x.acc,amount:x.amount})),...(S.money||[]).map(m=>({date:m.date,acc:m.acc,amount:m.amount})),...(S.tips||[]).map(t=>({date:t.date,acc:"cash",amount:t.amount})),
+  ...S.expenses.map(e=>({date:e.date,acc:accOf(e),amount:-e.amount}))]}
+function wallet(until){const w={cash:0,card:0};flows().forEach(f=>{if(!until||f.date<=until)w[f.acc]+=f.amount});w.cash=Math.round(w.cash*100)/100;w.card=Math.round(w.card*100)/100;w.total=w.cash+w.card;return w}
+const inJars=()=>(S.jars||[]).reduce((a,j)=>a+j.cash+j.card,0);
+function walletCard(){const w=wallet(),jar=inJars(),has=(S.money||[]).length;
+  return `<div class="card wallet" onclick="openWallet()"><div class="mut">Σύνολο</div><div class="big ${w.total<0?"neg":""}">${eur(w.total)}</div>
+  <div class="split">${[["Μετρητά","cash"],["Κάρτα","card"]].map(([l,k])=>{const kept=(S.jars||[]).reduce((a,j)=>a+j[k],0);return `<div><span>${l}</span><b class="${w[k]<0?"neg":""}">${eur(w[k])}</b>${kept?`<span>διαθέσιμα ${eur(w[k]-kept)}</span>`:""}</div>`}).join("")}</div>
+  ${jar?`<div class="mut">Στον κουμπαρά ${eur(jar)} · ελεύθερα ${eur(w.total-jar)}</div>`:""}${has?"":`<div class="mut" style="color:var(--warn)">Πάτα εδώ και γράψε πόσα έχεις τώρα.</div>`}</div>`}
+let walletMode="set";
+function openWallet(mode){walletMode="set";const w=wallet();
+  const modes={set:"Έχω τώρα"};
+  const field=(id,l,ph)=>`<div class="li field"><label>${l}</label><input id="${id}" class="amt" type="text" inputmode="decimal" autocomplete="off" placeholder="${ph}" oninput="walletOk()"></div>`;
+  const hist=(S.money||[]).filter(m=>m.kind!=="income").slice().reverse().slice(0,8);
+  const due=walletMode==="in"?payRows().filter(r=>!r.paid):[];
+  sheet(sheetBar("Πορτοφόλι","saveWallet()")+`<div class="list"><div class="li act" onclick="openIncome()">＋ Πήρα χρήματα (έσοδο)</div><div class="li act" onclick="openMove()">⇄ Μεταφορά μετρητά ↔ κάρτα</div></div><div class="cap">Διόρθωση υπολοίπου</div>`+
+  (walletMode==="set"?`<div class="list">${field("w_cash","Μετρητά",shown(w.cash))}${field("w_card","Κάρτα",shown(w.card))}</div><div class="hint">Γράψε όσα έχεις πραγματικά τώρα. Όσα χρωστάς γράψ' τα ξεχωριστά στο «Χρωστάω».</div>`
+   :`<div class="list">${field("w_amt","Ποσό (€)","0")}${pad("w_amt")}<div class="li field"><label>Πού</label><select id="w_acc"><option value="cash">Μετρητά</option><option value="card">Κάρτα</option></select></div><div class="li field"><label>Σημείωση</label><input id="w_note" placeholder="${walletMode==="in"?"π.χ. δώρο":walletMode==="borrow"?"από ποιον":"προαιρετικό"}"></div></div>`)+
+  (due.length?`<div class="cap">Είναι μισθός; Πάτα εδώ</div><div class="list">${due.map(r=>`<div class="li go" onclick="openPay('${esc(r.id)}')"><span class="t">${esc(r.job)}<small>${mName(r.month)}</small></span><span class="v">${eur(r.expected)}</span></div>`).join("")}</div>`:"")+
+  (hist.length?`<div class="cap">Τελευταίες κινήσεις</div><div class="list">${hist.map(m=>`<div class="li" onclick="delMoney('${esc(m.id)}')"><span class="t">${esc(m.note||{set:"Διόρθωση υπολοίπου",in:"Πήρα",out:"Έβγαλα",borrow:"Δανείστηκα",repay:"Ξεπλήρωσα"}[m.kind])}<small>${m.date.split("-").reverse().join("/")} · ${m.acc==="card"?"κάρτα":"μετρητά"}</small></span><b class="${m.amount<0?"neg":"pos"}">${signed(m.amount)}€</b></div>`).join("")}</div>`:""));
+}
+const signedNum=v=>{const t=String(v).trim().replace(/^\+/,"").replace("−","-"),neg=t.startsWith("-"),n=num(neg?t.slice(1):t);return neg?-n:n};
+function walletOk(){const ok=walletMode==="set"?!isNaN(signedNum($("#w_cash").value))||!isNaN(signedNum($("#w_card").value)):num($("#w_amt").value)>0;$("#s_save").disabled=!ok}
+function saveWallet(){
+  if(walletMode==="set"){const w=wallet();for(const acc of ["cash","card"]){const v=signedNum($("#w_"+acc).value);if(isNaN(v))continue;const diff=Math.round((v-w[acc])*100)/100;
+      if(diff||!(S.money||[]).length)act({op:"put_money",e:{id:uid(),date:today(),acc,amount:diff,kind:"set",note:""}})}}
+  else{const a=num($("#w_amt").value);if(!(a>0))return;act({op:"put_money",e:{id:uid(),date:today(),acc:$("#w_acc").value,amount:walletMode==="out"?-a:a,kind:walletMode,note:$("#w_note").value}})}
+  closeForm()}
+function delMoney(id){if(confirm("Διαγραφή αυτής της κίνησης;")){act({op:"del_money",id});closeForm()}}
+// -- πληρωμές: τι υπολογίστηκε και τι ήρθε --
+const lastOf=k=>monthDates(k).pop();
+const yearDiff=(y,job)=>(S.pays||[]).filter(x=>x.month.startsWith(y+"-")&&(!job||x.job===job)).reduce((a,x)=>a+x.amount-x.expected,0);
+// η διαφορά μετράει στην τελευταία μέρα του μήνα που δούλεψες
+const payDiff=date=>(S.pays||[]).filter(x=>lastOf(x.month)===date).reduce((a,x)=>a+x.amount-x.expected,0);
+function payRows(){
+  const w=S.work||{},rows={};
+  Object.entries(w.pay_months||{}).forEach(([m,jobs])=>Object.entries(jobs).forEach(([job,v])=>{rows[job+"|"+m]={job,month:m,expected:v}}));
+  reimb(String(w.year||"")+"-").forEach(e=>{const k=e.reimb_job+"|"+e.date.slice(0,7),r=rows[k]||(rows[k]={job:e.reimb_job,month:e.date.slice(0,7),expected:0});r.expected+=e.amount});
+  (S.pays||[]).filter(x=>x.month.startsWith(String(w.year||""))).forEach(x=>{if(!rows[x.id])rows[x.id]={job:x.job,month:x.month,expected:x.expected}});
+  return Object.entries(rows).map(([id,r])=>({id,...r,expected:Math.round(r.expected*100)/100,paid:(S.pays||[]).find(x=>x.id===id)}))
+    .filter(r=>r.month<=today().slice(0,7)).sort((a,b)=>b.month.localeCompare(a.month)||a.job.localeCompare(b.job));
+}
+function paySection(){
+  const rows=payRows();
+  return `<h2>Πληρωμές</h2><div class="list">`+(rows.length?rows.map(r=>{const x=r.paid,d=x?Math.round((x.amount-r.expected)*100)/100:0;
+    return `<div class="li go" onclick="openPay('${esc(r.id)}')"><span class="t">${esc(r.job)}<small>${MN[+r.month.slice(5)-1].slice(0,3)} · υπολ. ${eur(r.expected)}</small></span>`+
+      `<span class="v" style="text-align:right">${x?`<b class="${d<0?"neg":"pos"}">${eur(x.amount)}</b><br><small class="${d?(d<0?"neg":"pos"):"pos"}">${d?"Με απόκλιση "+signed(d)+" €":"✓ Επιβεβαιώθηκε"}</small>`:`<small style="color:var(--warn)">Αναμένεται</small>`}</span>`+`</div>`}).join("")
+    :`<div class="li"><span class="t mut">Όταν περαστούν μέρες δουλειάς, εδώ θα επιβεβαιώνεις τι πληρώθηκες.</span></div>`)+`</div>`;
+}
+function openPay(id){
+  const r=payRows().find(x=>x.id===id);if(!r)return;const x=r.paid;
+  sheet(sheetBar("Πληρωμή",`savePay('${esc(id)}')`,true)+`<div class="cap">${esc(r.job)} · ${mName(r.month)}</div>
+  <div class="list"><div class="li"><span class="t">Υπολογισμένο</span><b>${eur(r.expected)}</b></div>
+  <div class="li field"><label>Πήρα</label><input id="p_amt" class="amt" type="text" inputmode="decimal" autocomplete="off" value="${shown(x?x.amount:r.expected)}" oninput="payCheck(${r.expected})"></div>${pad("p_amt")}
+  <div class="li"><span class="t">Διαφορά</span><b id="p_diff"></b></div>${x?"":`<div class="li act" onclick="$('#p_amt').value='${shown(r.expected)}';savePay('${esc(id)}')">✓ Ήρθε σωστά, επιβεβαίωση</div>`}</div>
+  <div class="list"><div class="li field"><label>Πού μπήκαν</label><select id="p_acc"><option value="card" ${x&&x.acc==="cash"?"":"selected"}>Κάρτα / τράπεζα</option><option value="cash" ${(x?x.acc==="cash":((S.jobs||{})[r.job]||{}).type==="cash")?"selected":""}>Μετρητά</option></select></div>
+  <div class="li field"><label>Πότε</label><input id="p_date" type="date" value="${x?x.date:today()}"></div>
+  <div class="li"><span class="t">Να μπει στο υπόλοιπο<small>Κλείσ' το αν τα έχεις ήδη μετρήσει</small></span><input type="checkbox" id="p_wallet" ${x&&x.wallet===false?"":"checked"}></div>
+  <div class="li field"><label>Σημείωση</label><input id="p_note" placeholder="π.χ. λείπουν 2 ώρες" value="${esc(x?x.note||"":"")}"></div></div>
+  ${x?`<div class="list"><div class="li act red" onclick="delPay('${esc(id)}')">Ακύρωση επιβεβαίωσης</div></div>`:""}`);
+  payCheck(r.expected);
+}
+function payCheck(expected){const a=num($("#p_amt").value),el=$("#p_diff");$("#s_save").disabled=isNaN(a);
+  if(isNaN(a)){el.textContent="—";el.className="";return}const d=Math.round((a-expected)*100)/100;el.textContent=d?signed(d)+" €":"Σωστά ✓";el.className=d<0?"neg":"pos"}
+function savePay(id){const r=payRows().find(x=>x.id===id),a=num($("#p_amt").value);if(!r||isNaN(a))return;
+  act({op:"put_pay",e:{id,job:r.job,month:r.month,expected:r.expected,amount:a,acc:$("#p_acc").value,date:$("#p_date").value||today(),wallet:$("#p_wallet").checked,note:$("#p_note").value}});closeForm()}
+function delPay(id){if(confirm("Να ακυρωθεί η επιβεβαίωση αυτής της πληρωμής;")){act({op:"del_pay",id});closeForm()}}
+// -- χρωστάω --
+const repaid=q=>(q.pays||[]).reduce((a,x)=>a+x.amount,0), owes=q=>Math.max(0,Math.round((q.total-repaid(q))*100)/100);
+const debtTotal=()=>(S.debts||[]).reduce((a,q)=>a+owes(q),0);
+function debtCard(){
+  const list=(S.debts||[]).slice().sort((a,b)=>(owes(b)>0)-(owes(a)>0)),t=debtTotal();
+  if(!list.length)return `<div class="list"><div class="li act" onclick="newDebt()">＋ Χρωστάω σε κάποιον</div></div>`;
+  return `<div class="card debt"><div class="row"><span class="mut">Χρωστάω</span><button class="link" onclick="debtMenu()">＋ Νέο</button></div><div class="big ${t?"neg":"pos"}">${eur(t)}</div>`+
+    list.map(q=>`<div class="drow" onclick="openDebt('${esc(q.id)}')"><div class="row"><span>${esc(q.who)}</span><span class="damt"><b class="${owes(q)?"":"pos"}">${owes(q)?eur(owes(q)):"Ξεπληρώθηκε ✓"}</b></span></div>${bar(repaid(q),q.total*1.0000001,"var(--ok)")}<div class="mut">Έδωσα ${eur(repaid(q))} από ${eur(q.total)}</div></div>`).join("")+
+    `<div class="row netline"><span class="mut">Καθαρό (σύνολο − χρωστάω)</span><b class="${wallet().total-t<0?"neg":"pos"}">${eur(wallet().total-t)}</b></div></div>`;
+}
+function debtMenu(){const open=(S.debts||[]).filter(q=>owes(q)>0);
+  sheet(`<div class="sbar"><button class="pill" onclick="closeForm()">Ακύρωση</button><b>Χρωστάω</b><span style="width:86px"></span></div>`+
+  (open.length?`<div class="cap">Έδωσα πίσω</div><div class="list">${open.map(q=>`<div class="li go" onclick="openDebt('${esc(q.id)}','pay')"><span class="t">${esc(q.who)}<small>μένουν ${eur(owes(q))}</small></span></div>`).join("")}</div>`:"")+
+  `<div class="list"><div class="li act" onclick="newDebt()">＋ Νέο χρέος</div></div>`+
+  ((S.debts||[]).length?`<div class="cap">Επεξεργασία ή διαγραφή</div><div class="list">${S.debts.map(q=>`<div class="li go" onclick="openDebt('${esc(q.id)}','pay')"><span class="t">${esc(q.who)}<small>συνολικά ${eur(q.total)}</small></span></div>`).join("")}</div>`:""))}
+const accSelect=(id,label,first)=>`<div class="li field"><label>${label}</label><select id="${id}">${first}<option value="cash">Μετρητά</option><option value="card">Κάρτα</option></select></div>`;
+function newDebt(){sheet(sheetBar("Νέο χρέος","saveNewDebt()")+`<div class="list"><div class="li field"><label>Σε ποιον</label><input id="d_who" placeholder="π.χ. Γιώργος" autocomplete="off" oninput="debtOk()"></div>
+  <div class="li field"><label>Ποσό (€)</label><input id="d_total" class="amt" type="text" inputmode="decimal" placeholder="0" oninput="debtOk()"></div>${pad("d_total")}
+  ${accSelect("d_into","Τα λεφτά μπήκαν",`<option value="" selected>Όχι, τα έχω ήδη μετρήσει</option>`)}</div>`)}
+function debtOk(){$("#s_save").disabled=!($("#d_who").value.trim()&&num($("#d_total").value)>0)}
+function saveNewDebt(){const who=$("#d_who").value.trim(),a=num($("#d_total").value);if(!who||!(a>0))return;
+  act({op:"put_debt",e:{id:uid(),who,total:a,date:today(),into:$("#d_into").value,pays:[]}});closeForm()}
+let debtMode="pay",debtId="";
+function openDebt(id,mode){const q=(S.debts||[]).find(x=>x.id===id);if(!q)return;debtMode=mode||"pay";debtId=id;
+  sheet(sheetBar(esc(q.who),`saveDebt('${esc(id)}')`)+`<div class="list"><div class="li"><span class="t">Χρωστάω ακόμα</span><b class="${owes(q)?"neg":"pos"}">${eur(owes(q))}</b></div></div>
+  <div class="seg two"><i style="transform:translateX(${debtMode==="pay"?0:100}%)"></i><button class="${debtMode==="pay"?"on":""}" onclick="openDebt('${esc(id)}','pay')">Επέστρεψα τώρα</button><button class="${debtMode==="sum"?"on":""}" onclick="openDebt('${esc(id)}','sum')">Έχω δώσει συνολικά</button></div>
+  <div class="list"><div class="li field"><label>Ποσό (€)</label><input id="d_amt" class="amt" type="text" inputmode="decimal" placeholder="0" value="${debtMode==="sum"?shown(repaid(q)):""}" oninput="debtAmtOk()"></div>${pad("d_amt")}${pad("d_amt",[10,20,50,100],`<button type="button" class="clr" onclick="flip('d_amt')">±</button>`)}<div class="li" style="min-height:34px"><span class="t mut" id="d_live"></span></div>
+  ${accSelect("d_acc","Από",`<option value="">Να μην αλλάξει το υπόλοιπο</option>`)}</div>
+  ${owes(q)?`<div class="list"><div class="li act" onclick="clearDebt('${esc(id)}')">✓ Ξεπληρώθηκε όλο</div></div>`:""}
+  ${(q.pays||[]).length?`<div class="cap">Επιστροφές</div><div class="list">${q.pays.slice().reverse().map(x=>`<div class="li"><button class="minus" onclick="dropPay('${esc(id)}','${esc(x.id)}')">−</button><span class="t">${x.date.split("-").reverse().join("/")}<small>${x.acc==="card"?"από κάρτα":x.acc==="cash"?"από μετρητά":"χωρίς αλλαγή υπολοίπου"}</small></span><b>${eur(x.amount)}</b></div>`).join("")}</div>`:""}
+  <div class="list"><div class="li field"><label>Σε ποιον</label><input id="d_name" value="${esc(q.who)}" autocomplete="off" onchange="setDebtName('${esc(id)}',this.value)"></div><div class="li field"><label>Συνολικό χρέος</label><input id="d_tot" type="text" inputmode="decimal" value="${shown(q.total)}" onchange="setDebtTotal('${esc(id)}',this.value)"></div><div class="li act red" onclick="delDebt('${esc(id)}')">Διαγραφή χρέους</div></div>`);
+  $("#d_acc").value="cash";debtAmtOk();
+}
+function flip(id){const i=$("#"+id),t=i.value.trim();i.value=t.startsWith("-")?t.slice(1):"-"+t.replace(/^\+/,"");i.dispatchEvent(new Event("input"))}
+// ζωντανά: τι έχεις δώσει, τι προσθέτεις, τι μένει
+function debtAmtOk(){const q=debtOf(debtId),a=signedNum($("#d_amt").value),had=repaid(q),now=debtMode==="sum"?a:had+a,ok=!isNaN(a)&&now>=0&&(debtMode==="sum"||a!==0);
+  $("#s_save").disabled=!ok;const left=eur(Math.max(0,q.total-(ok?now:had)));
+  $("#d_live").textContent=!ok?`Έχεις δώσει ${eur(had)} · μένουν ${left}`:debtMode==="sum"?`Σύνολο που έδωσες ${eur(now)} · μένουν ${left}`:`Έδωσες ${eur(had)} ${a<0?"−":"+"} ${eur(Math.abs(a))} = ${eur(now)} · μένουν ${left}`}
+const debtOf=id=>(S.debts||[]).find(x=>x.id===id);
+function addRepay(id,amount,acc){const q=debtOf(id);act({op:"put_debt",e:{...q,pays:[...(q.pays||[]),{id:uid(),date:today(),amount:Math.round(amount*100)/100,acc}]}})}
+function saveDebt(id){const q=debtOf(id),a=signedNum($("#d_amt").value),diff=debtMode==="sum"?a-repaid(q):a;if(isNaN(diff)||!diff)return closeForm();
+  addRepay(id,diff,$("#d_acc").value);closeForm()}
+function clearDebt(id){const acc=$("#d_acc").value;if(!confirm("Το ξεπλήρωσες όλο;"))return;addRepay(id,owes(debtOf(id)),acc);closeForm()}
+function dropPay(id,pid){if(!confirm("Να σβηστεί αυτή η επιστροφή;"))return;const q=debtOf(id);act({op:"put_debt",e:{...q,pays:q.pays.filter(x=>x.id!==pid)}});openDebt(id)}
+function setDebtName(id,v){const who=v.trim();if(who){act({op:"put_debt",e:{...debtOf(id),who}});openDebt(id,debtMode)}}
+function setDebtTotal(id,v){const a=num(v);if(a>0){act({op:"put_debt",e:{...debtOf(id),total:a}});openDebt(id,debtMode)}}
+function delDebt(id){if(confirm("Διαγραφή αυτού του χρέους και των επιστροφών του;")){act({op:"del_debt",id});closeForm()}}
+// -- έσοδα και μεταφορές --
+const SOURCES=["Δώρο","Οικογένεια","Μπόνους δουλειάς","Έκτακτη δουλειά","Επιστροφή χρημάτων","Άλλο"];
+const sources=()=>S.sources&&S.sources.length?S.sources:SOURCES;
+const typeSeg=(on,date)=>{const t=["exp","inc","move"];return `<div class="seg"><i style="transform:translateX(${t.indexOf(on)*100}%)"></i>`+
+  [["exp","Έξοδο",`openDay('${date}')`],["inc","Έσοδο",`openIncome(null,'${date}')`],["move","Μεταφορά",`openMove(null,'${date}')`]].map(([k,l,f])=>`<button class="${k===on?"on":""}" onclick="${f}">${l}</button>`).join("")+`</div>`};
+const accName=a=>a==="card"?"Κάρτα":"Μετρητά";
+let inc=null;
+function openIncome(id,date){const old=id&&(S.money||[]).find(m=>m.id===id);
+  inc=old?{...old}:{id:uid(),date:date||today(),amount:"",acc:"cash",src:sources()[0],note:"",kind:"income"};drawIncome(!!old)}
+function drawIncome(isEdit){
+  const past=[...new Map((S.money||[]).filter(m=>m.kind==="income"&&m.note&&m.src===inc.src).slice().reverse().map(m=>[plain(m.note),m.note])).values()].slice(0,8);
+  sheet(sheetBar(isEdit?"Επεξεργασία":"Νέο έσοδο","saveIncome()",num(inc.amount)>0)+(isEdit?"":typeSeg("inc",inc.date))+
+  `<div class="list">${amountRow("i_amt",inc.amount)}
+    <div class="li"><div class="paybar">${["cash","card"].map(a=>`<span class="chip ${inc.acc===a?"on":""}" onclick="keepIncome();inc.acc='${a}';drawIncome(${isEdit})">${accName(a)}</span>`).join("")}</div></div></div>
+  <div class="cap">Από πού</div><div class="list cats"><div class="chips">${sources().map((n,i)=>`<span class="chip ${inc.src===n?"on":""}" onclick="keepIncome();inc.src=sources()[${i}];drawIncome(${isEdit})">${esc(n)}</span>`).join("")}<span class="chip" onclick="addSource(${isEdit})">＋ Νέα</span></div></div>
+  <div class="list"><div class="li field"><label>Σημείωση</label><input id="i_note" placeholder="π.χ. γιαγιά" autocomplete="off" value="${esc(inc.note)}"></div>${past.length?`<div class="li"><div class="chips">${past.map((n,i)=>`<span class="chip sub" onclick="$('#i_note').value=this.textContent">${esc(n)}</span>`).join("")}</div></div>`:""}
+    <div class="li field"><label>Ημερομηνία</label><input id="i_date" type="date" value="${inc.date}"></div></div>
+  ${isEdit?`<div class="list"><div class="li act red" onclick="delIncome()">Διαγραφή εσόδου</div></div>`:""}`);
+}
+function keepIncome(){inc.amount=$("#i_amt").value;inc.note=$("#i_note").value;inc.date=$("#i_date").value||inc.date}
+function addSource(isEdit){const n=(prompt("Όνομα νέας κατηγορίας εσόδων")||"").trim();if(!n)return;keepIncome();
+  const list=sources().slice();if(!list.some(x=>plain(x)===plain(n)))list.push(n);inc.src=list.find(x=>plain(x)===plain(n));act({op:"set_sources",list});drawIncome(isEdit)}
+function saveIncome(){keepIncome();const a=num(inc.amount);if(!(a>0))return alert("Βάλε ποσό");act({op:"put_money",e:{...inc,amount:a,note:inc.note.trim()}});closeForm()}
+function delIncome(){if(confirm("Διαγραφή εσόδου;")){act({op:"del_money",id:inc.id});closeForm()}}
+let move=null;
+function openMove(id,date){const old=id&&(S.transfers||[]).find(x=>x.id===id);
+  move=old?{...old,to:""}:{id:uid(),date:date||today(),amount:"",src:"cash",to:"",debt:""};drawMove(!!old)}
+function drawMove(isEdit){
+  const open=(S.debts||[]).filter(q=>owes(q)>0),w=wallet(),opt=(on,label,click)=>`<span class="chip ${on?"on":""}" onclick="${click}">${label}</span>`;
+  sheet(sheetBar(isEdit?"Επεξεργασία":"Μεταφορά","saveMove()",num(move.amount)>0)+(isEdit?"":typeSeg("move",move.date))+
+  `<div class="cap">Από</div><div class="list"><div class="li"><div class="paybar">${["cash","card"].map(a=>opt(move.src===a,`${accName(a)} · ${eur(w[a])}`,`keepMove();move.src='${a}';drawMove(${isEdit})`)).join("")}</div></div></div>
+  <div class="cap">Προς</div><div class="list cats"><div class="chips">${opt(!move.debt,accName(move.src==="cash"?"card":"cash"),`keepMove();move.debt='';drawMove(${isEdit})`)}${isEdit?"":open.map(q=>opt(move.debt===q.id,`Χρέος: ${esc(q.who)} (${eur(owes(q))})`,`keepMove();move.debt='${esc(q.id)}';drawMove(false)`)).join("")}</div></div>
+  <div class="list">${amountRow("v_amt",move.amount)}<div class="li field"><label>Ημερομηνία</label><input id="v_date" type="date" value="${move.date}"></div></div>
+  <div class="hint">${move.debt?"Μειώνει το χρέος. Δεν μετράει ως έξοδο.":"Το σύνολο μένει ίδιο, αλλάζει μόνο πού βρίσκονται τα λεφτά."}</div>
+  ${isEdit?`<div class="list"><div class="li act red" onclick="delMove()">Διαγραφή μεταφοράς</div></div>`:""}`);
+}
+function keepMove(){move.amount=$("#v_amt").value;move.date=$("#v_date").value||move.date}
+function saveMove(){keepMove();const a=num(move.amount);if(!(a>0))return alert("Βάλε ποσό");
+  if(move.debt){const q=debtOf(move.debt);if(a>owes(q)+.001&&!confirm(`Χρωστάς μόνο ${eur(owes(q))}. Να καταχωρηθεί ${eur(a)};`))return;
+    act({op:"put_debt",e:{...q,pays:[...(q.pays||[]),{id:uid(),date:move.date,amount:a,acc:move.src}]}})}
+  else act({op:"put_transfer",e:{id:move.id,date:move.date,amount:a,src:move.src}});
+  closeForm()}
+function delMove(){if(confirm("Διαγραφή μεταφοράς;")){act({op:"del_transfer",id:move.id});closeForm()}}
+// γραμμές για έσοδα και μεταφορές, δίπλα στα έξοδα
+const incRow=m=>`<div class="row last" onclick="openIncome('${esc(m.id)}')"><span><i class="dot" style="background:var(--ok)"></i>${esc(m.note||m.src||"Έσοδο")}<span class="paytag">${accName(m.acc)}</span><br><span class="mut">${esc(m.src||"Έσοδο")} · ${m.date.split("-").reverse().join("/")}</span></span><b class="pos">+${eur(m.amount)}</b></div>`;
+const moveRow=x=>`<div class="row last" onclick="openMove('${esc(x.id)}')"><span><i class="dot" style="background:var(--ac)"></i>${accName(x.src)} → ${accName(x.src==="cash"?"card":"cash")}<br><span class="mut">Μεταφορά · ${x.date.split("-").reverse().join("/")}</span></span><b>${eur(x.amount)}</b></div>`;
+// -- κουμπαράς --
+function viewJars(){
+  const w=wallet(),jar=inJars();
+  return walletCard()+(S.jars||[]).map(j=>{const have=j.cash+j.card,left=Math.max(0,j.target-have);return `<div class="card" onclick="openJar('${esc(j.id)}')">
+    <div class="row"><b>${esc(j.name)}${j.emergency?" · έκτακτη ανάγκη":""}</b><span>${eur(have)}${j.target?` / ${eur(j.target)}`:""}</span></div>${j.target?bar(have,j.target*1.0000001,"var(--ok)"):""}
+    <div class="row mut"><span>Μετρητά ${eur(j.cash)} · Κάρτα ${eur(j.card)}</span><span>${j.target?(left?`λείπουν ${eur(left)}`:"Τα μάζεψες ✓"):""}</span></div></div>`}).join("")+
+    `<button class="p big-btn" onclick="newJar()">＋ Νέος στόχος</button><div class="mut" style="text-align:center">Ό,τι βάζεις εδώ παραμένει δικό σου, απλά το κρατάς στην άκρη. Ελεύθερα: ${eur(w.total-jar)}.</div>`;
+}
+const jarOf=id=>(S.jars||[]).find(j=>j.id===id);
+function newJar(){sheet(sheetBar("Νέος στόχος","saveNewJar()",true)+`<div class="list"><div class="li field"><label>Τι θέλω</label><input id="j_name" placeholder="π.χ. κινητό"></div>
+  <div class="li field"><label>Πόσα χρειάζομαι</label><input id="j_target" type="text" inputmode="decimal" placeholder="0"></div>
+  <div class="li"><span class="t">Αποθεματικό έκτακτης ανάγκης</span><input type="checkbox" id="j_em"></div></div>`)}
+function saveNewJar(){const name=$("#j_name").value.trim();if(!name)return alert("Γράψε τι θέλεις");
+  act({op:"put_jar",e:{id:uid(),name,target:num($("#j_target").value)||0,cash:0,card:0,emergency:$("#j_em").checked,taken:""}});closeForm()}
+let jarMode="add";
+function openJar(id,mode){const j=jarOf(id);if(!j)return;jarMode=mode||"add";
+  sheet(sheetBar(esc(j.name),`saveJar('${esc(id)}')`)+`<div class="seg two"><i style="transform:translateX(${jarMode==="add"?0:100}%)"></i><button class="${jarMode==="add"?"on":""}" onclick="openJar('${esc(id)}','add')">Βάζω</button><button class="${jarMode==="take"?"on":""}" onclick="openJar('${esc(id)}','take')">Βγάζω</button></div>
+  <div class="list"><div class="li field"><label>Ποσό (€)</label><input id="j_amt" class="amt" type="text" inputmode="decimal" placeholder="0" oninput="canSave(this.value)"></div>${pad("j_amt")}
+  <div class="li field"><label>${jarMode==="add"?"Από":"Σε"}</label><select id="j_acc"><option value="cash">Μετρητά (${eur(j.cash)})</option><option value="card">Κάρτα (${eur(j.card)})</option></select></div></div>
+  <div class="list"><div class="li field"><label>Στόχος (€)</label><input id="j_tg" type="text" inputmode="decimal" value="${shown(j.target||"")}" onchange="setTarget('${esc(id)}',this.value)"></div><div class="li act red" onclick="delJar('${esc(id)}')">Διαγραφή στόχου</div></div>`);
+}
+function saveJar(id){const j={...jarOf(id)},a=num($("#j_amt").value),acc=$("#j_acc").value;if(!(a>0))return;
+  if(jarMode==="take"){if(a>j[acc]+.001)return alert("Δεν έχεις τόσα εκεί");j[acc]=Math.round((j[acc]-a)*100)/100;j.taken=today()}else j[acc]=Math.round((j[acc]+a)*100)/100;
+  act({op:"put_jar",e:j});closeForm()}
+function setTarget(id,v){act({op:"put_jar",e:{...jarOf(id),target:num(v)||0}})}
+function delJar(id){if(confirm("Διαγραφή του στόχου; Τα χρήματα μένουν στο υπόλοιπό σου.")){act({op:"del_jar",id});closeForm()}}
+
+// ---- ιστορικό και «Ανασκόπηση» τύπου Wrapped ----
+const histMonths=()=>{const set=new Set([...dataMonths(),...(S.money||[]).map(m=>m.date.slice(0,7)),...(S.manual_shifts||[]).map(m=>m.date.slice(0,7))]);
+  [...new Set([+today().slice(0,4),+today().slice(0,4)-1])].forEach(y=>Object.keys((workFor(y)||{}).day_earn||{}).forEach(d=>set.add(d.slice(0,7))));
+  return [...set].filter(k=>k<=today().slice(0,7)).sort().reverse()};
+function historyPage(){
+  const months=histMonths(),years=[...new Set(months.filter(k=>k>=RECAP_FROM).map(k=>k.slice(0,4)))];
+  let h=back(null,"Ρυθμίσεις")+(years.length?`<div class="cap">Ετήσια ανασκόπηση</div><div class="list">${years.map(y=>`<div class="li go" onclick="openStory('${y}')">${ico("#bf5af2",'<path d="M12 3l2.5 6 6.5.5-5 4.300 1.600 6.200L12 16.600 6.400 20l1.600-6.200-5-4.300 6.500-.5z"/>')}<span class="t">Το ${y} σου<small>${y===today().slice(0,4)?"ως τώρα":"ολόκληρη η χρονιά"}</small></span></div>`).join("")}</div>`:"");
+  if(!years.length)h+=`<div class="card mut">Οι ανασκοπήσεις (Wrapped) και τα μετάλλια ξεκινούν από τον Ιανουάριο 2027.</div>`;
+  h+=`<div class="cap">Μήνες</div>`+(months.length?months.map(k=>{const x=monthMoney(k),got=earnedIn(k);
+    return `<div class="card" ${k>=RECAP_FROM?`onclick="openStory('${k}')"`:""}><div class="row"><b>${mName(k)}</b><span class="mut">${k>=RECAP_FROM?"Ανασκόπηση ›":""}</span></div>
+    <div class="row mut"><span>Έσοδα <b class="pos">${eur(x.inc)}</b></span><span>Έξοδα <b class="neg">${eur(x.out)}</b></span></div><div class="row"><span class="mut">Υπόλοιπο</span><b class="${x.left<0?"neg":"pos"}">${eur(x.left)}</b></div>
+    ${got.length?`<div class="minis">${got.map(a=>`<span class="${a.bad?"bad":"r"+a.r}">${ic(a.i,14,"#fff")}</span>`).join("")}</div>`:""}</div>`}).join(""):`<div class="card mut">Δεν υπάρχουν ακόμα μήνες με καταγραφές.</div>`);
+  return h;
+}
+function periodStats(p){
+  const year=p.length===4,keys=histMonths().filter(k=>k.startsWith(p)).sort(),ex=S.expenses.filter(e=>e.date.startsWith(p)),out=sum(ex);
+  const inc=keys.reduce((a,k)=>a+monthMoney(k).inc,0),w=workFor(p.slice(0,4))||{};
+  const top=(key)=>{const by={};ex.forEach(e=>{const k=key(e);if(!k)return;const x=by[k.id]||(by[k.id]={name:k.name,v:0,n:0});x.v+=e.amount;x.n++});return Object.values(by).sort((a,b)=>b.v-a.v)[0]};
+  const bet=sum(ex.filter(isBet)),clean=e=>!isBet(e);
+  const days={};ex.forEach(e=>days[e.date]=(days[e.date]||0)+e.amount);const dear=Object.entries(days).sort((a,b)=>b[1]-a[1])[0];
+  const workDays=Object.keys(w.day_earn||{}).filter(d=>d.startsWith(p)&&d<=today()).length;
+  const hours=keys.reduce((a,k)=>a+(((w.months||{})[+k.slice(5)]||{}).hours||0),0);
+  const all=logged();let best=0,run=0,prev="";[...all].filter(d=>d.startsWith(p)).sort().forEach(d=>{run=prev&&addDays(prev,1)===d?run+1:1;prev=d;best=Math.max(best,run)});
+  const medals=keys.flatMap(k=>earnedIn(k));
+  const nets=keys.map(k=>({k,v:monthMoney(k).left})).sort((a,b)=>b.v-a.v);
+  return {p,year,ex,out,inc,left:inc-out,bet,dear,workDays,hours,best,medals,logged:[...all].filter(d=>d.startsWith(p)).length,
+    cat:top(e=>clean(e)&&{id:rootOf(e.cat),name:cat(rootOf(e.cat)).name}),place:top(e=>clean(e)&&e.note&&e.note.trim()&&{id:plain(e.note.trim()),name:e.note.trim()}),
+    bestM:nets[0],worstM:nets.length>1?nets[nets.length-1]:null};
+}
+function slides(x){
+  const title=x.year?x.p:mName(x.p),out=[];
+  const add=(bg,html)=>out.push({bg,html});
+  const big=(v,c="")=>`<div class="huge ${c}">${v}</div>`;
+  add("#4b1d8f,#bf5af2",`<p>Η ανασκόπησή σου</p>${big(title)}<p>Πάτα για να δεις</p>`);
+  add("#7a1f1f,#ff6b4a",`<p>Ξόδεψες</p>${big(eur(x.out))}<p>σε ${x.ex.length} ${x.ex.length===1?"αγορά":"αγορές"}</p>`);
+  add("#0b4d2c,#30d158",`<p>Μπήκαν</p>${big(eur(x.inc))}<p>${x.inc>0?`Ξόδεψες το ${Math.round(x.out/x.inc*100)}% και έμεινε το ${Math.max(0,Math.round(x.left/x.inc*100))}%`:"Δεν έχουν περαστεί έσοδα"}</p>${sum(extras(x.p))?`<p>από αυτά ${eur(sum(extras(x.p)))} ήταν έξτρα</p>`:""}`);
+  if(x.cat)add("#0b3f8f,#2f8cff",`<p>Πιο πολλά έδωσες σε</p>${big(esc(x.cat.name))}<p>${eur(x.cat.v)}${x.out?` · ${Math.round(x.cat.v/x.out*100)}% των εξόδων`:""}</p>`);
+  if(x.place)add("#8a4b00,#ff9f0a",`<p>Εκεί έδωσες τα πιο πολλά</p>${big(esc(x.place.name))}<p>${x.place.n} ${x.place.n===1?"φορά":"φορές"} · ${eur(x.place.v)}</p>`);
+  if(x.dear)add("#5a0f3c,#ec4899",`<p>Η πιο ακριβή σου μέρα</p>${big(x.dear[0].split("-").reverse().slice(0,2).join("/"))}<p>${eur(x.dear[1])}</p>`);
+  if(x.workDays)add("#10394a,#06b6d4",`<p>Δούλεψες</p>${big(x.workDays+(x.workDays===1?" μέρα":" μέρες"))}<p>${x.hours?hr(x.hours):""}</p>`);
+  add("#6b3a00,#f5b301",`<p>Μεγαλύτερο σερί καταγραφής</p>${big(x.best+(x.best===1?" μέρα":" μέρες"))}<p>Έγραψες ${x.logged} ${x.logged===1?"μέρα":"μέρες"} συνολικά</p>`);
+  if(x.year&&x.bestM)add("#14532d,#22c55e",`<p>Καλύτερος μήνας</p>${big(MN[+x.bestM.k.slice(5)-1])}<p>${eur(x.bestM.v)}</p>${x.worstM?`<p style="margin-top:28px">Χειρότερος: <b>${MN[+x.worstM.k.slice(5)-1]}</b> (${eur(x.worstM.v)})</p>`:""}`);
+  const good=x.medals.filter(a=>!a.bad),bad=x.medals.filter(a=>a.bad),show=list=>{const c={};list.forEach(a=>(c[a.n]=c[a.n]||{a,n:0}).n++);return Object.values(c).slice(0,9).map(o=>achView(o.a,o.n,today().slice(0,7))).join("")};
+  add("#1c1c1e,#3a2a5c",`<p>Μετάλλια</p>${big(good.length)}${good.length?`<div class="medals">${show(good)}</div>`:"<p>Δεν κέρδισες κάποιο ακόμα</p>"}${bad.length?`<p style="margin-top:18px">και ${bad.length} ${bad.length===1?"κακό":"κακά"}</p><div class="medals">${show(bad)}</div>`:""}`);
+  // ο τζόγος δεν παρουσιάζεται ποτέ θετικά
+  if(x.bet>0)add("#000000,#4a0f12",`${ic("skull",72,"#FF453A")}<p>Έχασες στον τζόγο</p>${big(eur(x.bet),"neg")}<p>Αυτά δεν γυρίζουν πίσω. ${x.inc>0?`Ήταν το ${Math.round(x.bet/x.inc*100)}% όσων έβγαλες.`:""}</p>`);
+  add("#4b1d8f,#2f8cff",`<p>${title}</p>${big(eur(x.left),x.left<0?"neg":"")}<p>${x.left>=0?"σου έμειναν":"μπήκες μέσα"}</p><button onclick="event.stopPropagation();closeStory()">Τέλος</button>`);
+  return out;
+}
+let ST=null,SI=0;
+async function openStory(p){
+  if(p<RECAP_FROM.slice(0,p.length))return;
+  const y=p.slice(0,4);
+  if(!workFor(y)){try{const j=await api("/api/state?year="+y);if(j.work&&!j.work.error)localStorage["wt_work_"+y]=JSON.stringify(j.work)}catch(e){}}
+  ST=slides(periodStats(p));SI=0;
+  let el=$("#story");if(!el){el=document.createElement("div");el.id="story";document.body.appendChild(el);
+    let x0=null,y0=0,moved=false;
+    el.addEventListener("pointerdown",e=>{x0=e.clientX;y0=e.clientY;moved=false});
+    el.addEventListener("pointerup",e=>{if(x0===null||e.target.closest("button,.medal"))return;const dx=e.clientX-x0,dy=e.clientY-y0;x0=null;
+      if(dy>90&&dy>Math.abs(dx))return closeStory();
+      if(Math.abs(dx)>40)return stepStory(dx<0?1:-1);
+      stepStory(e.clientX<innerWidth*.3?-1:1)});}
+  drawStory();
+}
+function drawStory(){
+  const el=$("#story"),c=ST[SI];
+  el.style.background=`linear-gradient(160deg,${c.bg})`;
+  el.innerHTML=`<div class="prog">${ST.map((_,i)=>`<i class="${i<=SI?"on":""}"></i>`).join("")}</div><button class="x" onclick="event.stopPropagation();closeStory()">✕</button><div class="slide">${c.html}</div>`;
+  [...el.querySelector(".slide").children].forEach((n,i)=>n.animate([{opacity:0,transform:"translateY(26px) scale(.94)"},{opacity:1,transform:"none"}],{duration:520,delay:90*i,easing:"cubic-bezier(.22,1.2,.36,1)",fill:"backwards"}));
+}
+function stepStory(d){const n=SI+d;if(n<0)return;if(n>=ST.length)return closeStory();SI=n;drawStory()}
+function closeStory(){const el=$("#story");if(el)el.remove()}
+
+// ---- προβολές ----
+const jobLabel=v=>v===""?"Δεν είναι δουλειά":v.replace("|"," · ");
+const titles=[];  // οι τίτλοι περνάνε με αριθμό, για να μη σπάνε τα εισαγωγικά
+function pick(i,val){if(val!=="-")act({op:"assign",title:titles[i],job:val==="?"?null:val})}
+function jobSelect(title,cur){const i=titles.push(title)-1,o=S.job_options||[];
+  return `<select onchange="pick(${i},this.value)">${cur===undefined?`<option value="-">Τι είναι;</option>`:`<option value="?">Ρώτα με ξανά</option>`}`+
+    o.concat([""]).map(v=>`<option value="${esc(v)}" ${v===cur?"selected":""}>${esc(jobLabel(v))}</option>`).join("")+`</select>`}
+function assignCards(){
+  const pend=(S.work&&S.work.pending)||[],done=Object.entries(S.assign||{});let h="";
+  if(pend.length)h+=`<h2>Τι είναι αυτά;</h2><div class="card">`+pend.map(p=>`<div style="margin-bottom:12px"><b>${esc(p.title)}</b> <span class="mut">${p.date.split("-").reverse().join("/")}${p.count>1?` · ${p.count} φορές`:""}</span>${jobSelect(p.title)}</div>`).join("")+`<div class="mut">Δεν μετράνε μέχρι να διαλέξεις.</div></div>`;
+  if(done.length)h+=`<h2>Οι επιλογές σου</h2><div class="card">`+done.map(([t,v])=>`<div style="margin-bottom:12px"><b>${esc(t)}</b>${jobSelect(t,v)}</div>`).join("")+`</div>`;
+  return h;
+}
+function shiftMonth(d){let y=+month.slice(0,4),m=+month.slice(5)+d;if(m<1){m=12;y--}if(m>12){m=1;y++}month=y+"-"+String(m).padStart(2,"0");render();sync()}
+function monthBar(){return `<div class="row"><button onclick="shiftMonth(-1)">‹</button><b>${MN[+month.slice(5)-1]} ${month.slice(0,4)}</b><button onclick="shiftMonth(1)">›</button></div>`}
+function viewHome(){
+  const d=new Date(today()+"T12:00"),np=((S.work&&S.work.pending)||[]).length;
+  return `<div class="hdate">${d.toLocaleDateString("el-GR",{weekday:"long",day:"numeric",month:"long"})}</div>`+
+    (np?`<div class="card" style="border:1px solid var(--warn)" onclick="tab='work';render()"><b>${np===1?"1 καταχώρηση περιμένει":np+" καταχωρήσεις περιμένουν"}</b><div class="mut">Πάτα για να πεις τι είναι.</div></div>`:"")+
+    `<div onclick="statsView='medals';go('stats')">${streakCard()}</div>`+walletCard()+debtCard()+quickCard()+medalsLink()+lastExpenses(S.expenses);
+}
+// ---- γρήγορη καταχώρηση: ένα πάτημα για ό,τι παίρνεις συχνά ----
+const qKey=n=>plain(n.trim());
+// δικά σου κουμπιά πρώτα, μετά όσα έχεις γράψει τουλάχιστον 2 φορές (ποτέ τζόγος)
+function quickList(){
+  const own=S.quick||[],known=new Set(own.map(q=>qKey(q.name))),by={};
+  S.expenses.filter(e=>e.note&&e.note.trim()&&rootOf(e.cat)!=="bet").forEach(e=>{const k=qKey(e.note),x=by[k]||(by[k]={n:0,date:"",name:e.note.trim()});x.n++;if(e.date>=x.date){x.date=e.date;x.e=e}});
+  const auto=Object.entries(by).filter(([k,x])=>x.n>=2&&!known.has(k)).sort((a,b)=>b[1].n-a[1].n||b[1].date.localeCompare(a[1].date))
+    .map(([k,x])=>({id:"auto:"+k.slice(0,80),name:x.name,amount:x.e.amount,cat:x.e.cat,pay:x.e.pay||"cash",auto:true}));
+  return [...own.filter(q=>!q.hidden&&rootOf(q.cat)!=="bet"),...auto].slice(0,8);
+}
+let QL=[],lastQuick=0;
+function quickCard(){
+  QL=quickList();
+  return `<div class="row qhead"><h2>Γρήγορη καταχώρηση</h2><button class="link" onclick="openQuick()">${QL.length?"Αλλαγή":""}</button></div><div class="quick">`+
+    QL.map((q,i)=>`<button onclick="quickAdd(${i})"><i class="dot" style="background:${cat(q.cat).color}"></i><span>${esc(q.name)}</span></button>`).join("")+
+    `<button class="add" onclick="openQuick()">＋ Νέο κουμπί</button></div>`;
+}
+let quickPay="cash";
+function quickAdd(i){
+  const q=QL[i];if(!q)return;quickPay=q.pay||"cash";
+  sheet(sheetBar(esc(q.name),`quickSave(${i})`)+`<div class="list">${amountRow("k_amt","")}
+    <div class="li"><div class="paybar">${Object.entries(PAY).map(([k,l])=>`<span class="chip ${k===quickPay?"on":""}" data-qpay="${k}" onclick="pickQuickPay('${k}')">${l}</span>`).join("")}</div></div></div>`);
+}
+function pickQuickPay(k){quickPay=k;document.querySelectorAll("[data-qpay]").forEach(c=>c.classList.toggle("on",c.dataset.qpay===k))}
+function quickSave(i){
+  const q=QL[i],a=num($("#k_amt").value);if(!q||!(a>0)||Date.now()-lastQuick<800)return;lastQuick=Date.now();
+  const e={id:uid(),date:today(),amount:a,cat:q.cat,note:q.name,pay:quickPay,time:new Date().toTimeString().slice(0,5),reimb_job:""};
+  closeForm();act({op:"put_expense",e});toast(`Μπήκε: ${q.name} · ${eur(a)}`,()=>act({op:"del_expense",id:e.id}));
+}
+let toastTimer;
+function toast(text,undo){
+  let t=$("#toast");if(!t){t=document.createElement("div");t.id="toast";document.body.appendChild(t)}
+  t.innerHTML=`<span></span><button>Αναίρεση</button>`;t.firstChild.textContent=text;
+  t.lastChild.onclick=()=>{undo();t.remove()};clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.remove(),5000);
+  t.animate([{opacity:0,transform:"translateY(12px)"},{opacity:1,transform:"none"}],{duration:220,easing:"ease-out"});
+}
+function openQuick(){
+  const list=quickList(),cats=gens().filter(g=>g.id!=="bet").flatMap(g=>[g,...kids(g.id)]);
+  QL=list;
+  sheet(sheetBar("Γρήγορα κουμπιά","saveQuick()")+`<div class="cap">Νέο κουμπί</div><div class="list">
+    <div class="li field"><label>Όνομα</label><input id="q_name" placeholder="π.χ. σουβλάκια" autocomplete="off" oninput="quickOk()"></div>
+    <div class="li field"><label>Κατηγορία</label><select id="q_cat">${cats.map(c=>`<option value="${esc(c.id)}" ${c.id==="food"?"selected":""}>${c.parent?"— ":""}${esc(c.name)}</option>`).join("")}</select></div>
+    <div class="li field"><label>Πληρωμή</label><select id="q_pay">${Object.entries(PAY).map(([k,l])=>`<option value="${k}" ${k==="cash"?"selected":""}>${l}</option>`).join("")}</select></div></div>`+
+    (list.length?`<div class="cap">Τα κουμπιά σου</div><div class="list">${list.map((q,i)=>`<div class="li"><button class="minus" onclick="dropQuick(${i})">−</button><span class="t">${esc(q.name)}<small>${q.auto?"από όσα γράφεις συχνά":"δικό σου"}</small></span></div>`).join("")}</div>`:""));
+}
+function quickOk(){$("#s_save").disabled=!$("#q_name").value.trim()}
+function saveQuick(){const name=$("#q_name").value.trim();if(!name)return;
+  act({op:"put_quick",e:{id:uid(),name,amount:0,cat:$("#q_cat").value,pay:$("#q_pay").value,hidden:false}});closeForm()}
+function dropQuick(i){const q=QL[i];if(!confirm(`Να φύγει το κουμπί «${q.name}»; Τα έξοδα μένουν.`))return;
+  act(q.auto?{op:"put_quick",e:{id:q.id,name:q.name,amount:q.amount,cat:q.cat,pay:q.pay,hidden:true}}:{op:"del_quick",id:q.id});openQuick()}
+function saveAsQuick(){
+  const name=$("#f_note").value.trim();
+  if(!name)return alert("Γράψε πρώτα τι ήταν");
+  if(form.cat&&rootOf(form.cat)==="bet")return alert("Ο τζόγος δεν γίνεται γρήγορο κουμπί.");
+  const old=(S.quick||[]).find(q=>qKey(q.name)===qKey(name));
+  act({op:"put_quick",e:{id:old?old.id:uid(),name,amount:0,cat:form.cat||"other",pay:form.pay||"cash",hidden:false}});
+  $("#f_qrow").innerHTML=`<div class="li act" style="color:var(--ok)">✓ Μπήκε στα γρήγορα</div>`;
+}
+// παρατεταμένο πάτημα σε γρήγορο κουμπί: επεξεργασία
+let holdTimer,held=false;
+document.addEventListener("pointerdown",e=>{if(!e.target.closest(".quick button:not(.add)"))return;held=false;holdTimer=setTimeout(()=>{held=true;openQuick()},550)});
+["pointerup","pointercancel","scroll"].forEach(t=>document.addEventListener(t,()=>clearTimeout(holdTimer),{passive:true}));
+document.addEventListener("click",e=>{if(held){held=false;e.stopPropagation();e.preventDefault()}},true);
+function medalsLink(){const got=new Set(dataMonths().flatMap(k=>earnedIn(k).filter(a=>!a.bad).map(a=>a.n))).size,all=ACH.filter(a=>!a.bad).length;
+  return `<div class="list" onclick="statsView='medals';go('stats')"><div class="li go"><span class="ic" style="background:#c98f12">${ic("target",19,"#fff")}</span><span class="t">Μετάλλια<small>Common, Rare, Legendary</small></span><span class="v">${got}/${all}</span></div></div>`}
+function lastExpenses(ex){
+  const all=[...ex.map(e=>({d:e.date,id:e.id,h:()=>{const c=cat(e.cat);return `<div class="row last" onclick="editExp('${esc(e.id)}')"><span><i class="dot" style="background:${c.color}"></i>${esc(e.note||c.name)}${payTag(e)}<br><span class="mut">${e.date.split("-").reverse().join("/")}</span></span><b>${eur(e.amount)}</b></div>`}})),
+    ...extras("").map(m=>({d:m.date,id:m.id,h:()=>incRow(m)})),...(S.transfers||[]).map(x=>({d:x.date,id:x.id,h:()=>moveRow(x)}))]
+    .sort((a,b)=>b.d.localeCompare(a.d)||b.id.localeCompare(a.id)).slice(0,8);
+  return `<h2>Τελευταίες κινήσεις</h2><div class="card grow">`+(all.length?all.map(x=>x.h()).join(""):`<div class="empty"><b>Καμία κίνηση ακόμα</b><span class="mut">Πάτα ＋ για την πρώτη.</span></div>`)+`</div>`;
+}
+let expView="month", anchor=today();
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const addDays=(date,n)=>{const d=new Date(date+"T12:00");d.setDate(d.getDate()+n);return iso(d)};
+const monday=date=>addDays(date,-((new Date(date+"T12:00").getDay()+6)%7));
+const signed=n=>(n>0?"+":n<0?"-":"")+Math.abs(Math.round(n*100)/100).toLocaleString("el-GR",{maximumFractionDigits:Math.abs(n)<10?2:0});
+function workOn(date){const w=workFor(date.slice(0,4));return (w&&w.day_earn&&w.day_earn[date])||0}
+function dayNet(date){const out=sum(S.expenses.filter(e=>e.date===date)),tips=sum((S.tips||[]).filter(t=>t.date===date)),back=sum(reimb(date)),adj=payDiff(date),extra=sum(extras(date)),inc=workOn(date)+tips+back+adj+extra;return {inc,out,tips,back,adj,extra,net:inc-out,any:inc!==0||out>0}}
+// πράσινο αν η μέρα βγαίνει θετική, κόκκινο αν αρνητική· πιο έντονο όσο μεγαλύτερο το ποσό
+// όσο πιο μακριά από το μηδέν, τόσο πιο ζωηρό πράσινο ή κόκκινο (κάτω όριο κλίμακας 100 €)
+function tone(net,max){const [a,b]=net<0?[[42,31,31],[255,69,58]]:[[31,42,36],[48,209,88]],k=Math.pow(Math.min(1,Math.abs(net)/Math.max(max,100)),.6);
+  return `rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*k)).join(",")})`}
+function fill(x,max){return x.any?`background:${tone(x.net,max)}`:""}
+const netClass=n=>n<0?"neg":n>0?"pos":"mut";
+const DN=["Δευ","Τρι","Τετ","Πεμ","Παρ","Σαβ","Κυρ"];
+function topCat(list){const by={};list.forEach(e=>by[e.cat]=(by[e.cat]||0)+e.amount);const k=Object.keys(by).sort((a,b)=>by[b]-by[a])[0];return k?cat(k).color:"#2c2c2e"}
+const VIEWS=["week","month","year"];
+function setView(v){const from=VIEWS.indexOf(expView);expView=v;if(v==="week")anchor=month===today().slice(0,7)?today():month+"-01";render();
+  const t=$(".seg i");if(t)t.animate([{transform:`translateX(${from*100}%)`},{transform:`translateX(${VIEWS.indexOf(v)*100}%)`}],{duration:300,easing:"cubic-bezier(.3,1.25,.5,1)"})}
+function shiftPeriod(d){
+  if(expView==="week"){anchor=addDays(anchor,7*d);month=addDays(monday(anchor),3).slice(0,7);render();sync()}
+  else if(expView==="year"){month=(+month.slice(0,4)+d)+month.slice(4);render();sync()}
+  else shiftMonth(d)}
+function openMonth(m){month=m;expView="month";render();window.scrollTo(0,0);sync()}
+function statRow(dates){
+  let inc=0,out=0;dates.forEach(d=>{const x=dayNet(d);inc+=x.inc;out+=x.out});
+  return `<div class="stats"><div><span>Καθαρό</span><b class="${netClass(inc-out)}">${eur(inc-out)}</b></div><div><span>Έσοδα</span><b>${eur(inc)}</b></div><div><span>Έξοδα</span><b>${eur(out)}</b></div></div>`}
+const monthDates=k=>[...Array(new Date(+k.slice(0,4),+k.slice(5),0).getDate())].map((_,i)=>k+"-"+String(i+1).padStart(2,"0"));
+function catTotals(list){const by={};list.forEach(e=>by[rootOf(e.cat)]=(by[rootOf(e.cat)]||0)+e.amount);
+  return `<h2>Κατηγορίες</h2><div class="card">`+gens().map(c=>`<div class="row"><span><i class="dot" style="background:${c.color}"></i>${esc(c.name)}</span><span class="${by[c.id]?"":"mut"}">${eur(by[c.id]||0)}</span></div>`+subRows(list,c.id)).join("")+
+    `<button style="width:100%;margin-top:8px" onclick="openSet('cats')">Αλλαγή κατηγοριών και χρωμάτων</button></div>`}
+function viewExp(){
+  let h=walletCard()+`<div class="seg"><i style="transform:translateX(${VIEWS.indexOf(expView)*100}%)"></i>`+[["week","Εβδομάδα"],["month","Μήνας"],["year","Έτος"]].map(([k,l])=>`<button class="${k===expView?"on":""}" onclick="setView('${k}')">${l}</button>`).join("")+`</div>`;
+  const y=+month.slice(0,4),m=+month.slice(5),mon=monday(anchor);
+  const title=expView==="week"?`${mon.slice(8)}/${mon.slice(5,7)} – ${addDays(mon,6).slice(8)}/${addDays(mon,6).slice(5,7)}`:expView==="year"?String(y):`${MN[m-1]} ${y}`;
+  h+=`<div class="row"><button onclick="shiftPeriod(-1)">‹</button><b class="ttl">${title}</b><button onclick="shiftPeriod(1)">›</button></div>`;
+  let list;
+  if(expView==="week"){
+    const days=[0,1,2,3,4,5,6].map(i=>addDays(mon,i));list=S.expenses.filter(e=>e.date>=days[0]&&e.date<=days[6]);
+    const xs=days.map(dayNet),max=Math.max(1,...xs.map(x=>Math.abs(x.net)));
+    h+=statRow(days)+days.map((d,i)=>{const x=xs[i];
+      return `<div class="wk ${d===today()?"today":""}" onclick="openDay('${d}')"><div><small>${DN[i]}</small><strong>${+d.slice(8)}</strong></div><div class="bar"><i style="width:${Math.abs(x.net)/max*100}%;background:${tone(x.net,max)}"></i></div><b class="${netClass(x.net)}">${x.any?signed(x.net):"—"}</b></div>`}).join("");
+  }else if(expView==="year"){
+    list=S.expenses.filter(e=>e.date.startsWith(y+"-"));
+    const keys=[...Array(12)].map((_,i)=>y+"-"+String(i+1).padStart(2,"0"));
+    const xs=keys.map(k=>monthDates(k).map(dayNet).reduce((a,x)=>({net:a.net+x.net,any:a.any||x.any}),{net:0,any:false})),max=Math.max(1,...xs.map(x=>Math.abs(x.net)));
+    h+=statRow(keys.flatMap(monthDates))+`<div class="months">`+keys.map((k,i)=>`<div class="${k===today().slice(0,7)?"today":""}" style="${fill(xs[i],max)}" onclick="openMonth('${k}')"><span>${MN[i]}</span><b class="${xs[i].any?"":"mut"}">${xs[i].any?signed(xs[i].net):"—"}</b></div>`).join("")+`</div>`;
+  }else{
+    list=mexp(month);const dates=monthDates(month),skip=(new Date(y,m-1,1).getDay()+6)%7;
+    const xs=dates.map(dayNet),max=Math.max(1,...xs.map(x=>Math.abs(x.net)));
+    h+=statRow(dates)+`<div class="cal">`+["Δ","Τ","Τ","Π","Π","Σ","Κ"].map(d=>`<span>${d}</span>`).join("")+"<div></div>".repeat(skip)+dates.map((date,i)=>{const x=xs[i];
+      return `<div class="day ${x.any?"has":""} ${date===today()?"today":""} ${date>today()?"future":""}" style="${fill(x,max)}" onclick="openDay('${date}')"><span>${i+1}</span><b class="${x.any&&signed(x.net).length>4?"long":""}">${x.any?signed(x.net):""}</b></div>`}).join("")+`</div>`;
+  }
+  return h;
+}
+const PAY={card:"Κάρτα",cash:"Μετρητά",iris:"IRIS"};
+const payTag=e=>PAY[e.pay]?`<span class="paytag">${PAY[e.pay]}</span>`:"";
+function expRow(e){const c=cat(e.cat);return `<div class="row last" onclick="editExp('${esc(e.id)}')"><span><i class="dot" style="background:${c.color}"></i>${esc(e.note||c.name)}${payTag(e)}<br><span class="mut">${c.parent?esc(cat(c.parent).name)+" › ":""}${esc(c.name)}</span></span><b>${eur(e.amount)}</b></div>`}
+// ---- μετάλλια, σερί καταγραφής, τζόγος ----
+const METAL={1:["#fff1b0","#d9a21b","#8a5d08","Χρυσό"],2:["#ffffff","#b8c0cc","#6a7381","Ασημένιο"],3:["#ffd3ae","#c07a43","#754019","Χάλκινο"],0:["#77777c","#48484a","#2c2c2e",""],4:["#cfe8ff","#2f8cff","#0b3f8f","Rare"]};
+const SHAPE={save:'<path d="M5 13l4 4L19 7"/>',bank:'<path d="M4 10l8-6 8 6M5 10v9h14v-9M9 19v-5h6v5"/>',green:'<path d="M5 19c0-9 6-14 15-14 0 9-5 15-14 14zM6 18l8-8"/>',target:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>',
+  log:'<path d="M6 4h12v16H6zM9 9h6M9 13h6M9 17h3"/>',shield:'<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM8.500 12l2.5 2.500 4.500-5"/>',warn:'<path d="M12 4l9 16H3zM12 10v4M12 17h.01"/>',
+  skull:'<path d="M12 3a8 8 0 0 0-5 14v3h10v-3a8 8 0 0 0-5-14zM10 20v-2M14 20v-2"/><circle cx="9" cy="11" r="1.6"/><circle cx="15" cy="11" r="1.6"/>',flame:'<path d="M12 3c1 5 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2.500-6 2 1 2.500 2 2.500 3.500 2-2 2-5 1-8.500z"/>'};
+const ic=(k,size,color)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${SHAPE[k]}</svg>`;
+function medalArt(icon,rank,bad){const [hi,mid,low]=METAL[rank];
+  return `<span class="coin ${rank?"":"dim"}" style="background:conic-gradient(from 210deg,${low},${hi},${mid},${low},${mid},${hi},${low})"><span style="background:radial-gradient(circle at 35% 28%,${!rank?"#4a4a4e,#232325":bad?"#8a2a2e,#2a0d10":"#2b6a48,#0c2619"})">${ic(icon,34,rank?hi:"#8e8e93")}</span></span>`}
+const mName=k=>`${MN[+k.slice(5)-1]} ${k.slice(0,4)}`;
+const logged=()=>new Set([...(S.money||[]).filter(m=>m.kind==="income").map(m=>m.date),...S.expenses.map(e=>e.date),...(S.marks||[]).map(m=>m.date),...(S.checkins||[])].filter(d=>d<=today()));
+function streaks(){
+  const all=logged();let cur=0,best=0,run=0,prev="";
+  for(let d=all.has(today())?today():addDays(today(),-1);all.has(d);d=addDays(d,-1))cur++;
+  [...all].sort().forEach(d=>{run=prev&&addDays(prev,1)===d?run+1:1;prev=d;best=Math.max(best,run)});
+  return {cur,best,all};
+}
+const isBet=e=>rootOf(e.cat)==="bet";
+const betIn=k=>sum(S.expenses.filter(e=>isBet(e)&&e.date.startsWith(k)));
+const firstDay=()=>[...logged()].sort()[0]||today();
+const daysBetween=(a,b)=>Math.round((new Date(b+"T12:00")-new Date(a+"T12:00"))/864e5);
+function betFree(){const last=S.expenses.filter(isBet).map(e=>e.date).sort().pop();return Math.max(0,daysBetween(last||addDays(firstDay(),-1),today()))}
+function freeStreak(k){const bad=new Set(S.expenses.filter(isBet).map(e=>e.date)),from=firstDay();let best=0,run=0;
+  monthDates(k).filter(d=>d>=from&&d<=today()).forEach(d=>{run=bad.has(d)?0:run+1;best=Math.max(best,run)});return best}
+// μήνες με καταγραφές· μόνο οι τελειωμένοι μπαίνουν στην κατάταξη
+const dataMonths=()=>[...new Set(S.expenses.map(e=>e.date.slice(0,7)))].filter(k=>k<=today().slice(0,7)).sort();
+const RECAP_FROM="2027-01";
+const doneMonths=()=>dataMonths().filter(k=>k>=RECAP_FROM&&k<today().slice(0,7));
+const dayList=k=>monthDates(k).map(dayNet);
+const totals=k=>dayList(k).reduce((a,x)=>({inc:a.inc+x.inc,out:a.out+x.out,green:a.green+(x.any&&x.net>0?1:0),red:a.red+(x.any&&x.net<0?1:0)}),{inc:0,out:0,green:0,red:0});
+const RANKED=[
+  {id:"less",name:"Λιγότερα έξοδα",icon:"save",val:k=>sum(mexp(k)),dir:1,fmt:eur,first:"ο καλύτερος στο να μη ξοδεύεις πολλά!"},
+  {id:"bank",name:"Money Keeper",icon:"bank",val:k=>{const t=totals(k);return t.inc-sum(extras(k))-t.out},dir:-1,fmt:eur,first:"ο καλύτερος σε αποταμίευση!",skip:v=>v<=0},
+  {id:"green",name:"Green Streak",icon:"green",val:k=>totals(k).green,dir:-1,fmt:v=>v+" πράσινες μέρες",first:"αυτός με τις περισσότερες πράσινες μέρες!",skip:v=>!v},
+  {id:"log",name:"Perfect Tracker",icon:"log",val:k=>{const all=logged();return monthDates(k).filter(d=>all.has(d)).length},dir:-1,fmt:v=>v+" μέρες",first:"αυτός με την πιο τακτική καταγραφή!",skip:v=>!v},
+  {id:"spend",bad:true,name:"Money Burner",icon:"warn",val:k=>sum(mexp(k)),dir:-1,fmt:eur,first:"αυτός με τα περισσότερα έξοδα.",skip:v=>!v},
+  {id:"red",bad:true,name:"Red Alert",icon:"warn",val:k=>totals(k).red,dir:-1,fmt:v=>v+" κόκκινες μέρες",first:"αυτός με τις περισσότερες κόκκινες μέρες.",skip:v=>!v},
+  {id:"big",bad:true,name:"Big Spender",icon:"warn",val:k=>Math.max(0,...mexp(k).map(e=>e.amount)),dir:-1,fmt:eur,first:"αυτός με τη μεγαλύτερη αγορά.",skip:v=>!v}];
+function podium(m){return doneMonths().map(k=>({k,v:m.val(k)})).filter(x=>!(m.skip&&m.skip(x.v))).sort((a,b)=>(a.v-b.v)*m.dir||a.k.localeCompare(b.k)).slice(0,3)}
+function monthMedals(k){
+  const done=k<today().slice(0,7),enough=doneMonths().length>=2,out=[],has=mexp(k).length>0;
+  for(const m of RANKED){const i=done&&enough?podium(m).findIndex(x=>x.k===k):-1,v=m.val(k);
+    out.push({name:m.name,bad:m.bad,icon:m.icon,rank:i+1,value:m.fmt(v),
+      text:i===0?`Αυτός ο μήνας ήταν ${m.first}`:i>0?`${i+1}η θέση ανάμεσα στους μήνες σου.`:!done?"Ο μήνας δεν τελείωσε ακόμα.":!enough?"Χρειάζονται δύο τελειωμένοι μήνες για σύγκριση.":"Εκτός τριάδας."})}
+  const bet=betIn(k),st=freeStreak(k);
+  out.splice(4,0,{name:"Χωρίς τζόγο",icon:"shield",rank:!done||!has?0:bet===0?1:st>=21?2:st>=10?3:0,value:bet===0?`${st} μέρες καθαρές`:`${st} μέρες στη σειρά`,text:bet===0?"Ούτε ένα ευρώ στον τζόγο. Μπράβο!":"Χρυσό με μηδέν τζόγο, ασημένιο με 21 καθαρές μέρες στη σειρά, χάλκινο με 10."});
+  const g=goals(k),cap=+g.cap||0;
+  const spent=sum(mexp(k)),over=gens().some(c=>{const lim=c.id==="bet"?+(g.cats||{}).bet||0:+(g.cats||{})[c.id]||0;return (lim||c.id==="bet")&&sum(mexp(k).filter(e=>rootOf(e.cat)===c.id))>lim});
+  const left=cap?(cap-spent)/cap:0;
+  out.splice(3,0,{name:"Μέσα στο όριο",icon:"target",rank:!done||!has||!cap||spent>cap||over?0:left>=.3?1:left>=.15?2:3,value:cap?`${eur(spent)} / ${eur(cap)}`:"χωρίς όριο",
+    text:cap?"Κάτω από το όριο και σε κάθε κατηγορία. Χρυσό αν περισσέψει το 30%, ασημένιο το 15%.":"Βάλε «Όριο εξόδων» στις Ρυθμίσεις → Στόχοι."});
+  // ο τζόγος δεν παίρνει ποτέ χρυσό/ασημένιο/χάλκινο: μόνο μια κόκκινη προειδοποίηση
+  if(bet>0)out.push({name:"Έχασες στον τζόγο",shame:true,icon:"skull",rank:0,value:eur(bet),text:"Ο τζόγος δεν δίνει ποτέ μετάλλιο. Μόνο ένας μήνας χωρίς τζόγο αξίζει χρυσό."});
+  return out;
+}
+const medalView=(m,sub)=>`<div class="medal ${m.shame?"shame":m.rank?"":"off"}" onclick="alert(this.dataset.t)" data-t="${esc(m.name+(m.rank?" · "+METAL[m.rank][3]:"")+"\n"+m.text+"\n"+m.value)}">${medalArt(m.icon,m.rank,m.bad)}<b>${m.name}</b><small>${sub??(m.rank?METAL[m.rank][3]:m.value)}</small></div>`;
+const grid=list=>`<div class="medals">${list.join("")}</div>`;
+function streakCard(){
+  const {cur,best,all}=streaks(),days=[6,5,4,3,2,1,0].map(i=>addDays(today(),-i)),free=betFree();
+  return `<div class="card"><div class="streak"><span class="flame">${ic("flame",30,"#FF9F0A")}</span><div style="flex:1"><div><span class="n">${cur}</span> <span class="mut">${cur===1?"μέρα":"μέρες"} σερί καταγραφής</span></div><div class="mut">καλύτερο: ${best}</div></div></div>
+  <div class="week">${days.map(d=>`<div class="${d===today()?"now":""}" onclick="event.stopPropagation();openDay('${d}')"><i class="${all.has(d)?"on":""}">${all.has(d)?"✓":""}</i>${DN[(new Date(d+"T12:00").getDay()+6)%7]}</div>`).join("")}</div>
+  <div class="betfree">${ic("shield",18,"#30D158")}<span>Μέρες χωρίς τζόγο: <b>${free}</b></span></div></div>`;
+}
+// ---- achievements: Common / Rare / Legendary (με ποσοστά, όχι μόνο ποσά) ----
+const prevM=k=>addDays(k+"-01",-1).slice(0,7);
+const pct=(a,b)=>b>0?a/b:0;
+function stats(k){
+  const ex=mexp(k),from=firstDay(),days=monthDates(k).filter(d=>d<=today()&&d>=from),x=days.map(dayNet),money=(S.money||[]).filter(m=>m.date.startsWith(k));
+  const out=sum(ex),inc=x.reduce((a,d)=>a+d.inc-d.extra,0)+money.filter(m=>m.kind==="in").reduce((a,m)=>a+m.amount,0),incAll=inc+sum(extras(k));
+  const g=goals(k),cap=+g.cap||0,base=cap||inc,all=logged(),marks=new Set((S.marks||[]).map(m=>m.date)),spendDays=new Set(ex.map(e=>e.date));
+  const run=ok=>{let b=0,r=0;days.forEach((d,i)=>{r=ok(d,i)?r+1:0;b=Math.max(b,r)});return b};
+  const green=x.filter(d=>d.any&&d.net>0).length,red=x.filter(d=>d.any&&d.net<0).length;
+  return {k,ex,out,inc,incAll,net:inc-out,cap,base,days,money,marks,all,g,green,red,
+    free:days.filter(d=>marks.has(d)&&!spendDays.has(d)).length,greenRun:run((d,i)=>x[i].any&&x[i].net>0),noSpendRun:run(d=>marks.has(d)&&!spendDays.has(d)),
+    logged:days.filter(d=>all.has(d)).length,bet:sum(ex.filter(isBet)),noNote:ex.filter(e=>!(e.note||"").trim()),big:Math.max(0,...ex.map(e=>e.amount))};
+}
+const delivery=e=>rootOf(e.cat)==="food"||hasWord(e.note||"",["efood","wolt","delivery"])||hasToken(e.note||"",["box"]);
+function withinBudget(k){const g=goals(k);return k>=RECAP_FROM&&+g.cap>0&&mexp(k).length>0&&sum(mexp(k))<=+g.cap}
+const afterIncome=(s,n,ok)=>[...s.money.filter(m=>m.kind==="in"||m.kind==="income"),...(S.pays||[]).filter(x=>x.date.startsWith(s.k))].filter(m=>m.amount>0).some(m=>{const d=[...Array(n)].map((_,i)=>addDays(m.date,i));return ok(d,m)});
+// live: μετράει και πριν τελειώσει ο μήνας
+const ACH=[
+ {r:1,n:"The Unexpected",i:"shield",live:1,t:"Μία ολόκληρη μέρα με μηδέν έξοδα (σημείωσε «Καμία δαπάνη»).",ok:s=>s.free>=1},
+ {r:1,n:"Green Streak",i:"green",live:1,t:"3 πράσινες μέρες στη σειρά.",ok:s=>s.greenRun>=3},
+ {r:1,n:"Money Keeper",i:"bank",t:"Κράτησες τουλάχιστον το 10% των εσόδων σου.",ok:s=>s.inc>0&&pct(s.net,s.inc)>=.1},
+ {r:2,n:"Self Control",i:"shield",live:1,t:"Δεν αγόρασες τίποτα για 5 συνεχόμενες μέρες.",ok:s=>s.noSpendRun>=5},
+ {r:2,n:"Perfect Tracker",i:"log",t:"Κατέγραψες τουλάχιστον το 90% των ημερών του μήνα.",ok:s=>pct(s.logged,s.days.length)>=.9},
+ {r:2,n:"Budget Master",i:"target",t:"Έμεινες μέσα στο όριο εξόδων του μήνα.",ok:s=>withinBudget(s.k)},
+ {r:2,n:"Clean Mind",i:"shield",t:"Ούτε ένα ευρώ στον τζόγο όλο τον μήνα.",ok:s=>s.ex.length>0&&!s.bet},
+ {r:2,n:"Money Glitch",i:"bank",t:"Έσοδα τουλάχιστον διπλάσια από τα έξοδα.",ok:s=>s.out>0&&s.inc>=2*s.out},
+ {r:2,n:"The Resurrection",i:"flame",t:"Από αρνητικό μήνα σε θετικό τον επόμενο.",ok:s=>{const p=stats(prevM(s.k));return p.k>=RECAP_FROM&&p.ex.length>0&&p.net<0&&s.net>0}},
+ {r:2,n:"Untouched Salary",i:"bank",live:1,t:"7 μέρες χωρίς κανένα έξοδο αφού πήρες χρήματα.",ok:s=>afterIncome(s,7,d=>d.every(x=>s.marks.has(x)&&!s.ex.some(e=>e.date===x)))},
+ {r:2,n:"Against All Odds",i:"flame",t:"Αποταμίευσες 10% παρότι είχες μεγάλο έξοδο (πάνω από 25% των εσόδων).",ok:s=>s.inc>0&&pct(s.big,s.inc)>=.25&&pct(s.net,s.inc)>=.1},
+ {r:3,n:"Golden Month",i:"target",t:"Εξαιρετικός μήνας: κράτησες 40% των εσόδων, μέσα στο όριο, χωρίς τζόγο.",ok:s=>s.inc>0&&pct(s.net,s.inc)>=.4&&!s.bet&&(!s.cap||s.out<=s.cap)},
+ {r:3,n:"God Mode",i:"flame",t:"6 συνεχόμενοι μήνες μέσα στο όριο.",ok:s=>{let k=s.k;for(let i=0;i<6;i++){if(!withinBudget(k))return false;k=prevM(k)}return true}},
+ {r:3,n:"Emergency Proof",i:"shield",t:"Δεν άγγιξες το αποθεματικό έκτακτης ανάγκης όλο τον μήνα.",ok:s=>(S.jars||[]).some(j=>j.emergency&&j.cash+j.card>0&&!String(j.taken||"").startsWith(s.k))},
+ {r:3,n:"The Final Penny",i:"log",t:"Έκλεισες μήνα με ακριβώς 0,00 € διαφορά.",ok:s=>s.out>0&&Math.abs(s.net)<.005},
+ {bad:1,n:"Money Burner",i:"flame",t:"Ξόδεψες πάνω από το 90% των εσόδων (ή πέρασες το όριο).",ok:s=>s.out>0&&(s.cap?s.out>s.cap:s.incAll>0&&pct(s.out,s.incAll)>.9)},
+ {bad:1,n:"Red Alert",i:"warn",t:"Οι κόκκινες μέρες ήταν πιο πολλές από τις πράσινες.",ok:s=>s.red>=5&&s.red>s.green},
+ {bad:1,n:"Risk Taker",i:"skull",live:1,t:"Έδωσες χρήματα στον τζόγο. Δεν υπάρχει καλή πλευρά εδώ.",ok:s=>s.bet>0},
+ {bad:1,n:"Big Spender",i:"warn",live:1,t:"Μία αγορά πάνω από το 30% των εσόδων ή του ορίου.",ok:s=>s.base>0&&pct(s.big,s.base)>=.3},
+ {bad:1,n:"Food Delivery CEO",i:"warn",live:1,t:"Πάνω από το 15% των εξόδων σε φαγητό / delivery (από 4 παραγγελίες και πάνω).",ok:s=>s.ex.filter(delivery).length>=4&&pct(sum(s.ex.filter(delivery)),s.out)>.15},
+ {bad:1,n:"Ghost Money",i:"skull",t:"Πάνω από το 40% των εξόδων χωρίς να ξέρεις τι ήταν.",ok:s=>s.out>0&&pct(sum(s.noNote),s.out)>.4},
+ {bad:1,n:"NPC Spending",i:"warn",live:1,t:"10 αγορές χωρίς σημείωση.",ok:s=>s.noNote.length>=10},
+ {bad:1,n:"Where's My Money?",i:"warn",live:1,t:"Πάνω από 20 μικροαγορές (κάτω των 5 €) σε έναν μήνα.",ok:s=>s.ex.filter(e=>e.amount<5).length>20},
+ {bad:1,n:"Rich for a Day",i:"flame",live:1,t:"Πήρες χρήματα και ξόδεψες το 70% μέσα σε 2 μέρες.",ok:s=>afterIncome(s,2,(d,m)=>m.amount>=100&&sum(s.ex.filter(e=>d.includes(e.date)))>=.7*m.amount)},
+ {bad:1,n:"Delulu Millionaire",i:"skull",live:1,t:"Έκανες αγορά που δεν είχες τα χρήματα να καλύψεις.",ok:s=>(S.money||[]).length>0&&s.ex.some(e=>e.amount>0&&wallet(e.date).total<0&&wallet(addDays(e.date,-1)).total>=0)},
+ {bad:1,n:"Professional Beggar",i:"warn",live:1,t:"Χρειάστηκε να δανειστείς.",ok:s=>s.money.some(m=>m.kind==="borrow")||(S.debts||[]).some(q=>q.date.startsWith(s.k))},
+ {bad:1,n:"Wallet in Coma",i:"skull",t:"Έμεινες χωρίς χρήματα τις τελευταίες μέρες του μήνα.",ok:s=>(S.money||[]).length>0&&wallet(monthDates(s.k).pop()).total<=0},
+ {bad:1,n:"Financially Dead",i:"skull",t:"Ο μήνας τελείωσε με σχεδόν μηδέν (κάτω από 5% των εσόδων).",ok:s=>s.incAll>0&&s.incAll-s.out>=0&&pct(s.incAll-s.out,s.incAll)<.05},
+ {bad:1,n:"Mission Failed",i:"warn",t:"Απέτυχες σε όλους τους οικονομικούς στόχους του μήνα.",ok:s=>{const f=[];if(s.cap)f.push(s.out>s.cap);const save=(+s.g.savings||0)+(+s.g.invest||0);if(save)f.push(s.net<save);return f.length>0&&f.every(Boolean)}},
+ {bad:1,n:"Tax Evasion Simulator",i:"skull",t:"Κατέγραψες λιγότερες από τις μισές μέρες του μήνα.",ok:s=>s.ex.length>0&&pct(s.logged,s.days.length)<.5}];
+const RAR={1:["Common",2],2:["Rare",4],3:["Legendary",1]};
+function earnedIn(k){if(k<RECAP_FROM||!mexp(k).length)return [];const s=stats(k),done=k<today().slice(0,7);return ACH.filter(a=>(done||a.live)&&a.ok(s))}
+// πόσο κοντά είσαι αυτόν τον μήνα
+function progress(n){const s=stats(today().slice(0,7)),p=v=>Math.max(0,Math.round(v*100))+"%";
+  return ({"The Unexpected":()=>Math.min(1,s.free)+"/1 μέρα","Green Streak":()=>Math.min(3,s.greenRun)+"/3 μέρες","Self Control":()=>Math.min(5,s.noSpendRun)+"/5 μέρες",
+    "Perfect Tracker":()=>p(pct(s.logged,s.days.length))+" από 90%","Money Keeper":()=>p(pct(s.net,s.inc))+" από 10%","Golden Month":()=>p(pct(s.net,s.inc))+" από 40%",
+    "Budget Master":()=>s.cap?p(pct(s.out,s.cap))+" του ορίου":"βάλε όριο","Clean Mind":()=>s.bet?"χάθηκε":"ως τώρα ✓","God Mode":()=>"6 μήνες","Money Glitch":()=>s.out?(Math.round(s.inc/s.out*10)/10).toString().replace(".",",")+"× από 2×":"0× από 2×"}[n]||(()=>""))()}
+function achView(a,times,when){const [rar,metal]=a.bad?["Κακό",0]:RAR[a.r],got=times>0;
+  return `<div class="medal ${a.bad?"":"r"+a.r} ${got?(a.bad?"shame":""):"off"}" onclick="alert(this.dataset.t)" data-t="${esc(a.n+" · "+rar+"\n"+a.t+(got?"\nΤο πήρες "+times+(times===1?" φορά":" φορές")+" (τελευταία "+mName(when)+")":""))}">${a.bad?medalArt(a.i,0,true):medalArt(a.i,got?metal:0,false)}<b>${esc(a.n)}</b><small>${got?"×"+times:rar}${!got&&!a.bad&&today()>=RECAP_FROM&&progress(a.n)?`<br>${progress(a.n)}`:""}</small></div>`}
+function viewAch(){
+  const now=today().slice(0,7),months=dataMonths(),count={},when={};
+  months.forEach(k=>earnedIn(k).forEach(a=>{count[a.n]=(count[a.n]||0)+1;when[a.n]=k}));
+  const sec=(title,list)=>`<h2>${title} · ${list.filter(a=>count[a.n]).length}/${list.length}</h2><div class="card">${grid(list.map(a=>achView(a,count[a.n]||0,when[a.n])))}</div>`;
+  let h=sec("Common",ACH.filter(a=>a.r===1))+sec("Rare",ACH.filter(a=>a.r===2))+sec("Legendary",ACH.filter(a=>a.r===3))+sec("Κακά",ACH.filter(a=>a.bad));
+  if(doneMonths().length>=2)for(const m of RANKED){const top3=podium(m);if(!top3.length)continue;
+    h+=`<h2>${m.bad?"Κακό βάθρο":"Βάθρο"} · ${m.name}</h2><div class="card">${grid(top3.map((x,i)=>medalView({...m,rank:i+1,value:m.fmt(x.v),text:`${mName(x.k)}: ${m.fmt(x.v)}`},`${mName(x.k)}<br>${m.fmt(x.v)}`)))}</div>`}
+  return h;
+}
+function viewMedals(){return (today()<RECAP_FROM?`<div class="card" style="text-align:center">Τα μετάλλια ξεκινούν την 1η Ιανουαρίου 2027.</div>`:"")+`<div class="mut" style="text-align:center;margin:0 0 4px">Πάτα ένα μετάλλιο για να δεις τι θέλει. Τα περισσότερα δίνονται στο τέλος του μήνα.</div>`+viewAch()+streakCard()}
+// ανασκόπηση: μία φορά, την πρώτη φορά που ανοίγεις μετά το τέλος του μήνα
+function monthlyPopup(){
+  const prev=addDays(today().slice(0,7)+"-01",-1).slice(0,7);
+  if(prev<RECAP_FROM||localStorage.wt_medals===prev||!S.expenses.some(e=>e.date.startsWith(prev))||$("#modal").firstChild)return;
+  localStorage.wt_medals=prev;
+  const t=totals(prev),by={};mexp(prev).forEach(e=>by[rootOf(e.cat)]=(by[rootOf(e.cat)]||0)+e.amount);
+  const topId=Object.keys(by).sort((a,b)=>by[b]-by[a])[0],got=earnedIn(prev),bet=betIn(prev);
+  sheet(`<div class="sbar"><span style="width:80px"></span><b>Ανασκόπηση μήνα</b><button class="pill go" onclick="closeForm()">Εντάξει</button></div>
+  <div class="cap">${mName(prev)}</div><div class="list"><div class="li"><span class="t">Έσοδα</span><b class="pos">${eur(t.inc)}</b></div><div class="li"><span class="t">Έξοδα</span><b class="neg">${eur(t.out)}</b></div><div class="li"><span class="t">Καθαρό</span><b class="${netClass(t.inc-t.out)}">${eur(t.inc-t.out)}</b></div>
+  ${topId?`<div class="li"><span class="t">Πιο πολλά σε</span><b>${esc(cat(topId).name)} · ${eur(by[topId])}</b></div>`:""}
+  <div class="li"><span class="t">Τζόγος</span><b class="${bet?"neg":"pos"}">${bet?eur(bet):"Καθαρός μήνας, μπράβο!"}</b></div></div>
+  ${got.length?grid(got.map(a=>achView(a,1,prev))):`<div class="mut" style="text-align:center">Κανένα μετάλλιο αυτόν τον μήνα.</div>`}`);
+}
+// πριν γραφτεί έξοδο τζόγου
+function betWarn(go){
+  const free=betFree(),w=document.createElement("div");w.id="warn";
+  w.innerHTML=`<div>${ic("shield",56,"#FF453A")}<h3>Σίγουρα;</h3><p>${betIn(today().slice(0,7))?`Αυτόν τον μήνα έχεις ήδη ξοδέψει <b>${eur(betIn(today().slice(0,7)))}</b> στον τζόγο.`:"Αυτόν τον μήνα δεν έχεις δώσει τίποτα στον τζόγο. Κράτα το έτσι."}${free?` Θα χαθούν <b>${free} ${free===1?"μέρα":"μέρες"}</b> χωρίς τζόγο.`:""}</p>
+  <button class="p" id="w_no">Ακύρωση</button><button id="w_yes">Καταχώρηση</button></div>`;
+  document.body.appendChild(w);w.animate([{opacity:0},{opacity:1}],{duration:200});
+  $("#w_no").onclick=()=>w.remove();$("#w_yes").onclick=()=>{w.remove();go()};
+}
+let statsView="sum";
+function setStats(v){statsView=v;render();window.scrollTo(0,0)}
+function viewStats(){
+  const seg=`<div class="seg big3"><i style="transform:translateX(${["sum","medals","jars"].indexOf(statsView)*100}%)"></i>`+[["sum","Στατιστικά"],["medals","Μετάλλια"],["jars","Κουμπαράς"]].map(([k,l])=>`<button class="${k===statsView?"on":""}" onclick="setStats('${k}')">${l}</button>`).join("")+`</div>`;
+  return seg+(statsView==="medals"?viewMedals():statsView==="jars"?viewJars():viewSummary());
+}
+// πόσο % ξόδεψες και τι περισσεύει για τον επόμενο μήνα
+const monthMoney=k=>{const inc=earned(k).earned+sum((S.money||[]).filter(m=>m.kind==="in"&&m.date.startsWith(k))),out=sum(mexp(k));return {inc,out,left:inc-out}};
+// όσα περίσσεψαν από τους προηγούμενους μήνες, αθροιστικά (δεν αλλάζει τα υπόλοιπα, μόνο τα δείχνει)
+function carried(k){let c=0;[...new Set([...S.expenses,...(S.money||[]),...(S.tips||[])].map(x=>x.date.slice(0,7)))].filter(m=>m<k).sort().forEach(m=>c=Math.max(0,c+monthMoney(m).left));return Math.round(c*100)/100}
+function leftoverCard(){
+  const x=monthMoney(month),next=MN[+month.slice(5)%12];
+  const spent=x.inc>0?Math.round(x.out/x.inc*100):0,rest=Math.max(0,100-spent),done=month<today().slice(0,7);
+  let h=`<div class="card">`;
+  if(x.inc>0){h+=`<div class="pcts"><div><span>Ξόδεψες</span><b class="neg">${spent}%</b><small>${eur(x.out)}</small></div><div><span>${done?"Έμεινε":"Μένει"}</span><b class="${x.left<0?"neg":"pos"}">${x.left<0?"-"+(spent-100):rest}%</b><small>${eur(x.left)}</small></div></div>
+    <div class="bar" style="height:10px"><i style="width:${Math.min(100,spent)}%;background:var(--bad)"></i></div>
+    <div class="leftsay">${x.left>0?`${done?"Έμεινε":"Μένει"} το <b>${rest}%</b> (${eur(x.left)}) για τον ${next.replace(/ς$/,"")}.`:x.left<0?`Ξόδεψες ${eur(-x.left)} πάνω από όσα μπήκαν.`:"Δεν περίσσεψε τίποτα."}</div>`;
+    if(x.left>0)h+=`<div class="row"><button style="flex:1" onclick="keepAside('Για αργότερα',${x.left.toFixed(2)})">Κράτα τα για μετά</button><button style="flex:1" onclick="keepAside('Επενδύσεις',${x.left.toFixed(2)})">Για επένδυση</button></div>`;
+  }else h+=`<div class="mut">Ξόδεψες ${eur(x.out)}. Το ποσοστό θα φανεί μόλις περαστούν έσοδα αυτόν τον μήνα.</div>`;
+  const inn=carried(month),pass=Math.max(0,inn+x.left);
+  if(inn>0)h+=`<div class="row"><span class="mut">Ήρθαν από πριν</span><b class="pos">${eur(inn)}</b></div>`;
+  if(pass>0)h+=`<div class="row"><span class="mut">Μεταφέρεται στον ${next.replace(/ς$/,"")}</span><b class="pos">${eur(pass)}</b></div>`;
+  if(inJars())h+=`<div class="row"><span class="mut">Από τα λεφτά σου, στον κουμπαρά</span><b>${eur(inJars())}</b></div>`;
+  return h+`</div>`;
+}
+// βάζει το περίσσευμα σε κουμπαρά, αν το θέλεις
+function keepAside(name,amount){
+  let j=(S.jars||[]).find(j=>j.name===name);
+  if(!j){j={id:uid(),name,target:0,cash:0,card:0,emergency:false,taken:""};act({op:"put_jar",e:j})}
+  openJar(j.id,"add");$("#j_amt").value=shown(amount);$("#j_acc").value="card";canSave($("#j_amt").value);
+}
+function monthOverview(){
+  const ex=mexp(month),spent=sum(ex),w=earned(month),g=goals(month),left=w.earned-spent,free=left-(+g.savings||0)-(+g.invest||0);
+  let h=leftoverCard()+`<div class="card"><div class="row"><span class="mut">Έσοδα μήνα</span><b class="pos">${eur(w.earned)}</b></div><div class="row"><span class="mut">Έξοδα μήνα</span><b class="neg">${eur(spent)}</b></div>${g.cap?bar(spent,g.cap,"var(--warn)")+`<div class="mut">όριο ${eur(g.cap)}</div>`:""}`;
+  for(const [k,l] of [["savings","Αποταμίευση"],["invest","Επενδύσεις"]])if(g[k])h+=`<div class="row"><span>${l}</span><span>${eur(Math.max(0,Math.min(left,g[k])))} / ${eur(g[k])}</span></div>${bar(Math.max(0,left),g[k],"var(--ok)")}`;
+  h+=`<div class="row"><span class="mut">Υπόλοιπο μήνα</span><b class="${left<0?"neg":"pos"}">${eur(left)}</b></div>${g.savings||g.invest?`<div class="row"><span class="mut">Ελεύθερα μετά τους στόχους</span><b class="${free<0?"neg":""}">${eur(free)}</b></div>`:""}</div>`;
+  const by={};ex.forEach(e=>by[rootOf(e.cat)]=(by[rootOf(e.cat)]||0)+e.amount);
+  const lim=gens().map(c=>({c,v:by[c.id]||0,b:(g.cats||{})[c.id]||0})).filter(x=>x.b);
+  if(lim.length)h+=`<div class="card">`+lim.map(({c,v,b})=>`<div style="margin-bottom:10px"><div class="row"><span><i class="dot" style="background:${c.color}"></i>${esc(c.name)}</span><span>${eur(v)} / ${eur(b)}</span></div>${bar(v,b,c.color)}</div>`).join("")+`</div>`;
+  return h;
+}
+function viewSummary(){
+  const y=month.slice(0,4),by={};mexp(month).forEach(e=>by[rootOf(e.cat)]=(by[rootOf(e.cat)]||0)+e.amount);
+  const tot=Object.values(by).reduce((a,b)=>a+b,0);let acc=0;
+  const stops=Object.entries(by).map(([k,v])=>{const a=acc/tot*100;acc+=v;return `${cat(k).color} ${a}% ${acc/tot*100}%`}).join(",");
+  let h=monthBar()+monthOverview()+`<div class="card"><b>Έξοδα ανά κατηγορία</b><div class="donut" style="background:${tot?`conic-gradient(${stops})`:"var(--card2)"}"></div>`+
+    Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="row"><span><i class="dot" style="background:${cat(k).color}"></i>${esc(cat(k).name)}</span><span>${eur(v)} · ${Math.round(v/tot*100)}%</span></div>${subRows(mexp(month),k)}`).join("")+`</div>`;
+  const ms=[...Array(12)].map((_,i)=>{const m=y+"-"+String(i+1).padStart(2,"0");return {i,s:sum(mexp(m)),e:earned(m).earned}});
+  const mx=Math.max(1,...ms.map(x=>Math.max(x.s,x.e)));
+  h+=`<div class="card"><b>Έτος ${y}: έσοδα <span class="pos">▮</span> / έξοδα <span class="neg">▮</span></b><div class="bars">`+ms.map(x=>`<div><div style="display:flex;gap:2px;align-items:flex-end;height:100px"><i style="flex:1;height:${x.e/mx*100}%;background:var(--ok)"></i><i style="flex:1;height:${x.s/mx*100}%;background:var(--bad)"></i></div>${MN[x.i].slice(0,3)}</div>`).join("")+`</div></div>`;
+  const Y=ms.reduce((a,x)=>[a[0]+x.e,a[1]+x.s],[0,0]);
+  return h+`<div class="card"><div class="row"><span>Σύνολο εσόδων</span><b class="pos">${eur(Y[0])}</b></div><div class="row"><span>Σύνολο εξόδων</span><b class="neg">${eur(Y[1])}</b></div><div class="row"><span>Διαφορά</span><b>${eur(Y[0]-Y[1])}</b></div></div>`;
+}
+function viewWork(){
+  const w=S.work;if(!w||w.error)return `<div class="card err">${esc(w&&w.error||"Δεν υπάρχουν δεδομένα δουλειάς (offline;)")}</div>`;
+  const y=w.year,tips=(S.tips||[]).filter(x=>x.date.startsWith(y+"-")),tt=tips.reduce((a,x)=>a+x.amount,0),t=w.total;
+  let h=w.start_date&&y<+w.start_date.slice(0,4)?`<div class="card mut">Η καταγραφή δουλειάς ξεκινά ${w.start_date.split("-").reverse().join("/")}.</div>`:"";
+  h+=assignCards();
+  h+=`<button class="p big-btn" onclick="openManual()">＋ Προσθήκη μέρας δουλειάς</button>`;
+  h+=paySection();
+  h+=`<div class="grid"><div class="card"><div class="mut">Έσοδα ${y}</div><div class="big">${eur(t.earned+tt+yearDiff(y))}</div>${yearDiff(y)?`<div class="mut">διόρθωση πληρωμών ${signed(yearDiff(y))} €</div>`:""}<div class="mut">εκ των οποίων tips ${eur(tt)}</div>${reimb(y+"-").length?`<div class="mut">+ μεταφορικά ${eur(sum(reimb(y+"-")))}</div>`:""}</div><div class="card"><div class="mut">Ώρες</div><div class="big">${hr(t.hours)}</div></div>
+  <div class="card"><div class="mut">Ημέρες δουλειάς</div><div class="big">${t.days}</div></div><div class="card"><div class="mut">Φορές</div><div class="big">${t.shifts}</div></div></div>`;
+  h+=`<h2>Ανά τύπο</h2><div class="card">`+(Object.entries(t.by_type).map(([k,v])=>`<div class="row"><span class="tag ${k}">${TL[k]}</span><span>${hr(v.hours)} · ${eur(v.earned)}</span></div>`).join("")||`<div class="mut">—</div>`)+`</div>`;
+  h+=`<h2>Δουλειές</h2>`+withExtras(w.jobs,y,tips).sort((a,b)=>b[1].earned-a[1].earned).map(([n,j])=>{
+   const back=sum(reimb(y+"-").filter(e=>e.reimb_job===n));
+   const jt=tips.filter(x=>x.job===n).reduce((a,x)=>a+x.amount,0);
+   return `<div class="card"><div class="row"><b>${esc(n)}</b><span class="tag ${j.type||"unknown"}">${TL[j.type||"unknown"]}</span></div>
+   <div class="row"><span class="mut">Πληρωμή</span><span>${esc(j.label)}</span></div><div class="row"><span class="mut">Ώρες</span><span>${hr(j.hours)}</span></div>
+   <div class="row"><span class="mut">Φορές / ημέρες</span><span>${j.shifts} / ${j.days}${j.upcoming?` (+${j.upcoming} επόμενες)`:""}</span></div>
+   <div class="row"><span class="mut">Έσοδα</span><b>${eur(j.earned+yearDiff(y,n))}</b></div>${j.tips?`<div class="row"><span class="mut">Tips</span><b>${eur(jt)}</b></div>`:""}${back?`<div class="row"><span class="mut">Μεταφορικά</span><b>${eur(back)}</b></div>`:""}
+   ${Object.keys(j.subs).length>1?`<div class="mut" style="margin-top:8px">`+Object.entries(j.subs).sort((a,b)=>b[1].days-a[1].days).map(([k,v])=>`${esc(k)}: ${v.days} ημ.`).join(" · ")+`</div>`:""}</div>`}).join("");
+  const man=(S.manual_shifts||[]).filter(x=>x.date.startsWith(y+"-"));
+  if(man.length)h+=`<h2>Με το χέρι</h2><div class="list">`+man.slice().reverse().map(x=>`<div class="li" onclick="delManual('${esc(x.id)}')"><span class="t">${esc(x.job.replace("|"," · "))}<small>${x.date.split("-").reverse().join("/")}${x.hours?" · "+hr(x.hours):""}${x.note?" · "+esc(x.note):""} · χειροκίνητο</small></span><span class="v">✕</span></div>`).join("")+`</div>`;
+  h+=`<h2>Tips</h2><div class="card"><button class="p" style="width:100%" onclick="openTip()">＋ Καταχώρηση tips</button>`+tips.slice().reverse().map(x=>`<div class="row" onclick="delTip('${x.id}')"><span>${esc(x.job)}<br><span class="mut">${x.date.split("-").reverse().join("/")}</span></span><b>${eur(x.amount)}</b></div>`).join("")+`</div>`;
+  const pl=Object.entries(w.places||{});
+  if(pl.length)h+=`<h2>Ημέρες ανά μέρος</h2><div class="card">`+pl.sort((a,b)=>b[1].days-a[1].days).map(([n,p])=>`<div class="row"><span>${esc(n)}</span><span>${p.days} ημ. · ${hr(p.hours)}</span></div>`).join("")+`</div>`;
+  return h;
+}
+let tipForm=null;
+function sheet(html){$("#modal").innerHTML=`<div class="modal" onclick="if(event.target===this)closeForm()"><div class="sheet">${html}</div></div>`;fitSheet()}
+const sheetBar=(title,fn,ok)=>`<div class="sbar"><button class="pill" onclick="closeForm()">Ακύρωση</button><b>${title}</b><button class="pill go" id="s_save" onclick="${fn}" ${ok?"":"disabled"}>Αποθήκευση</button></div>`;
+const canSave=v=>{const b=$("#s_save");if(b)b.disabled=!(num(v)>0)};
+// πρόσθεση στο ποσό με ένα πάτημα
+const pad=(id,steps=[.5,1,2,5],last)=>`<div class="li pad">${steps.map(d=>`<button type="button" onclick="bump('${id}',${d})">+${shown(d)}</button>`).join("")}${last||`<button type="button" class="clr" onclick="bump('${id}',0)">C</button>`}</div>`;
+function bump(id,d){const i=$("#"+id);i.value=d?shown(Math.round(((signedNum(i.value)||0)+d)*100)/100):"";i.dispatchEvent(new Event("input"))}
+const amountRow=(id,v,label="Ποσό (€)")=>`<div class="li field"><label>${label}</label><input id="${id}" class="amt" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="${shown(v)}" oninput="canSave(this.value)"></div>${pad(id)}`;
+function withExtras(jobs,y,tips){const out={...jobs};
+  [...reimb(y+"-").map(e=>e.reimb_job),...tips.map(t=>t.job)].forEach(n=>{const j=(S.jobs||{})[n];if(!out[n]&&j)out[n]={type:j.type,label:"—",hours:0,shifts:0,days:0,upcoming:0,earned:0,tips:!!j.tips,subs:{}}});
+  return Object.entries(out)}
+function openTip(){tipForm={id:uid(),date:today(),job:(S.tip_jobs||[])[0]||"",amount:""};drawTip()}
+function drawTip(){sheet(sheetBar("Tips","saveTip()")+`<div class="list">${amountRow("t_amt","")}
+  <div class="li field"><label>Δουλειά</label><select id="t_job">${(S.tip_jobs||[]).map(j=>`<option ${j===tipForm.job?"selected":""}>${esc(j)}</option>`).join("")}</select></div>
+  <div class="li field"><label>Πότε τα πήρες</label><input id="t_date" type="date" value="${tipForm.date}"></div></div>`)}
+function saveTip(){const a=num($("#t_amt").value);if(!(a>0))return alert("Βάλε ποσό");act({op:"put_tip",e:{...tipForm,job:$("#t_job").value,amount:a,date:$("#t_date").value||today()}});closeForm()}
+// -- μέρα δουλειάς με το χέρι --
+function openManual(){const o=S.job_options||[];sheet(sheetBar("Μέρα δουλειάς","saveManual()",true)+`<div class="list">
+  <div class="li field"><label>Ημερομηνία</label><input id="m_date" type="date" value="${today()}" onchange="manualCheck()"></div>
+  <div class="li field"><label>Δουλειά</label><select id="m_job" onchange="manualCheck()">${o.map(v=>`<option value="${esc(v)}">${esc(v.replace("|"," · "))}</option>`).join("")}</select></div>
+  <div class="li field" id="m_hrow"><label>Ώρες</label><input id="m_hours" type="text" inputmode="decimal" value="8"></div>
+  <div class="li field"><label>Σημείωση</label><input id="m_note" placeholder="προαιρετικό"></div></div><div class="warnline" id="m_warn"></div>`);manualCheck()}
+function manualCheck(){const name=$("#m_job").value.split("|")[0],j=(S.jobs||{})[name]||{},cal=((S.work||{}).cal_days||{})[$("#m_date").value]||[];
+  $("#m_hrow").style.display=j.pay==="monthly"?"none":"";
+  $("#m_warn").textContent=cal.includes(name)?"Προσοχή: υπάρχει ήδη στο ημερολόγιο αυτή τη μέρα.":""}
+function saveManual(){const job=$("#m_job").value;if(!job)return alert("Διάλεξε δουλειά");
+  const monthly=((S.jobs||{})[job.split("|")[0]]||{}).pay==="monthly",h=monthly?0:num($("#m_hours").value);
+  if(!monthly&&!(h>0&&h<=24))return alert("Βάλε ώρες");
+  if($("#m_warn").textContent&&!confirm("Υπάρχει ήδη στο ημερολόγιο. Να προστεθεί κι αυτή;"))return;
+  act({op:"put_manual_shift",e:{id:uid(),date:$("#m_date").value||today(),job,hours:h,note:$("#m_note").value}});closeForm()}
+function delManual(id){if(confirm("Διαγραφή αυτής της μέρας δουλειάς;"))act({op:"del_manual_shift",id})}
+function delTip(id){if(confirm("Διαγραφή αυτών των tips;"))act({op:"del_tip",id})}
+// ---- ρυθμίσεις ----
+let setPage=null, JD=null, CD=null;  // πρόχειρα, για να μη χάνεται ό,τι γράφεις αν γίνει συγχρονισμός
+const split=t=>t.split(",").map(x=>x.trim()).filter(Boolean);
+const PAYL={hourly:"Την ώρα",flat:"Τη μέρα",flat_scaled:"Έως 8ω, μετά αναλογικά",monthly:"Τον μήνα / μαγαζί"};
+const SWATCH=["#3b82f6","#22c55e","#f97316","#a855f7","#ec4899","#ef4444","#eab308","#06b6d4","#14b8a6","#8b5cf6","#64748b"];
+function openSet(p){tab="set";setPage=p;if(p==="jobs"||p==="cats")JD=null;render();window.scrollTo(0,0);$("#app").animate([{opacity:0,transform:"translateX(24px)"},{opacity:1,transform:"none"}],{duration:240,easing:"ease-out"})}
+const back=(to,label)=>`<button class="back" onclick="openSet(${to?`'${to}'`:"null"})">‹ ${label}</button>`;
+const ico=(c,d)=>`<span class="ic" style="background:${c}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg></span>`;
+function viewSet(){
+  const p=setPage||"";
+  if(p==="goals")return goalsPage();
+  if(p==="history")return historyPage();
+  if(p==="assign")return back(null,"Ρυθμίσεις")+(assignCards()||`<div class="list"><div class="li"><span class="t mut">Καμία καταχώρηση δεν περιμένει.</span></div></div>`);
+  if(p==="cats")return catsPage();
+  if(p.startsWith("cat:"))return catPage(p.slice(4));
+  if(p==="jobs")return jobsPage();
+  if(p.startsWith("job:"))return jobPage(+p.slice(4));
+  return `<div class="list">
+    <div class="li go" onclick="openSet('history')">${ico("#bf5af2",'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>')}<span class="t">Ιστορικό και ανασκόπηση<small>Κάθε μήνας, βραβεία, Wrapped</small></span></div>
+    <div class="li go" onclick="openSet('cats')">${ico("#8b5cf6",'<circle cx="7" cy="7" r="3"/><circle cx="17" cy="7" r="3"/><circle cx="7" cy="17" r="3"/><circle cx="17" cy="17" r="3"/>')}<span class="t">Κατηγορίες</span><span class="v">${gens().length}</span></div>
+    <div class="li go" onclick="openSet('jobs')">${ico("#f97316",'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3"/>')}<span class="t">Δουλειές</span><span class="v">${Object.keys(S.jobs||{}).length}</span></div>
+    <div class="li go" onclick="openWallet('set')">${ico("#14b8a6",'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M16 12h2M3 10h18"/>')}<span class="t">Υπόλοιπο τώρα<small>Μετρητά και κάρτα</small></span><span class="v">${eur(wallet().total)}</span></div>
+    <div class="li go" onclick="openSet('goals')">${ico("#22c55e",'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>')}<span class="t">Στόχοι και όρια</span><span class="v">${goals(month).cap?eur(goals(month).cap):""}</span></div>
+    <div class="li go" onclick="openSet('assign')">${ico("#64748b",'<path d="M9 11l3 3 8-8"/><path d="M20 12v7H4V5h11"/>')}<span class="t">Αναθέσεις</span><span class="v">${((S.work&&S.work.pending)||[]).length?((S.work.pending).length+" σε αναμονή"):Object.keys(S.assign||{}).length}</span></div></div>
+  <div class="list"><div class="li" onclick="sync(true)">${ico("#0A84FF",'<path d="M20 11a8 8 0 0 0-14-5L4 8M4 4v4h4M4 13a8 8 0 0 0 14 5l2-2M20 20v-4h-4"/>')}<span class="t">Συγχρονισμός<small>${online?"Συνδεδεμένο":"Εκτός σύνδεσης"}${Q.length?` · ${Q.length} σε αναμονή`:""}</small></span></div></div>`;
+}
+// -- στόχοι --
+function goalsPage(){
+  const g=goals(month),row=(l,attr,v)=>`<div class="li field"><label>${l}</label><input ${attr} type="text" inputmode="decimal" placeholder="—" value="${v?shown(v):""}"></div>`;
+  return back(null,"Ρυθμίσεις")+`<div class="cap">${MN[+month.slice(5)-1]} · € τον μήνα</div><div class="list">${row("Αποταμίευση",'id="g_sav"',g.savings)}${row("Επενδύσεις",'id="g_inv"',g.invest)}${row("Όριο εξόδων",'id="g_cap"',g.cap)}</div>
+  <div class="cap">Όριο ανά κατηγορία</div><div class="list">${gens().map(c=>`<div class="li field"><i class="dot" style="background:${c.color}"></i><label>${esc(c.name)}</label><input class="g_c" data-id="${esc(c.id)}" type="text" inputmode="decimal" placeholder="${c.id==="bet"?"0":"—"}" value="${shown((g.cats||{})[c.id]||(c.id==="bet"?0:""))}"></div>`).join("")}</div>
+  <div class="list"><div class="li"><span class="t">Για όλους τους μήνες</span><input type="checkbox" id="g_all" checked></div></div>
+  <button class="p big-btn" onclick="saveGoals()">Αποθήκευση</button>`;
+}
+function saveGoals(){
+  const n=s=>num($(s).value)||0,cats={};document.querySelectorAll(".g_c").forEach(i=>{if(num(i.value)>0)cats[i.dataset.id]=num(i.value)});
+  const g={savings:n("#g_sav"),invest:n("#g_inv"),cap:n("#g_cap"),cats};
+  const all=$("#g_all").checked;act({op:"set_goals",month:all?"default":month,goals:g});if(all&&S.goals[month])act({op:"set_goals",month,goals:g});openSet(null)}
+// -- κατηγορίες --
+const cleanDraft=()=>CD.map(c=>({...c,name:c.name.trim()||"—"}));
+const saveCats=()=>act({op:"set_categories",cats:cleanDraft()});
+const rename=(id,v)=>{CD.find(x=>x.id===id).name=v};
+function catsPage(){
+  CD=cloneCats();
+  return back(null,"Ρυθμίσεις")+`<div class="list">`+gens().map(c=>`<div class="li go" onclick="openSet('cat:${esc(c.id)}')"><i class="dot" style="background:${c.color};width:16px;height:16px;margin:0"></i><span class="t">${esc(c.name)}<small>${kids(c.id).map(k=>esc(k.name)).join(", ")}</small></span></div>`).join("")+
+  `</div><div class="list"><div class="li act" onclick="addCat('')">Νέα κατηγορία</div></div>`;
+}
+function catPage(id){
+  CD=CD||cloneCats();const g=CD.find(c=>c.id===id);if(!g){setPage="cats";return catsPage()}
+  const i=esc(g.id),input=c=>`<input value="${esc(c.name)}" oninput="rename('${esc(c.id)}',this.value)" onchange="saveCats()">`;
+  return back("cats","Κατηγορίες")+`<div class="cap">Όνομα</div><div class="list"><div class="li">${input(g)}</div></div>
+  <div class="cap">Χρώμα</div><div class="list"><div class="colors">${SWATCH.map(x=>`<span class="${x===g.color?"on":""}" style="background:${x}" onclick="setColor('${i}','${x}')"></span>`).join("")}<input type="color" value="${g.color}" onchange="setColor('${i}',this.value)"></div></div>
+  <div class="cap">Υποκατηγορίες</div><div class="list">${CD.filter(c=>c.parent===g.id).map(c=>`<div class="li"><button class="minus" onclick="delCat('${esc(c.id)}')">−</button>${input(c)}</div>`).join("")}<div class="li act" onclick="addCat('${i}')">Νέα υποκατηγορία</div></div>
+  ${g.id==="other"?"":`<div class="list"><div class="li act red" onclick="delCat('${i}')">Διαγραφή κατηγορίας</div></div>`}`;
+}
+function setColor(id,color){CD.find(c=>c.id===id).color=color;saveCats()}
+function addCat(parent){const n=(prompt(parent?"Όνομα υποκατηγορίας":"Όνομα νέας κατηγορίας")||"").trim();if(!n)return;
+  CD=CD||cloneCats();const c={id:uid(),name:n,color:parent?CD.find(x=>x.id===parent).color:SWATCH[CD.filter(x=>!x.parent).length%SWATCH.length]};
+  if(parent)c.parent=parent;CD.push(c);saveCats();if(!parent)openSet("cat:"+c.id)}
+function delCat(id){const c=CD.find(x=>x.id===id),gone=[id,...CD.filter(x=>x.parent===id).map(x=>x.id)],to=c.parent||"other",hit=S.expenses.filter(e=>gone.includes(e.cat));
+  const dest=(CD.find(x=>x.id===to)||{name:"Άλλο"}).name;
+  if(!confirm(`Διαγραφή «${c.name}»;`+(hit.length?` Τα ${hit.length} έξοδα θα πάνε στο «${dest}».`:"")))return;
+  CD=CD.filter(x=>!gone.includes(x.id));if(!c.parent)setPage="cats";hit.forEach(e=>act({op:"put_expense",e:{...e,cat:to}}));saveCats()}
+// -- δουλειές --
+function draft(){
+  const list=Object.entries(S.jobs||{}).map(([name,j])=>{
+    const venues=Object.entries(j.venues||{}).map(([v,w])=>({old:v,name:v,words:w.join(", ")}));
+    const inVenue=new Set(Object.values(j.venues||{}).flat());
+    return {old:name,name,pay:j.pay||"hourly",value:(j.pay||"hourly")==="hourly"?j.rate:j.amount,base_hours:j.base_hours,type:j.type||"ensima",tips:!!j.tips,reimburse:!!j.reimburse,
+      words:(j.match||[]).filter(w=>!inVenue.has(w)).join(", "),venues}});
+  return {list,ignore:(S.ignore_titles||[]).join(", ")};
+}
+const money=(v,p)=>`${(num(v)||0).toLocaleString("el-GR")} € · ${(PAYL[p]||"").toLowerCase()}`;
+function jobsPage(){
+  JD=JD||draft();
+  return back(null,"Ρυθμίσεις")+`<div class="list">`+JD.list.map((j,i)=>j.old===null?"":`<div class="li go" onclick="openSet('job:${i}')"><span class="t">${esc(j.name)}<small>${esc(money(j.value,j.pay))}</small></span></div>`).join("")+
+  `</div><div class="list"><div class="li act" onclick="addJob()">Νέα δουλειά</div></div>
+  <div class="cap">Λέξεις ημερολογίου που δεν μετράνε</div><div class="list"><div class="li"><input value="${esc(JD.ignore)}" placeholder="π.χ. κούρεμα" oninput="JD.ignore=this.value" onchange="saveJobs()"></div></div>`;
+}
+function jobPage(i){
+  JD=JD||draft();const j=JD.list[i];if(!j){setPage="jobs";return jobsPage()}
+  const P=`JD.list[${i}]`,text=(l,path,v,ph="")=>`<div class="li field"><label>${l}</label><input value="${esc(v??"")}" placeholder="${ph}" oninput="${path}=this.value"></div>`;
+  return back("jobs","Δουλειές")+`<div class="list">${text("Όνομα",P+".name",j.name)}
+    <div class="li field"><label>Πληρωμή</label><select onchange="${P}.pay=this.value">${Object.entries(PAYL).filter(([k])=>k!=="monthly"||j.venues.length).map(([k,l])=>`<option value="${k}" ${k===j.pay?"selected":""}>${l}</option>`).join("")}</select></div>
+    <div class="li field"><label>Ποσό (€)</label><input type="text" inputmode="decimal" value="${shown(j.value)}" oninput="${P}.value=this.value"></div>
+    <div class="li"><span class="t">Ένσημα</span><input type="checkbox" ${j.type==="ensima"?"checked":""} onchange="${P}.type=this.checked?'ensima':'cash'"></div>
+    <div class="li"><span class="t">Tips</span><input type="checkbox" ${j.tips?"checked":""} onchange="${P}.tips=this.checked"></div>
+    <div class="li"><span class="t">Μεταφορικά</span><input type="checkbox" ${j.reimburse?"checked":""} onchange="${P}.reimburse=this.checked"></div></div>
+  <div class="cap">Λέξεις στο ημερολόγιο (με κόμμα)</div><div class="list"><div class="li"><input value="${esc(j.words)}" oninput="${P}.words=this.value"></div></div>
+  ${j.venues.map((v,k)=>`<div class="cap">Μαγαζί ${k+1}</div><div class="list">${text("Όνομα",`${P}.venues[${k}].name`,v.name)}${text("Λέξεις",`${P}.venues[${k}].words`,v.words)}</div>`).join("")}
+  ${j.venues.length?`<div class="list"><div class="li act" onclick="${P}.venues.push({name:'',words:''});render()">Νέο μαγαζί</div></div>`:""}
+  <button class="p big-btn" onclick="if(saveJobs())openSet('jobs')">Αποθήκευση</button>
+  ${j.old===null?"":`<div class="list"><div class="li act red" onclick="delJob(${i})">Διαγραφή δουλειάς</div></div>`}`;
+}
+function addJob(){JD=JD||draft();JD.list.push({old:null,name:"",pay:"hourly",value:"",type:"ensima",tips:false,words:"",venues:[]});const i=JD.list.length-1,d=JD;openSet("job:"+i);JD=d}
+function delJob(i){if(!confirm("Διαγραφή αυτής της δουλειάς;"))return;JD.list.splice(i,1);if(saveJobs())openSet("jobs")}
+function saveJobs(){
+  const jobs={},renames={},venue_renames={};
+  for(const j of JD.list){
+    const name=j.name.replace(/\|/g," ").trim();
+    if(!name){if(j.old===null&&setPage==="jobs")continue;alert("Κάθε δουλειά θέλει όνομα");return false}
+    if(jobs[name]){alert("Υπάρχει δύο φορές το όνομα "+name);return false}
+    const o={pay:j.pay,type:j.type,tips:j.tips,match:split(j.words)};
+    o.reimburse=!!j.reimburse;o[j.pay==="hourly"?"rate":"amount"]=num(j.value)||0;
+    if(j.pay==="flat_scaled")o.base_hours=j.base_hours||8;
+    const vs=j.venues.filter(v=>v.name.trim());
+    if(vs.length){o.venues={};for(const v of vs){const vn=v.name.replace(/\|/g," ").trim(),w=split(v.words);o.venues[vn]=w.length?w:[vn];o.match.push(...o.venues[vn]);
+      if(v.old&&v.old!==vn)venue_renames[j.old+"|"+v.old]=j.old+"|"+vn}}
+    else if(!o.match.length)o.match=[name];
+    if(j.old&&j.old!==name)renames[j.old]=name;
+    jobs[name]=o;
+  }
+  const ignore=split(JD.ignore);JD=null;act({op:"set_jobs",jobs,ignore,renames,venue_renames});return true}
+
+// ---- φόρμα εξόδου + σκαν ----
+let form=null;
+const newExp=date=>({id:uid(),date,amount:"",cat:"",note:"",pay:(S.expenses.length&&S.expenses[S.expenses.length-1].pay)||"cash",reimb_job:"",time:date===today()?new Date().toTimeString().slice(0,5):""});
+function openForm(e){form=e?{pay:"cash",...e}:newExp(today());drawForm(!!e)}
+function openDay(date){form=newExp(date);drawForm(false)}
+function editExp(id){const e=S.expenses.find(x=>x.id===id);if(e){form={...e};drawForm(true)}}
+// ίδιο «κλειδί» για ελληνικά, greeklish, κεφαλαία και τόνους: πίτσα = pizza = Pitsa (ίδιοι κανόνες με το server.py)
+const GR2=[["ου","u"],["μπ","b"],["ντ","d"],["γκ","g"],["γγ","g"],["τζ","j"],["ει","i"],["οι","i"],["αι","e"],["αυ","av"],["ευ","ev"]];
+const GR1={α:"a",β:"v",γ:"g",δ:"d",ε:"e",ζ:"z",η:"i",θ:"th",ι:"i",κ:"k",λ:"l",μ:"m",ν:"n",ξ:"ks",ο:"o",π:"p",ρ:"r",σ:"s",ς:"s",τ:"t",υ:"i",φ:"f",χ:"h",ψ:"ps",ω:"o"};
+const LAT=[["zz","ts"],["ch","h"],["ph","f"],["ou","u"],["oo","u"],["ee","i"],["ei","i"],["oi","i"],["ai","e"],["au","av"],["eu","ev"],["mp","b"],["nt","d"],["gk","g"]];
+const SYN={olt:"volt",kafes:"kafe",kafedes:"kafe",suvlakia:"suvlaki",pitses:"pitsa",berger:"burger",burgers:"burger",kofi:"kafe",kofe:"kafe",giros:"giro",klub:"klab",bir:"bira"};
+function plain(t){
+  t=String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[-']/g,"");
+  GR2.forEach(([a,b])=>t=t.split(a).join(b));t=t.replace(/[α-ω]/g,c=>GR1[c]||c);
+  LAT.forEach(([a,b])=>t=t.split(a).join(b));
+  t=t.replace(/c(?=[eiy])/g,"s").replace(/c/g,"k").replace(/q/g,"k").replace(/x/g,"ks").replace(/w/g,"o").replace(/y/g,"i").replace(/([a-z])\1+/g,"$1");
+  return t.split(/\s+/).filter(Boolean).map(w=>SYN[w]||w).join(" ");
+}
+const hasWord=(t,list)=>{const k=plain(t);return list.some(w=>k.includes(plain(w)))};
+const hasToken=(t,list)=>{const k=plain(t).split(" ");return list.some(w=>k.includes(plain(w)))};
+function mark(){const g=form.cat?rootOf(form.cat):"";
+  document.querySelectorAll(".sheet .chip[data-cat],.sheet .chip[data-pay]").forEach(c=>c.classList.toggle("on",c.dataset.cat?c.dataset.cat===g:c.dataset.pay===form.pay));drawSubs();drawSugg()}
+function drawSubs(){const el=$("#subs");if(!el)return;if(!form.cat){el.innerHTML="";return}
+  const g=cat(rootOf(form.cat)),chip=(id,name)=>`<span class="chip sub ${form.cat===id?"on":""}" style="background:${g.color}33" onclick="pickSub('${esc(id)}')">${esc(name)}</span>`;
+  el.innerHTML=`<label>Υποκατηγορία</label><div class="chips">${kids(g.id).map(c=>chip(c.id,c.name)).join("")}${kids(g.id).length?chip(g.id,"χωρίς"):""}<span class="chip sub" onclick="addSubHere()">＋ Νέα</span></div>`}
+function pickCat(id){if(!form.cat||rootOf(form.cat)!==id)form.cat=id;form.picked=true;mark()}
+function pickSub(id){form.cat=id;form.picked=true;mark()}
+const cloneCats=()=>S.categories.map(c=>({...c}));
+function addSubHere(){const n=(prompt("Όνομα υποκατηγορίας (π.χ. Σινεμά)")||"").trim();if(!n)return;
+  const g=rootOf(form.cat),c={id:uid(),name:n,color:cat(g).color,parent:g};form.cat=c.id;form.picked=true;keepTyped();act({op:"set_categories",cats:[...cloneCats(),c]});mark()}
+function newCat(){const n=(prompt("Όνομα νέας γενικής κατηγορίας")||"").trim();if(!n)return;
+  const c={id:uid(),name:n,color:SWATCH[gens().length%SWATCH.length]};form.cat=c.id;form.picked=true;keepTyped();act({op:"set_categories",cats:[...cloneCats(),c]});drawForm(form.editing)}
+function keepTyped(){form.amount=$("#f_amt").value;form.note=$("#f_note").value;form.date=$("#f_date").value;form.time=$("#f_time").value;
+  form.reimb_job=$("#f_reimb").checked?$("#f_rjob").value:""}
+// προτάσεις από όσα έχεις ήδη γράψει στην ίδια κατηγορία
+let SUGG=[];
+function pastNotes(filter){const by={};S.expenses.filter(e=>e.note&&e.id!==(form&&form.id)&&filter(e)).forEach(e=>{const k=plain(e.note.trim()),x=by[k]||(by[k]={note:e.note.trim(),n:0,date:"",amount:0,cat:e.cat});
+  x.n++;if(e.date>=x.date){x.date=e.date;x.amount=e.amount;x.cat=e.cat}});return Object.values(by).sort((a,b)=>b.n-a.n||b.date.localeCompare(a.date))}
+function drawSugg(){const el=$("#sugg");if(!el)return;if(!form.cat){el.innerHTML="";return}
+  const sub=rawCat(form.cat).parent,root=rootOf(form.cat);
+  SUGG=pastNotes(e=>sub?e.cat===form.cat:rootOf(e.cat)===root).slice(0,8);
+  el.innerHTML=SUGG.length?`<label>Πρόσφατα</label><div class="chips">${SUGG.map((x,i)=>`<span class="chip sub" onclick="useSugg(${i})">${esc(x.note)}</span>`).join("")}</div>`:""}
+function useSugg(i){const x=SUGG[i];$("#f_note").value=x.note;form.picked=true;if(rawCat(x.cat).parent){form.cat=x.cat;mark()}lastHint(x)}
+function lastHint(x){$("#f_hint").textContent=x?`Τελευταία φορά: ${eur(x.amount)}`:"";if(x&&!$("#f_amt").value)$("#f_amt").placeholder=shown(x.amount)}
+function pickPay(p){form.pay=p;mark()}
+function noteTyped(v){const t=plain(v.trim()),old=t&&pastNotes(e=>plain(e.note.trim())===t)[0];lastHint(old);
+  if(form.picked)return;const has=id=>S.categories.some(c=>c.id===id)?id:"";
+  const sub=S.categories.find(c=>c.parent&&t.includes(plain(c.name)));
+  form.cat=old?old.cat:sub?sub.id:hasWord(v,["σινεμ","ταινια","ταινι"])?has("cinema")||has("fun"):hasToken(v,["bar","club","μπαρ"])?has("bar")||has("fun"):hasWord(v,["θεατρ"])?has("fun"):"";mark()}
+function drawForm(isEdit){
+  form.picked=form.picked||isEdit;form.editing=isEdit;
+  const day=S.expenses.filter(e=>e.date===form.date),x=dayNet(form.date),jobs=S.reimb_jobs||[];
+  const extra=isEdit?"":(workOn(form.date)?`<div class="li"><span class="t">Δουλειά</span><b class="pos">+${eur(workOn(form.date))}</b></div>`:"")+(x.tips?`<div class="li"><span class="t">Tips</span><b class="pos">+${eur(x.tips)}</b></div>`:"")+(x.adj?`<div class="li"><span class="t">Διόρθωση πληρωμής</span><b class="${x.adj<0?"neg":"pos"}">${signed(x.adj)} €</b></div>`:"")+day.map(e=>`<div class="li">${expRow(e)}</div>`).join("");
+  const more=isEdit?"":extras(form.date).map(m=>`<div class="li">${incRow(m)}</div>`).join("")+(S.transfers||[]).filter(x=>x.date===form.date).map(x=>`<div class="li">${moveRow(x)}</div>`).join("");
+  sheet(sheetBar(isEdit?"Επεξεργασία":"Νέο έξοδο","saveExp()",num(form.amount)>0)+(isEdit?"":typeSeg("exp",form.date))+
+  (extra||more?`<div class="cap">${DN[(new Date(form.date+"T12:00").getDay()+6)%7]} ${form.date.split("-").reverse().join("/")}</div><div class="list">${extra}${more}</div>`:"")+
+  `<div class="cap">Έξοδο</div><div class="list">
+    <div class="li field"><label>Τι ήταν;</label><input id="f_note" list="f_notes" autocomplete="off" placeholder="π.χ. σινεμά" value="${esc(form.note)}" oninput="noteTyped(this.value)"></div>
+    ${amountRow("f_amt",form.amount)}
+    <div class="li"><div class="paybar">${Object.entries(PAY).map(([k,l])=>`<span class="chip" data-pay="${k}" onclick="pickPay('${k}')">${l}</span>`).join("")}</div></div></div>
+  <div class="hint" id="f_hint"></div>
+  <datalist id="f_notes">${pastNotes(()=>true).slice(0,60).map(n=>`<option value="${esc(n.note)}">`).join("")}</datalist>
+  <div class="cap">Πότε</div><div class="list"><div class="li field"><label>Ημερομηνία</label><input id="f_date" class="pillin" type="date" value="${form.date}"><input id="f_time" class="pillin" type="time" value="${form.time||""}"></div></div>
+  <div class="cap">Κατηγορία</div><div class="list cats"><div class="chips">${gens().map(c=>`<span class="chip" data-cat="${esc(c.id)}" style="background:${c.color}33" onclick="pickCat('${esc(c.id)}')"><i class="dot" style="background:${c.color}"></i>${esc(c.name)}</span>`).join("")}<span class="chip" onclick="newCat()">＋ Κατηγορία</span></div><div id="subs"></div><div id="sugg"></div></div>
+  <div class="list"><div class="li"><span class="t">Επιστρέφεται από τη δουλειά<small>Μεταφορικά που θα σου δώσουν</small></span><input type="checkbox" id="f_reimb" ${form.reimb_job?"checked":""} onchange="$('#f_rrow').style.display=this.checked?'':'none'"></div>
+    <div class="li field" id="f_rrow" style="${form.reimb_job?"":"display:none"}"><label>Δουλειά</label><select id="f_rjob">${jobs.map(j=>`<option ${j===form.reimb_job?"selected":""}>${esc(j)}</option>`).join("")}</select></div></div>
+  <div class="list" id="f_qrow"><div class="li act" onclick="saveAsQuick()">⚡ Αποθήκευση ως γρήγορο κουμπί</div></div>
+  ${isEdit?`<div class="list"><div class="li act red" onclick="delExp()">Διαγραφή εξόδου</div></div>`:day.length||form.date>today()?"":(S.marks||[]).some(m=>m.date===form.date)?`<div class="list"><div class="li act" onclick="act({op:'del_mark',date:'${form.date}'});closeForm()">✓ Καμία δαπάνη (αναίρεση)</div></div>`:`<div class="list"><div class="li act" onclick="act({op:'put_mark',date:'${form.date}'});closeForm()">Καμία δαπάνη αυτή τη μέρα</div></div>`}`);
+  mark();
+  if(!isEdit&&!extra&&!more)$("#f_amt").focus({preventScroll:true});
+}
+function closeForm(){$("#modal").innerHTML=""}
+function saveExp(sure){const a=num($("#f_amt").value);if(!(a>0))return alert("Βάλε ποσό");keepTyped();
+  if(!sure&&!form.editing&&form.cat&&rootOf(form.cat)==="bet")return betWarn(()=>saveExp(true));
+  const {picked,editing,sub,...e}=form;
+  act({op:"put_expense",e:{...e,cat:e.cat||"other",amount:a,date:e.date||today()}});closeForm()}
+function delExp(){if(confirm("Διαγραφή εξόδου;")){act({op:"del_expense",id:form.id});closeForm()}}
+// ---- κέλυφος ----
+const IC={"home": "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 11.5 12 4l9 7.5\"/><path d=\"M5.5 10v10h13V10\"/><path d=\"M10 20v-6h4v6\"/></svg>", "exp": "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 3h12v18l-3-2-3 2-3-2-3 2z\"/><path d=\"M9 8h6M9 12h6\"/></svg>", "stats": "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"4\" y=\"12\" width=\"4\" height=\"8\" rx=\"1\"/><rect x=\"10\" y=\"7\" width=\"4\" height=\"13\" rx=\"1\"/><rect x=\"16\" y=\"3\" width=\"4\" height=\"17\" rx=\"1\"/></svg>", "work": "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"7\" width=\"18\" height=\"13\" rx=\"2\"/><path d=\"M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18\"/></svg>", "set": "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z\"/></svg>"};
+const TABS=[["home",IC.home,"Αρχική"],["exp",IC.exp,"Έξοδα"],["stats",IC.stats,"Στατιστικά"],["work",IC.work,"Δουλειά"],["set",IC.set,"Ρυθμίσεις"]];
+const V={home:viewHome,exp:viewExp,stats:viewStats,work:viewWork,set:viewSet};
+function render(){
+  const y=window.scrollY;if(tab!=="set"){CD=null;JD=null;setPage=null}
+  $("#title").innerHTML=tab==="home"?'<img class="logo" src="/icon.svg?v=3" alt="">BuckMe':TABS.find(t=>t[0]===tab)[2];
+  $("#st").textContent=(online?"":"offline · ")+(Q.length?Q.length+" σε αναμονή":"");
+  $("#app").innerHTML=V[tab]();
+  drawNav();
+  if(tab==="set"&&setPage){const k=setPage.split(":")[0];$("#title").textContent={cats:"Κατηγορίες",cat:(CD&&(CD.find(c=>c.id===setPage.slice(4))||{}).name)||"Κατηγορία",jobs:"Δουλειές",job:"Δουλειά",goals:"Στόχοι",assign:"Αναθέσεις",history:"Ιστορικό"}[k]||"Ρυθμίσεις";$("#bar span").textContent=$("#title").textContent}
+  $("#fab").style.display=(tab==="exp"||tab==="home")?"":"none";window.scrollTo(0,y);
+}
+$("#fab").onclick=()=>openForm();
+const tabIndex=()=>TABS.findIndex(t=>t[0]===tab);
+function drawNav(){
+  const nav=$("#nav");
+  if(!nav.querySelector("button"))nav.innerHTML=`<div id="pill"><i></i></div>`+TABS.map(([k,i,l])=>`<button data-k="${k}" onclick="go('${k}')"><b>${i}</b>${l}</button>`).join("");
+  nav.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.k===tab));
+  const pill=$("#pill");if(!pill.classList.contains("drag"))pill.style.transform=`translateX(${tabIndex()*100}%)`;
+  $("#bar span").textContent=TABS[tabIndex()][2]==="Αρχική"?"BuckMe":TABS[tabIndex()][2];
+}
+let stretch;
+function go(k){
+  const from=tabIndex();tab=k;setPage=null;JD=null;CD=null;render();window.scrollTo(0,0);const to=tabIndex();
+  if(from===to)return;
+  const pill=$("#pill");pill.classList.add("moving");clearTimeout(stretch);stretch=setTimeout(()=>pill.classList.remove("moving"),190);
+  $("#app").animate([{opacity:0,transform:`translateX(${to>from?18:-18}px)`},{opacity:1,transform:"none"}],{duration:260,easing:"cubic-bezier(.25,.9,.3,1)"});
+}
+// σύρσιμο της ένδειξης με το δάχτυλο
+(()=>{const nav=$("#nav");let x0=null,drag=false,skip=false;
+  const at=x=>{const r=nav.getBoundingClientRect(),w=(r.width-12)/TABS.length;return Math.max(0,Math.min(TABS.length-1,(x-r.left-6)/w-.5))};
+  nav.addEventListener("pointerdown",e=>{x0=e.clientX;drag=false;skip=false});
+  nav.addEventListener("pointermove",e=>{if(x0===null)return;
+    if(!drag&&Math.abs(e.clientX-x0)>8){drag=true;nav.setPointerCapture(e.pointerId);$("#pill").classList.add("drag","moving")}
+    if(drag){const i=at(e.clientX);$("#pill").style.transform=`translateX(${i*100}%)`;nav.querySelectorAll("button").forEach((b,n)=>b.classList.toggle("on",n===Math.round(i)))}});
+  const end=e=>{if(drag){const k=TABS[Math.round(at(e.clientX))][0];$("#pill").classList.remove("drag","moving");skip=true;if(k===tab)drawNav();else go(k)}x0=null;drag=false};
+  nav.addEventListener("pointerup",end);nav.addEventListener("pointercancel",end);
+  nav.addEventListener("click",e=>{if(skip){e.stopPropagation();e.preventDefault();skip=false}},true);
+})();
+addEventListener("scroll",()=>$("#bar").classList.toggle("show",scrollY>52),{passive:true});
+document.addEventListener("touchstart",()=>{},{passive:true});  // ενεργοποιεί το «πάτημα» στο iPhone
+// το φύλλο ακολουθεί το δάχτυλο προς τα κάτω και κλείνει
+(()=>{const m=$("#modal");let d=null;
+  m.addEventListener("touchstart",e=>{const sh=e.target.closest(".sheet");if(!sh)return;const y=e.touches[0].clientY,head=y-sh.getBoundingClientRect().top<72;
+    if(!head&&(sh.scrollTop>0||e.target.closest("input,select")))return;d={sh,y,t:Date.now(),dy:0,on:false}},{passive:true});
+  m.addEventListener("touchmove",e=>{if(!d)return;const dy=e.touches[0].clientY-d.y;
+    if(!d.on){if(dy>8&&d.sh.scrollTop<=0)d.on=true;else{if(dy<-6)d=null;return}}
+    e.preventDefault();d.dy=Math.max(0,dy);d.sh.style.transform=`translateY(${d.dy}px)`},{passive:false});
+  const end=()=>{if(!d)return;const {sh,dy,t,on}=d;d=null;if(!on)return;
+    if(dy>sh.offsetHeight*.25||(dy>50&&dy/(Date.now()-t)>.55)){sh.animate([{transform:`translateY(${dy}px)`},{transform:"translateY(100%)"}],{duration:200,easing:"ease-in",fill:"forwards"}).onfinish=()=>{if(sh.isConnected)closeForm()}}
+    else{sh.style.transform="";sh.animate([{transform:`translateY(${dy}px)`},{transform:"none"}],{duration:260,easing:"cubic-bezier(.3,1.3,.5,1)"})}};
+  m.addEventListener("touchend",end);m.addEventListener("touchcancel",end);
+})();
+function fitSheet(){const v=window.visualViewport,m=$("#modal .modal");if(v&&m){m.style.height=v.height+"px";m.style.top=v.offsetTop+"px"}}
+if(window.visualViewport){visualViewport.addEventListener("resize",()=>{fitSheet();const a=document.activeElement;if(a&&a.closest("#modal"))a.scrollIntoView({block:"nearest"})});visualViewport.addEventListener("scroll",fitSheet)}
+let sheetOpen=false;
+new MutationObserver(()=>{const sh=document.querySelector("#modal .sheet");
+  if(sh&&!sheetOpen)sh.animate([{transform:"translateY(100%)"},{transform:"none"}],{duration:380,easing:"cubic-bezier(.22,1.12,.36,1)"});sheetOpen=!!sh}).observe($("#modal"),{childList:true});
+if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js");
+let appVer="";
+async function checkVersion(){try{const v=((await (await fetch("/sw.js",{cache:"no-store"})).text()).match(/wt-v\d+/)||[""])[0];
+  if(!appVer)appVer=v;else if(v&&v!==appVer&&!$("#modal").firstChild)location.reload()}catch(e){}}
+checkVersion();document.addEventListener("visibilitychange",()=>!document.hidden&&checkVersion());
+render();sync().then(()=>setTimeout(monthlyPopup,2400));
+</script></body></html>
