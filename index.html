@@ -2,7 +2,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#7a3f99"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" href="/icon-192.png?v=3">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png?v=3"><link rel="icon" href="icon-192.png?v=3">
 <title>BuckMe</title><meta name="apple-mobile-web-app-title" content="BuckMe">
 <style>
 :root{--bg:#000;--card:#1c1c1e;--card2:#2c2c2e;--tx:#f2f2f7;--mut:#8e8e93;--ac:#4f8cff;--ok:#32d17a;--bad:#ff5a5f;--warn:#ffb020}
@@ -175,7 +175,7 @@ input[type=checkbox]:checked{background:var(--ac)}
 .seg i,.seg.four button.on,.paybar .chip.on{background:var(--ac)}.seg button.on,.paybar .chip.on{color:#fff}
 .sheet .cats .chip{background:#3a3a3c}.sheet .cats .chip.on:not([data-cat]):not(.sub){background:var(--ac);color:#fff}
 </style></head><body>
-<div id="splash"><img src="/icon-512.png?v=3" alt=""><span>BuckMe</span></div>
+<div id="splash"><img src="icon-512.png?v=3" alt=""><span>BuckMe</span></div>
 <script>setTimeout(function(){var s=document.getElementById("splash");s.style.opacity=0;setTimeout(function(){s.remove();document.querySelector('meta[name="theme-color"]').content="#000000"},320)},2000)</script>
 <div class="top"><h1 id="title"></h1><span class="st" id="st"></span></div>
 <div id="app"></div>
@@ -183,6 +183,7 @@ input[type=checkbox]:checked{background:var(--ac)}
 <nav id="nav"></nav>
 <div id="modal"></div>
 <div id="bar"><span></span></div>
+<script src="engine.js"></script>
 <script>
 "use strict";
 const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -241,7 +242,7 @@ function applyLocal(op){
   else if(op.op==="del_mark")S.marks=(S.marks||[]).filter(m=>m.date!==op.date);
 }
 function act(op){applyLocal(op);Q.push(op);save();render();sync()}
-async function api(path,body){const r=await fetch(path,body?{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)}:{});const j=await r.json();if(j.error)throw new Error(j.error);return j}
+const api=WT.api; // τοπικός «server» (engine.js)
 async function sync(refresh){
   if(busy)return;busy=true;
   try{
@@ -252,7 +253,7 @@ async function sync(refresh){
     if(j.work&&j.work.year!=+y&&Q.length===0){S=await api("/api/state?year="+y)}
     online=true;
   }catch(e){online=false}
-  busy=false;save();render();
+  busy=false;save();render();if(Q.length&&online)sync();
 }
 addEventListener("online",()=>sync());document.addEventListener("visibilitychange",()=>!document.hidden&&sync());
 
@@ -464,7 +465,7 @@ const histMonths=()=>{const set=new Set([...dataMonths(),...(S.money||[]).map(m=
 function historyPage(){
   const months=histMonths(),years=[...new Set(months.filter(k=>k>=RECAP_FROM).map(k=>k.slice(0,4)))];
   let h=back(null,"Ρυθμίσεις")+(years.length?`<div class="cap">Ετήσια ανασκόπηση</div><div class="list">${years.map(y=>`<div class="li go" onclick="openStory('${y}')">${ico("#bf5af2",'<path d="M12 3l2.5 6 6.5.5-5 4.300 1.600 6.200L12 16.600 6.400 20l1.600-6.200-5-4.300 6.500-.5z"/>')}<span class="t">Το ${y} σου<small>${y===today().slice(0,4)?"ως τώρα":"ολόκληρη η χρονιά"}</small></span></div>`).join("")}</div>`:"");
-  if(!years.length)h+=`<div class="card mut">Οι ανασκοπήσεις (Wrapped) και τα μετάλλια ξεκινούν από τον Ιανουάριο 2027.</div>`;
+  if(!years.length)h+=`<div class="card mut">Οι ανασκοπήσεις (Wrapped) και τα μετάλλια εμφανίζονται όταν υπάρχουν δεδομένα.</div>`;
   h+=`<div class="cap">Μήνες</div>`+(months.length?months.map(k=>{const x=monthMoney(k),got=earnedIn(k);
     return `<div class="card" ${k>=RECAP_FROM?`onclick="openStory('${k}')"`:""}><div class="row"><b>${mName(k)}</b><span class="mut">${k>=RECAP_FROM?"Ανασκόπηση ›":""}</span></div>
     <div class="row mut"><span>Έσοδα <b class="pos">${eur(x.inc)}</b></span><span>Έξοδα <b class="neg">${eur(x.out)}</b></span></div><div class="row"><span class="mut">Υπόλοιπο</span><b class="${x.left<0?"neg":"pos"}">${eur(x.left)}</b></div>
@@ -704,7 +705,7 @@ function freeStreak(k){const bad=new Set(S.expenses.filter(isBet).map(e=>e.date)
   monthDates(k).filter(d=>d>=from&&d<=today()).forEach(d=>{run=bad.has(d)?0:run+1;best=Math.max(best,run)});return best}
 // μήνες με καταγραφές· μόνο οι τελειωμένοι μπαίνουν στην κατάταξη
 const dataMonths=()=>[...new Set(S.expenses.map(e=>e.date.slice(0,7)))].filter(k=>k<=today().slice(0,7)).sort();
-const RECAP_FROM="2027-01";
+const RECAP_FROM="2000-01";
 const doneMonths=()=>dataMonths().filter(k=>k>=RECAP_FROM&&k<today().slice(0,7));
 const dayList=k=>monthDates(k).map(dayNet);
 const totals=k=>dayList(k).reduce((a,x)=>({inc:a.inc+x.inc,out:a.out+x.out,green:a.green+(x.any&&x.net>0?1:0),red:a.red+(x.any&&x.net<0?1:0)}),{inc:0,out:0,green:0,red:0});
@@ -807,7 +808,7 @@ function viewAch(){
     h+=`<h2>${m.bad?"Κακό βάθρο":"Βάθρο"} · ${m.name}</h2><div class="card">${grid(top3.map((x,i)=>medalView({...m,rank:i+1,value:m.fmt(x.v),text:`${mName(x.k)}: ${m.fmt(x.v)}`},`${mName(x.k)}<br>${m.fmt(x.v)}`)))}</div>`}
   return h;
 }
-function viewMedals(){return (today()<RECAP_FROM?`<div class="card" style="text-align:center">Τα μετάλλια ξεκινούν την 1η Ιανουαρίου 2027.</div>`:"")+`<div class="mut" style="text-align:center;margin:0 0 4px">Πάτα ένα μετάλλιο για να δεις τι θέλει. Τα περισσότερα δίνονται στο τέλος του μήνα.</div>`+viewAch()+streakCard()}
+function viewMedals(){return (today()<RECAP_FROM?`<div class="card" style="text-align:center">Τα μετάλλια ξεκινούν από τον πρώτο σου μήνα.</div>`:"")+`<div class="mut" style="text-align:center;margin:0 0 4px">Πάτα ένα μετάλλιο για να δεις τι θέλει. Τα περισσότερα δίνονται στο τέλος του μήνα.</div>`+viewAch()+streakCard()}
 // ανασκόπηση: μία φορά, την πρώτη φορά που ανοίγεις μετά το τέλος του μήνα
 function monthlyPopup(){
   const prev=addDays(today().slice(0,7)+"-01",-1).slice(0,7);
@@ -885,7 +886,8 @@ function viewSummary(){
 function viewWork(){
   const w=S.work;if(!w||w.error)return `<div class="card err">${esc(w&&w.error||"Δεν υπάρχουν δεδομένα δουλειάς (offline;)")}</div>`;
   const y=w.year,tips=(S.tips||[]).filter(x=>x.date.startsWith(y+"-")),tt=tips.reduce((a,x)=>a+x.amount,0),t=w.total;
-  let h=w.start_date&&y<+w.start_date.slice(0,4)?`<div class="card mut">Η καταγραφή δουλειάς ξεκινά ${w.start_date.split("-").reverse().join("/")}.</div>`:"";
+  let h=w.no_ics?`<div class="card" onclick="openSet('cal')"><b>Σύνδεσε το ημερολόγιό σου</b><div class="mut">Ρυθμίσεις → Ημερολόγιο: βάλε τον σύνδεσμο iCal ή φόρτωσε ένα αρχείο .ics. Χωρίς αυτό μετράνε μόνο οι μέρες που βάζεις με το χέρι.</div></div>`:"";
+  h+=w.start_date&&y<+w.start_date.slice(0,4)?`<div class="card mut">Η καταγραφή δουλειάς ξεκινά ${w.start_date.split("-").reverse().join("/")}.</div>`:"";
   h+=assignCards();
   h+=`<button class="p big-btn" onclick="openManual()">＋ Προσθήκη μέρας δουλειάς</button>`;
   h+=paySection();
@@ -954,17 +956,33 @@ function viewSet(){
   if(p==="assign")return back(null,"Ρυθμίσεις")+(assignCards()||`<div class="list"><div class="li"><span class="t mut">Καμία καταχώρηση δεν περιμένει.</span></div></div>`);
   if(p==="cats")return catsPage();
   if(p.startsWith("cat:"))return catPage(p.slice(4));
+  if(p==="cal")return calPage();
   if(p==="jobs")return jobsPage();
   if(p.startsWith("job:"))return jobPage(+p.slice(4));
   return `<div class="list">
     <div class="li go" onclick="openSet('history')">${ico("#bf5af2",'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>')}<span class="t">Ιστορικό και ανασκόπηση<small>Κάθε μήνας, βραβεία, Wrapped</small></span></div>
     <div class="li go" onclick="openSet('cats')">${ico("#8b5cf6",'<circle cx="7" cy="7" r="3"/><circle cx="17" cy="7" r="3"/><circle cx="7" cy="17" r="3"/><circle cx="17" cy="17" r="3"/>')}<span class="t">Κατηγορίες</span><span class="v">${gens().length}</span></div>
+    <div class="li go" onclick="openSet('cal')">${ico("#0A84FF",'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>')}<span class="t">Ημερολόγιο<small>${(WT.cfg().ics_url?"Σύνδεσμος":"Αρχείο .ics")}, ώρες, έναρξη</small></span></div>
     <div class="li go" onclick="openSet('jobs')">${ico("#f97316",'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3"/>')}<span class="t">Δουλειές</span><span class="v">${Object.keys(S.jobs||{}).length}</span></div>
     <div class="li go" onclick="openWallet('set')">${ico("#14b8a6",'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M16 12h2M3 10h18"/>')}<span class="t">Υπόλοιπο τώρα<small>Μετρητά και κάρτα</small></span><span class="v">${eur(wallet().total)}</span></div>
     <div class="li go" onclick="openSet('goals')">${ico("#22c55e",'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>')}<span class="t">Στόχοι και όρια</span><span class="v">${goals(month).cap?eur(goals(month).cap):""}</span></div>
     <div class="li go" onclick="openSet('assign')">${ico("#64748b",'<path d="M9 11l3 3 8-8"/><path d="M20 12v7H4V5h11"/>')}<span class="t">Αναθέσεις</span><span class="v">${((S.work&&S.work.pending)||[]).length?((S.work.pending).length+" σε αναμονή"):Object.keys(S.assign||{}).length}</span></div></div>
   <div class="list"><div class="li" onclick="sync(true)">${ico("#0A84FF",'<path d="M20 11a8 8 0 0 0-14-5L4 8M4 4v4h4M4 13a8 8 0 0 0 14 5l2-2M20 20v-4h-4"/>')}<span class="t">Συγχρονισμός<small>${online?"Συνδεδεμένο":"Εκτός σύνδεσης"}${Q.length?` · ${Q.length} σε αναμονή`:""}</small></span></div></div>`;
 }
+// -- ημερολόγιο και αντίγραφο ασφαλείας --
+function calPage(){const c=WT.cfg(),f=(l,id,v,ph,t)=>`<div class="li field"><label>${l}</label><input id="${id}" type="${t||"text"}" autocapitalize="off" autocorrect="off" placeholder="${ph||""}" value="${esc(v)}"></div>`;
+  return back(null,"Ρυθμίσεις")+`<div class="cap">Ημερολόγιο Apple (iCal)</div><div class="list">${f("Σύνδεσμος","c_url",c.ics_url,"webcal://…","url")}${f("Proxy (προαιρετικά)","c_px",c.ics_proxy,"https://…/?url=")}</div>
+  <div class="hint">Ημερολόγιο → κοινή χρήση → Δημόσιο ημερολόγιο → αντίγραφο συνδέσμου. Ο browser συνήθως μπλοκάρει το iCloud: τότε φόρτωσε το αρχείο .ics (παρακάτω) ή βάλε proxy (δες το README).</div>
+  <div class="list">${f("Ώρες ολοήμερου","c_ad",shown(c.all_day_hours),"8")}${f("Έναρξη καταγραφής","c_sd",c.start_date,"","date")}${f("Ζώνη ώρας","c_tz",c.timezone,"Europe/Athens")}</div>
+  <button class="p big-btn" onclick="saveCal()">Αποθήκευση</button>
+  <div class="list"><label class="li act" for="c_file">Φόρτωση αρχείου .ics</label><input id="c_file" type="file" accept=".ics,text/calendar" hidden onchange="importIcs(this)"></div>
+  <div class="cap">Αντίγραφο ασφαλείας</div><div class="list"><div class="li act" onclick="exportBackup()">Κατέβασμα αντιγράφου</div><label class="li act" for="b_file">Επαναφορά από αντίγραφο</label><input id="b_file" type="file" accept=".json,application/json" hidden onchange="importBackup(this)"></div>
+  <div class="hint">Τα δεδομένα μένουν μόνο σε αυτή τη συσκευή. Κατέβασε αντίγραφο πού και πού, ειδικά πριν καθαρίσεις τα δεδομένα του browser.</div>`}
+function saveCal(){WT.setCfg({ics_url:$("#c_url").value.trim(),ics_proxy:$("#c_px").value.trim(),all_day_hours:num($("#c_ad").value)||8,start_date:$("#c_sd").value,timezone:$("#c_tz").value.trim()||Intl.DateTimeFormat().resolvedOptions().timeZone});openSet(null);sync(true)}
+const readFile=(inp,fn)=>{const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{fn(String(r.result))}catch(e){alert(e.message)}};r.readAsText(f)};
+function importIcs(inp){readFile(inp,t=>{if(!t.includes("BEGIN:VCALENDAR"))throw new Error("Δεν είναι αρχείο ημερολογίου .ics");WT.setIcs(t);WT.setCfg({ics_url:""});openSet(null);sync(true)})}
+function exportBackup(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([WT.exportAll()],{type:"application/json"}));a.download="buckme-"+today()+".json";a.click()}
+function importBackup(inp){readFile(inp,t=>{if(!confirm("Η επαναφορά αντικαθιστά ΟΛΑ τα τωρινά δεδομένα. Συνέχεια;"))return;WT.importAll(t);Q=[];localStorage.removeItem("wt_state");localStorage.removeItem("wt_queue");location.reload()})}
 // -- στόχοι --
 function goalsPage(){
   const g=goals(month),row=(l,attr,v)=>`<div class="li field"><label>${l}</label><input ${attr} type="text" inputmode="decimal" placeholder="—" value="${v?shown(v):""}"></div>`;
@@ -1136,7 +1154,7 @@ const TABS=[["home",IC.home,"Αρχική"],["exp",IC.exp,"Έξοδα"],["stats"
 const V={home:viewHome,exp:viewExp,stats:viewStats,work:viewWork,set:viewSet};
 function render(){
   const y=window.scrollY;if(tab!=="set"){CD=null;JD=null;setPage=null}
-  $("#title").innerHTML=tab==="home"?'<img class="logo" src="/icon.svg?v=3" alt="">BuckMe':TABS.find(t=>t[0]===tab)[2];
+  $("#title").innerHTML=tab==="home"?'<img class="logo" src="icon.svg?v=3" alt="">BuckMe':TABS.find(t=>t[0]===tab)[2];
   $("#st").textContent=(online?"":"offline · ")+(Q.length?Q.length+" σε αναμονή":"");
   $("#app").innerHTML=V[tab]();
   drawNav();
@@ -1189,9 +1207,9 @@ if(window.visualViewport){visualViewport.addEventListener("resize",()=>{fitSheet
 let sheetOpen=false;
 new MutationObserver(()=>{const sh=document.querySelector("#modal .sheet");
   if(sh&&!sheetOpen)sh.animate([{transform:"translateY(100%)"},{transform:"none"}],{duration:380,easing:"cubic-bezier(.22,1.12,.36,1)"});sheetOpen=!!sh}).observe($("#modal"),{childList:true});
-if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js");
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
 let appVer="";
-async function checkVersion(){try{const v=((await (await fetch("/sw.js",{cache:"no-store"})).text()).match(/wt-v\d+/)||[""])[0];
+async function checkVersion(){try{const v=((await (await fetch("sw.js",{cache:"no-store"})).text()).match(/wt-v\d+/)||[""])[0];
   if(!appVer)appVer=v;else if(v&&v!==appVer&&!$("#modal").firstChild)location.reload()}catch(e){}}
 checkVersion();document.addEventListener("visibilitychange",()=>!document.hidden&&checkVersion());
 render();sync().then(()=>setTimeout(monthlyPopup,2400));

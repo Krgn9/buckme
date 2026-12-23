@@ -1,0 +1,356 @@
+/* BuckMe: «server» μέσα στον browser. Πορτάρισμα του server.py: ό,τι έκανε το Python (iCal, υπολογισμοί, αποθήκευση)
+   γίνεται εδώ, με τα δεδομένα στο localStorage της συσκευής. Δεν στέλνεται τίποτα πουθενά, εκτός από το λήψη του ημερολογίου σου. */
+"use strict";
+const WT = (() => {
+  // ---------- αποθήκευση ----------
+  const rd = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v } catch (e) { return d } };
+  const wr = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+  const DEFAULT_CATS = [["food", "Φαγητό / ψώνια", "#22c55e"], ["out", "Βόλτες / έξω", "#f59e0b"], ["transport", "Μετακινήσεις", "#3b82f6"],
+    ["bills", "Λογαριασμοί", "#a855f7"], ["shop", "Αγορές", "#ec4899"], ["health", "Υγεία", "#ef4444"], ["other", "Άλλο", "#94a3b8"]];
+  const loadData = () => rd("wt_db", null) || { categories: DEFAULT_CATS.map(([id, name, color]) => ({ id, name, color })), expenses: [], goals: {}, tips: [] };
+  const saveData = d => wr("wt_db", d);
+  const browserTZ = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Athens" } catch (e) { return "Europe/Athens" } };
+  const cfg = () => Object.assign({ timezone: browserTZ(), all_day_hours: 8, ics_url: "", ics_proxy: "", start_date: "" }, rd("wt_cfg", {}));
+  const setCfg = c => wr("wt_cfg", Object.assign(rd("wt_cfg", {}), c));
+  const setIcs = text => wr("wt_ics", { text, t: Date.now(), source: "file" });
+
+  // ---------- ώρες / ζώνες ----------
+  const fmts = {};
+  function parts(ms, tz) {
+    const f = fmts[tz] || (fmts[tz] = new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" }));
+    const o = {}; for (const p of f.formatToParts(new Date(ms))) o[p.type] = +p.value;
+    return { y: o.year, m: o.month, d: o.day, H: o.hour % 24, M: o.minute, S: o.second };
+  }
+  const offset = (ms, tz) => { const p = parts(ms, tz); return Date.UTC(p.y, p.m - 1, p.d, p.H, p.M, p.S) - Math.floor(ms / 1000) * 1000 };
+  function fromLocal(y, m, d, H, M, S, tz) { // τοπική ώρα τοίχου -> ms (το d μπορεί να ξεπερνά τον μήνα)
+    const g = Date.UTC(y, m - 1, d, H || 0, M || 0, S || 0); let t = g - offset(g, tz); t = g - offset(t, tz); return t;
+  }
+  const p2 = n => String(n).padStart(2, "0");
+  const dateStr = p => `${p.y}-${p2(p.m)}-${p2(p.d)}`;
+  const dayOf = (ms, tz) => dateStr(parts(ms, tz));
+  function addDays(s, n) { const [y, m, d] = s.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10) }
+  const validTZ = tz => { try { new Intl.DateTimeFormat("en-US", { timeZone: tz }); return true } catch (e) { return false } };
+
+  // ---------- iCal ----------
+  function unfold(text) {
+    const out = [];
+    for (const line of text.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n")) {
+      if ((line[0] === " " || line[0] === "\t") && out.length) out[out.length - 1] += line.slice(1); else out.push(line);
+    }
+    return out;
+  }
+  const unescape = s => s.split("\\n").join(" ").split("\\N").join(" ").split("\\,").join(",").split("\\;").join(";").split("\\\\").join("\\");
+  function parseEvents(text) {
+    const events = []; let cur = null;
+    for (const line of unfold(text)) {
+      if (line === "BEGIN:VEVENT") cur = [];
+      else if (line === "END:VEVENT") { if (cur) events.push(cur); cur = null }
+      else if (cur && line.includes(":")) {
+        const i = line.indexOf(":"), head = line.slice(0, i), val = line.slice(i + 1), pr = head.split(";"), params = {};
+        for (const p of pr.slice(1)) { const j = p.indexOf("="); if (j > 0) params[p.slice(0, j)] = p.slice(j + 1) }
+        cur.push([pr[0].toUpperCase(), params, val]);
+      }
+    }
+    return events;
+  }
+  function parseDt(val, params, tz) { // -> {ms, allday}
+    if (params.VALUE === "DATE" || /^\d{8}$/.test(val)) return { ms: fromLocal(+val.slice(0, 4), +val.slice(4, 6), +val.slice(6, 8), 0, 0, 0, tz), allday: true };
+    const m = val.replace(/Z$/, "").match(/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)/); if (!m) throw new Error("Άκυρη ημερομηνία: " + val);
+    const n = m.slice(1).map(Number);
+    if (val.endsWith("Z")) return { ms: Date.UTC(n[0], n[1] - 1, n[2], n[3], n[4], n[5]), allday: false };
+    return { ms: fromLocal(n[0], n[1], n[2], n[3], n[4], n[5], params.TZID && validTZ(params.TZID) ? params.TZID : tz), allday: false };
+  }
+  const DAYS = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"];
+  function expand(start, rrule, exdates, limitEnd, tz) { // βασικό RRULE: DAILY/WEEKLY/MONTHLY/YEARLY, INTERVAL, COUNT, UNTIL, BYDAY
+    const r = {}; for (const p of rrule.split(";")) { const j = p.indexOf("="); if (j > 0) r[p.slice(0, j)] = p.slice(j + 1) }
+    const freq = r.FREQ, interval = +(r.INTERVAL || 1), count = r.COUNT ? +r.COUNT : null;
+    let until = null;
+    if (r.UNTIL) { until = parseDt(r.UNTIL, {}, tz).ms; if (r.UNTIL.length === 8) until += 86400000 }
+    const byday = (r.BYDAY || "").split(",").filter(Boolean).map(d => d.slice(-2));
+    const sp = parts(start, tz), out = []; let n = 0;
+    for (let i = 0; i <= 5000; i++) {
+      let cands;
+      if (freq === "DAILY") cands = [fromLocal(sp.y, sp.m, sp.d + i * interval, sp.H, sp.M, sp.S, tz)];
+      else if (freq === "WEEKLY") {
+        const bd = sp.d + 7 * i * interval;
+        if (byday.length) {
+          const wd = (new Date(Date.UTC(sp.y, sp.m - 1, bd)).getUTCDay() + 6) % 7;
+          cands = byday.map(d => DAYS.indexOf(d)).sort((a, b) => a - b).map(k => fromLocal(sp.y, sp.m, bd - wd + k, sp.H, sp.M, sp.S, tz)).filter(c => c >= start);
+        } else cands = [fromLocal(sp.y, sp.m, bd, sp.H, sp.M, sp.S, tz)];
+      } else if (freq === "MONTHLY" || freq === "YEARLY") {
+        const mm = freq === "MONTHLY" ? sp.m - 1 + i * interval : sp.m - 1, yy = sp.y + (freq === "MONTHLY" ? Math.floor(mm / 12) : i * interval), mo = ((mm % 12) + 12) % 12;
+        cands = new Date(Date.UTC(yy, mo, sp.d)).getUTCMonth() === mo ? [fromLocal(yy, mo + 1, sp.d, sp.H, sp.M, sp.S, tz)] : []; // 31 του μήνα που δεν υπάρχει: παραλείπεται
+      } else return [start];
+      for (const c of cands) {
+        if ((until != null && c > until) || c > limitEnd) return out;
+        n++; if (count && n > count) return out;
+        if (!exdates.has(c)) out.push(c);
+      }
+    }
+    return out;
+  }
+
+  // ---------- τίτλοι / λέξεις αναγνώρισης ----------
+  const W = "[\\p{L}\\p{N}_]";
+  const RATE_RE = new RegExp("(\\d+(?:[.,]\\d+)?)\\s*(?:€|ευρώ|ευρω|eur)(?:\\s*/\\s*(?:ώρα|ωρα|h))?", "iu");
+  const INSURED = new RegExp(`ενσημ${W}*|ensim${W}*|ασφαλ${W}*|κάρτα|καρτα|card`, "iu");
+  const INSURED_G = new RegExp(INSURED.source, "giu");
+  const CASH = new RegExp(`χωρ[ιί]ς\\s+ενσημ${W}*|μετρητ${W}*|cash|μαύρ${W}*|μαυρ${W}*`, "iu");
+  const CASH_G = new RegExp(CASH.source, "giu");
+  function parseTitle(title, jobs) { // «Καφέ Νίκος | 7€ | ενσημα» -> [όνομα, ωρομίσθιο, τύπος]
+    const ps = title.split(/[|·]/).map(p => p.trim());
+    let name = ps[0], rate = null, typ = null;
+    for (const p of ps.slice(1)) {
+      const m = p.match(RATE_RE);
+      if (m) rate = parseFloat(m[1].replace(",", ".")); else if (CASH.test(p)) typ = "cash"; else if (INSURED.test(p)) typ = "ensima";
+    }
+    if (ps.length === 1) {
+      const m = name.match(RATE_RE);
+      if (m) { rate = parseFloat(m[1].replace(",", ".")); name = name.replace(m[0], "") }
+      if (CASH.test(name)) { typ = "cash"; name = name.replace(CASH_G, "") } else if (INSURED.test(name)) { typ = "ensima"; name = name.replace(INSURED_G, "") }
+      name = name.replace(/^[\s\-–,]+|[\s\-–,]+$/g, "");
+    }
+    const key = Object.keys(jobs).find(k => k.toLowerCase() === name.toLowerCase()), c = key ? jobs[key] : {};
+    if (rate == null) rate = c.rate == null ? null : c.rate;
+    if (typ == null) typ = c.type == null ? null : c.type;
+    return [key || name, rate, typ];
+  }
+  const GR2 = [["ου", "u"], ["μπ", "b"], ["ντ", "d"], ["γκ", "g"], ["γγ", "g"], ["τζ", "j"], ["ει", "i"], ["οι", "i"], ["αι", "e"], ["αυ", "av"], ["ευ", "ev"]];
+  const GR1 = {}; "αβγδεζηθικλμνξοπρσςτυφχψω".split("").forEach((c, i) => GR1[c] = ["a", "v", "g", "d", "e", "z", "i", "th", "i", "k", "l", "m", "n", "ks", "o", "p", "r", "s", "s", "t", "i", "f", "h", "ps", "o"][i]);
+  const LAT = [["zz", "ts"], ["ch", "h"], ["ph", "f"], ["ou", "u"], ["oo", "u"], ["ee", "i"], ["ei", "i"], ["oi", "i"], ["ai", "e"], ["au", "av"], ["eu", "ev"], ["mp", "b"], ["nt", "d"], ["gk", "g"]];
+  const SYN = { olt: "volt", kafes: "kafe", kafedes: "kafe", suvlakia: "suvlaki", pitses: "pitsa", berger: "burger", burgers: "burger", kofi: "kafe", kofe: "kafe", giros: "giro", klub: "klab", bir: "bira" };
+  function norm(t) { // ίδιο κλειδί για ελληνικά, greeklish, κεφαλαία και τόνους
+    t = String(t).toLowerCase().normalize("NFD").replace(/\p{Mn}/gu, "").split("-").join("").split("'").join("");
+    for (const [a, b] of GR2) t = t.split(a).join(b);
+    t = [...t].map(c => GR1[c] ?? c).join("");
+    for (const [a, b] of LAT) t = t.split(a).join(b);
+    t = t.replace(/c(?=[eiy])/g, "s").replace(/c/g, "k").replace(/q/g, "k").replace(/x/g, "ks").replace(/w/g, "o").replace(/y/g, "i").replace(/([a-z])\1+/g, "$1");
+    return t.split(/\s+/).filter(Boolean).map(w => SYN[w] || w).join(" ");
+  }
+  function resolveJob(title, jobs) {
+    const t = norm(title);
+    for (const [n, j] of Object.entries(jobs)) if ((j.match || []).some(m => t.includes(norm(m)))) return [n, j];
+    for (const [n, j] of Object.entries(jobs)) if (j.default) return [n, j];
+    return [null, null];
+  }
+  function payFor(j, hours, nd) {
+    const p = j.pay || "hourly";
+    if (p === "flat") return j.amount * nd;
+    if (p === "flat_scaled") return j.amount * Math.max(1, hours / (j.base_hours || 8)) * nd;
+    if (p === "monthly") return 0; // σταθερό ποσό τον μήνα ανά μαγαζί: μπαίνει στο summarize
+    return hours * (j.rate || 0);
+  }
+  const venueOf = (j, title) => { const t = norm(title); for (const [v, pats] of Object.entries(j.venues || {})) if (pats.some(p => t.includes(norm(p)))) return v; return null };
+  const G = x => String(parseFloat(Number(x).toPrecision(6)));
+  function payLabel(j) {
+    const p = j.pay || "hourly";
+    if (p === "flat") return `${G(j.amount)} € ανά μέρα`;
+    if (p === "flat_scaled") { const bh = j.base_hours || 8; return `${G(j.amount)} € έως ${G(bh)} ώρες, μετά × ώρες/${G(bh)}` }
+    if (p === "monthly") return `${G(j.amount)} € τον μήνα ανά μαγαζί`;
+    return j.rate != null ? `${G(j.rate)} €/ώρα` : "—";
+  }
+
+  // ---------- ημερολόγιο: λήψη ----------
+  let memT = 0, memText = "";
+  async function fetchIcs(c, refresh) {
+    const saved = rd("wt_ics", null);
+    let src = (c.ics_url || "").trim();
+    if (!src) return saved ? saved.text : null;
+    if (!refresh && Date.now() - memT < 300000 && memText) return memText;
+    if (/^webcal/i.test(src)) src = "https" + src.slice(6);
+    const tries = [src]; if (c.ics_proxy) tries.unshift(c.ics_proxy.trim() + encodeURIComponent(src));
+    let err;
+    for (const u of tries) {
+      try { const r = await fetch(u, { cache: "no-store" }); if (!r.ok) throw new Error("HTTP " + r.status); const text = await r.text();
+        if (!text.includes("BEGIN:VCALENDAR")) throw new Error("Δεν είναι ημερολόγιο .ics"); memT = Date.now(); memText = text; wr("wt_ics", { text, t: memT, source: "url" }); return text }
+      catch (e) { err = e }
+    }
+    if (saved && saved.text) return saved.text; // offline ή μπλοκ CORS: το τελευταίο αντίγραφο
+    const e = new Error("Δεν μπόρεσα να κατεβάσω το ημερολόγιο (το iCloud συνήθως μπλοκάρει τον browser). Άνοιξε Ρυθμίσεις → Ημερολόγιο και φόρτωσε το αρχείο .ics ή βάλε proxy.");
+    e.cause = err; throw e;
+  }
+
+  // ---------- υπολογισμοί ----------
+  function compute(c, year, text, all) {
+    const tz = validTZ(c.timezone) ? c.timezone : browserTZ(), now = Date.now();
+    const y0 = fromLocal(year, 1, 1, 0, 0, 0, tz), y1 = fromLocal(year + 1, 1, 1, 0, 0, 0, tz);
+    const startAt = c.start_date ? fromLocal(...c.start_date.split("-").map(Number), 0, 0, 0, tz) : null;
+    const jobsCfg = all.jobs || {}, skip = (all.ignore_titles || []).map(norm).filter(Boolean), adh = +c.all_day_hours || 8;
+    const chosen = {}; for (const [k, v] of Object.entries(all.assign || {})) chosen[norm(k)] = v;
+    const shifts = [], pending = {};
+    for (const ev of text ? parseEvents(text) : []) {
+      const props = {}; for (const [k, p, v] of ev) (props[k] = props[k] || []).push([p, v]);
+      if (!props.DTSTART || !props.SUMMARY) continue;
+      const title = unescape(props.SUMMARY[0][1]).trim();
+      if (!title || skip.some(k => norm(title).includes(k))) continue;
+      if (((props.STATUS || [[{}, ""]])[0][1] || "").toUpperCase() === "CANCELLED") continue;
+      let st, en, allday;
+      try {
+        const s0 = parseDt(props.DTSTART[0][1], props.DTSTART[0][0], tz); st = s0.ms; allday = s0.allday;
+        if (props.DTEND) en = parseDt(props.DTEND[0][1], props.DTEND[0][0], tz).ms;
+        else if (props.DURATION) { const m = props.DURATION[0][1].match(/^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?/) || []; en = st + ((+m[1] || 0) * 86400 + (+m[2] || 0) * 3600 + (+m[3] || 0) * 60) * 1000 }
+        else en = st;
+      } catch (e) { continue }
+      const wall = ms => { const q = parts(ms, tz); return Date.UTC(q.y, q.m - 1, q.d, q.H, q.M, q.S) };
+      let dur = wall(en) - wall(st), nd = 1; // διάρκεια όπως τη δείχνει το ημερολόγιο (και τη νύχτα αλλαγής ώρας)
+      if (allday) { const a = parts(st, tz), b = parts(en, tz); nd = Math.max(1, Math.round((Date.UTC(b.y, b.m - 1, b.d) - Date.UTC(a.y, a.m - 1, a.d)) / 86400000)); dur = adh * nd * 3600000 }
+      let starts = [st];
+      if (props.RRULE) {
+        const ex = new Set();
+        for (const [p, v] of props.EXDATE || []) for (const piece of v.split(",")) { try { ex.add(parseDt(piece, p, tz).ms) } catch (e) {} }
+        starts = expand(st, props.RRULE[0][1], ex, y1, tz);
+      }
+      const picked = chosen[norm(title)]; let shop = null, jname, jcfg;
+      if (picked === "") continue; // «δεν είναι δουλειά»
+      if (picked && jobsCfg[picked.split("|")[0]]) { const i = picked.indexOf("|"); jname = i < 0 ? picked : picked.slice(0, i); shop = i < 0 ? "" : picked.slice(i + 1); jcfg = jobsCfg[jname] }
+      else [jname, jcfg] = resolveJob(title, jobsCfg);
+      if (!jcfg) { // παλιός τρόπος: τιμή/τύπος μέσα στον τίτλο
+        const [name, rate, typ] = parseTitle(title, {});
+        if (rate == null && typ == null) { // άγνωστο: δεν μετράει μέχρι να πει ο χρήστης τι είναι
+          for (const s0 of starts) if (s0 >= y0 && s0 < y1 && !(startAt && s0 < startAt)) { const q = pending[title] = pending[title] || { title, count: 0, date: dayOf(s0, tz) }; q.count++ }
+          continue;
+        }
+        jname = name; jcfg = { pay: "hourly", rate, type: typ };
+      }
+      const hours = dur / 3600000, place = props.LOCATION ? unescape(props.LOCATION[0][1]).split("\n")[0].split(",")[0].trim() : "";
+      for (const s of starts) {
+        if (s < y0 || s >= y1 || (startAt && s < startAt)) continue;
+        shifts.push({ name: jname, sub: title, jcfg, type: jcfg.type, start: s, hours, ndays: nd, pay: payFor(jcfg, hours, nd), venue: shop || venueOf(jcfg, title), place, done: s + dur <= now });
+      }
+    }
+    for (const m of all.manual_shifts || []) { // με το χέρι: μετράνε πάντα, και πριν από την ημερομηνία έναρξης
+      const i = m.job.indexOf("|"), name = i < 0 ? m.job : m.job.slice(0, i), shop = i < 0 ? "" : m.job.slice(i + 1), jcfg = jobsCfg[name];
+      const s0 = fromLocal(...m.date.split("-").map(Number), 0, 0, 0, tz);
+      if (!jcfg || s0 < y0 || s0 >= y1) continue;
+      const hours = jcfg.pay === "monthly" ? 0 : +(m.hours || adh);
+      shifts.push({ name, sub: shop || "χειροκίνητο", jcfg, type: jcfg.type, start: s0, hours, ndays: 1, pay: payFor(jcfg, hours, 1), venue: shop || null, place: "", done: true, manual: true });
+    }
+    return { shifts, now, tz, pending: Object.values(pending).sort((a, b) => a.date < b.date ? -1 : 1) };
+  }
+  function summarize(c, year, text, all) {
+    const { shifts, now, tz, pending } = compute(c, year, text, all);
+    const jobs = {}, months = {}, places = {}, tot = { hours: 0, earned: 0, shifts: 0, days: new Set(), by_type: {} };
+    const monthly = new Map(), dayEarn = {}, firstDay = {}, payMonths = {}, calDays = {};
+    const dset = s => { const d0 = dayOf(s.start, tz), o = new Set(); for (let i = 0; i < s.ndays; i++) o.add(addDays(d0, i)); return o };
+    for (const s of shifts) if (!s.manual) (calDays[dayOf(s.start, tz)] = calDays[dayOf(s.start, tz)] || new Set()).add(s.name);
+    for (const s of [...shifts].sort((a, b) => a.start - b.start)) {
+      const j = jobs[s.name] = jobs[s.name] || { label: payLabel(s.jcfg), type: s.type, hours: 0, earned: 0, shifts: 0, days: new Set(), upcoming: 0, subs: {}, tips: !!s.jcfg.tips };
+      if (!s.done) { j.upcoming++; continue }
+      const dates = dset(s), sp = parts(s.start, tz);
+      for (const dd of dates) dayEarn[dd] = (dayEarn[dd] || 0) + s.pay / dates.size;
+      if (s.jcfg.pay === "monthly" && s.venue) { const k = JSON.stringify([s.name, s.venue, sp.m]); if (!(k in firstDay)) firstDay[k] = dayOf(s.start, tz); monthly.set(k, [s.name, s.venue, sp.m]) }
+      j.hours += s.hours; j.earned += s.pay; j.shifts++; dates.forEach(d => j.days.add(d));
+      const pk = `${sp.y}-${p2(sp.m)}`, pm = payMonths[pk] = payMonths[pk] || {}; pm[s.name] = (pm[s.name] || 0) + s.pay;
+      const sb = j.subs[s.sub] = j.subs[s.sub] || { days: new Set(), shifts: 0, earned: 0 }; dates.forEach(d => sb.days.add(d)); sb.shifts++; sb.earned += s.pay;
+      tot.hours += s.hours; tot.earned += s.pay; tot.shifts++; dates.forEach(d => tot.days.add(d));
+      const by = tot.by_type[s.type || "unknown"] = tot.by_type[s.type || "unknown"] || { hours: 0, earned: 0 }; by.hours += s.hours; by.earned += s.pay;
+      const m = months[sp.m] = months[sp.m] || { hours: 0, earned: 0, days: new Set() }; m.hours += s.hours; m.earned += s.pay; dates.forEach(d => m.days.add(d));
+      if (s.place) { const pl = places[s.place] = places[s.place] || { hours: 0, shifts: 0, days: new Set() }; pl.hours += s.hours; pl.shifts++; dates.forEach(d => pl.days.add(d)) }
+    }
+    for (const [k, [name, venue, mo]] of monthly) {
+      const j = jobs[name], amt = all.jobs[name].amount || 0;
+      j.earned += amt; tot.earned += amt; dayEarn[firstDay[k]] += amt;
+      const pk = `${year}-${p2(mo)}`, pm = payMonths[pk] = payMonths[pk] || {}; pm[name] = (pm[name] || 0) + amt;
+      (j.subs[venue] = j.subs[venue] || { days: new Set(), shifts: 0, earned: 0 }).earned += amt;
+      const ty = all.jobs[name].type || "unknown", by = tot.by_type[ty] = tot.by_type[ty] || { hours: 0, earned: 0 }; by.earned += amt;
+      (months[mo] = months[mo] || { hours: 0, earned: 0, days: new Set() }).earned += amt;
+    }
+    for (const j of Object.values(jobs)) { j.days = j.days.size; for (const sb of Object.values(j.subs)) sb.days = sb.days.size }
+    for (const m of Object.values(months)) m.days = m.days.size;
+    for (const p of Object.values(places)) p.days = p.days.size;
+    tot.days = tot.days.size;
+    const pn = parts(now, tz), cal = {}; for (const [k, v] of Object.entries(calDays)) cal[k] = [...v].sort();
+    return { year, updated: `${dateStr(pn)}T${p2(pn.H)}:${p2(pn.M)}:${p2(pn.S)}`, jobs, months, total: tot, places, start_date: c.start_date || null, pending, day_earn: dayEarn, pay_months: payMonths, cal_days: cal };
+  }
+
+  // ---------- ενέργειες (ό,τι έκανε το apply_ops) ----------
+  const words = v => (v || []).map(x => String(x).trim().slice(0, 60)).filter(w => norm(w));
+  const T = (v, n) => String(v ?? "").slice(0, n), N2 = v => Math.round(parseFloat(v) * 100) / 100, F = v => parseFloat(v || 0) || 0;
+  const byKey = (...ks) => (a, b) => { for (const k of ks) if (a[k] !== b[k]) return a[k] < b[k] ? -1 : 1; return 0 };
+  function cleanJobs(jobs) {
+    const out = {};
+    for (const [name0, j] of Object.entries(jobs)) {
+      const name = String(name0).split("|").join(" ").trim().slice(0, 60); if (!name) continue;
+      const pay = ["hourly", "flat", "flat_scaled", "monthly"].includes(j.pay) ? j.pay : "hourly";
+      const c = { match: words(j.match), pay, type: j.type === "cash" ? "cash" : "ensima", tips: !!j.tips, reimburse: !!j.reimburse };
+      c[pay === "hourly" ? "rate" : "amount"] = F(j[pay === "hourly" ? "rate" : "amount"]);
+      if (pay === "flat_scaled") c.base_hours = F(j.base_hours) || 8;
+      const venues = {}; for (const [v, w] of Object.entries(j.venues || {})) if (String(v).trim()) venues[String(v).split("|").join(" ").trim().slice(0, 60)] = words(w);
+      if (Object.keys(venues).length) c.venues = venues;
+      out[name] = c;
+    }
+    return out;
+  }
+  const upsert = (list, x, sortKeys) => { const r = [...(list || []).filter(y => y.id !== x.id), x]; return sortKeys ? r.sort(byKey(...sortKeys)) : r };
+  const splitJob = v => { const i = v.indexOf("|"); return i < 0 ? [v, "", ""] : [v.slice(0, i), "|", v.slice(i + 1)] };
+  function applyOps(d, ops) {
+    const ex = {}; d.expenses.forEach(e => ex[e.id] = e);
+    const tips = {}; (d.tips = d.tips || []).forEach(e => tips[e.id] = e);
+    const acc = v => v === "cash" || v === "card" ? v : "";
+    for (const op of ops) {
+      const t = op.op, e = op.e;
+      if (t === "put_expense") ex[e.id] = { id: T(e.id, 40), date: T(e.date, 10), amount: N2(e.amount), cat: T(e.cat || "other", 40), note: T(e.note, 200), pay: ["card", "cash", "iris"].includes(e.pay) ? e.pay : "", time: T(e.time, 5), reimb_job: T(e.reimb_job, 60) };
+      else if (t === "del_expense") delete ex[op.id];
+      else if (t === "put_tip") tips[e.id] = { id: T(e.id, 40), date: T(e.date, 10), job: T(e.job, 60), amount: N2(e.amount) };
+      else if (t === "del_tip") delete tips[op.id];
+      else if (t === "assign") { const a = d.assign = d.assign || {}; if (op.job == null) delete a[String(op.title)]; else a[String(op.title)] = String(op.job).slice(0, 100) }
+      else if (t === "set_jobs") {
+        d.jobs = cleanJobs(op.jobs); d.ignore_titles = words(op.ignore);
+        const ren = op.renames || {}, vren = op.venue_renames || {};
+        Object.values(tips).forEach(x => x.job = ren[x.job] ?? x.job);
+        const a = d.assign || {};
+        for (const [title, v0] of Object.entries(a)) { const [job, sep, shop] = splitJob(vren[v0] ?? v0); a[title] = (ren[job] ?? job) + sep + shop }
+        for (const m of d.manual_shifts || []) { const [job, sep, shop] = splitJob(vren[m.job] ?? m.job); m.job = (ren[job] ?? job) + sep + shop }
+        for (const m of d.pays || []) { m.job = ren[m.job] ?? m.job; m.id = m.job + "|" + m.month }
+        Object.values(ex).forEach(x => { if (x.reimb_job) x.reimb_job = ren[x.reimb_job] ?? x.reimb_job });
+      }
+      else if (t === "put_manual_shift") { const day = T(e.date, 10); if (!/^\d{4}-\d\d-\d\d$/.test(day)) throw new Error("Άκυρη ημερομηνία"); d.manual_shifts = upsert(d.manual_shifts, { id: T(e.id, 40), date: day, job: T(e.job, 100), hours: Math.min(24, Math.max(0, F(e.hours))), note: T(e.note, 200) }, ["date", "id"]) }
+      else if (t === "del_manual_shift") d.manual_shifts = (d.manual_shifts || []).filter(x => x.id !== op.id);
+      else if (t === "set_categories") d.categories = op.cats.map(c => ({ id: T(c.id, 40), name: T(c.name, 40), color: T(c.color, 9), ...(c.parent ? { parent: T(c.parent, 40) } : {}) }));
+      else if (t === "checkin") d.checkins = [...new Set([...(d.checkins || []), T(op.date, 10)])].sort();
+      else if (t === "put_mark" || t === "del_mark") { const day = T(op.date, 10), s = new Set((d.marks || []).map(m => m.date)); t === "put_mark" ? s.add(day) : s.delete(day); d.marks = [...s].sort().map(date => ({ date })) }
+      else if (t === "put_money") { const m = { id: T(e.id, 40), date: T(e.date, 10), acc: e.acc === "card" ? "card" : "cash", amount: N2(e.amount), kind: ["set", "in", "out", "borrow", "repay", "income"].includes(e.kind) ? e.kind : "in", note: T(e.note, 200) }; if (m.kind === "income") m.src = T(e.src, 40); d.money = upsert(d.money, m, ["date", "id"]) }
+      else if (t === "del_money") d.money = (d.money || []).filter(x => x.id !== op.id);
+      else if (t === "put_jar") { const j = { id: T(e.id, 40), name: T(e.name, 60), target: Math.max(0, N2(F(e.target))), cash: Math.max(0, N2(F(e.cash))), card: Math.max(0, N2(F(e.card))), emergency: !!e.emergency, taken: T(e.taken, 10) }; const old = (d.jars || []).some(x => x.id === j.id); d.jars = (d.jars || []).map(x => x.id === j.id ? j : x).concat(old ? [] : [j]) }
+      else if (t === "del_jar") d.jars = (d.jars || []).filter(x => x.id !== op.id);
+      else if (t === "put_pay") d.pays = upsert(d.pays, { id: T(e.id, 100), job: T(e.job, 60), month: T(e.month, 7), expected: N2(F(e.expected)), amount: N2(e.amount), acc: e.acc === "card" ? "card" : "cash", date: T(e.date, 10), wallet: e.wallet !== false, note: T(e.note, 200) }, ["month", "job"]);
+      else if (t === "del_pay") d.pays = (d.pays || []).filter(x => x.id !== op.id);
+      else if (t === "put_quick") d.quick = upsert(d.quick, { id: T(e.id, 100), name: T(e.name, 40), amount: N2(F(e.amount)), cat: T(e.cat || "other", 40), pay: ["card", "cash", "iris"].includes(e.pay) ? e.pay : "cash", hidden: !!e.hidden });
+      else if (t === "del_quick") d.quick = (d.quick || []).filter(x => x.id !== op.id);
+      else if (t === "put_debt") { const q = { id: T(e.id, 40), who: T(e.who, 60), total: Math.max(0, N2(e.total)), date: T(e.date, 10), into: acc(e.into), pays: (e.pays || []).slice(0, 500).map(x => ({ id: T(x.id, 40), date: T(x.date, 10), amount: N2(x.amount), acc: acc(x.acc) })) }; const old = (d.debts || []).some(x => x.id === q.id); d.debts = (d.debts || []).map(x => x.id === q.id ? q : x).concat(old ? [] : [q]) }
+      else if (t === "del_debt") d.debts = (d.debts || []).filter(x => x.id !== op.id);
+      else if (t === "put_transfer") d.transfers = upsert(d.transfers, { id: T(e.id, 40), date: T(e.date, 10), amount: Math.abs(N2(e.amount)), src: e.src === "card" ? "card" : "cash" }, ["date", "id"]);
+      else if (t === "del_transfer") d.transfers = (d.transfers || []).filter(y => y.id !== op.id);
+      else if (t === "set_sources") d.sources = op.list.map(x => String(x).trim().slice(0, 40)).filter(Boolean).slice(0, 30);
+      else if (t === "set_goals") d.goals[T(op.month, 10)] = op.goals;
+    }
+    d.expenses = Object.values(ex).sort(byKey("date", "id")); d.tips = Object.values(tips).sort(byKey("date", "id"));
+    return d;
+  }
+
+  // ---------- «API» ----------
+  async function state(year, refresh) {
+    const c = cfg(), d = loadData(), tz = validTZ(c.timezone) ? c.timezone : browserTZ();
+    year = year || parts(Date.now(), tz).y;
+    const all = { jobs: d.jobs || {}, ignore_titles: d.ignore_titles || [], assign: d.assign || {}, manual_shifts: d.manual_shifts || [] };
+    const options = []; for (const [n, j] of Object.entries(all.jobs)) { const v = Object.keys(j.venues || {}); options.push(...(v.length ? v.map(x => `${n}|${x}`) : [n])) }
+    let work, text = null;
+    try { text = await fetchIcs(c, refresh); work = summarize(c, year, text || "", all); work.no_ics = text == null }
+    catch (e) { work = { error: e.message } }
+    const J = all.jobs;
+    return { categories: d.categories, expenses: d.expenses, goals: d.goals, work, tips: d.tips || [], assign: all.assign, job_options: options, checkins: d.checkins || [], marks: d.marks || [], money: d.money || [], jars: d.jars || [], transfers: d.transfers || [], sources: d.sources, debts: d.debts || [], quick: d.quick || [], pays: d.pays || [], manual_shifts: all.manual_shifts,
+      reimb_jobs: Object.keys(J).filter(n => J[n].reimburse), jobs: J, ignore_titles: all.ignore_titles, tip_jobs: Object.keys(J).filter(n => J[n].tips) };
+  }
+  async function api(path, body) {
+    const u = new URL(path, location.href);
+    if (u.pathname.endsWith("/api/sync")) { const d = applyOps(loadData(), (body && body.ops) || []); saveData(d); return state(); }
+    if (u.pathname.endsWith("/api/state")) return state(+u.searchParams.get("year") || 0, u.searchParams.has("refresh"));
+    throw new Error("not found");
+  }
+  const exportAll = () => JSON.stringify({ app: "worktracker", v: 1, db: loadData(), cfg: rd("wt_cfg", {}) });
+  function importAll(text) {
+    const o = JSON.parse(text); if (!o || o.app !== "worktracker" || !o.db || !Array.isArray(o.db.expenses)) throw new Error("Δεν είναι αρχείο αντιγράφου του WorkTracker");
+    wr("wt_db", o.db); wr("wt_cfg", o.cfg || {});
+  }
+  return { api, cfg, setCfg, setIcs, exportAll, importAll, _t: { norm, parseTitle, expand, parseEvents, parseDt, fromLocal, parts, summarize, applyOps, resolveJob } };
+})();
