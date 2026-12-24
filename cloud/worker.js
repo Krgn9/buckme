@@ -40,7 +40,7 @@ async function sendPush(env, endpoint) {
   const { d, x, y, pub } = JSON.parse(env.VAPID), key = await crypto.subtle.importKey("jwk", { kty: "EC", crv: "P-256", d, x, y }, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
   const head = u64('{"typ":"JWT","alg":"ES256"}') + "." + u64(JSON.stringify({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 43200, sub: "https://krgn9.github.io/buckme/" }));
   const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, new TextEncoder().encode(head));
-  const r = await fetch(endpoint, { method: "POST", redirect: "manual", signal: AbortSignal.timeout(15000), headers: { authorization: `vapid t=${head}.${u64(sig)}, k=${pub}`, ttl: "86400", urgency: "normal", "content-length": "0" } });
+  const r = await fetch(endpoint, { method: "POST", redirect: "manual", signal: AbortSignal.timeout(15000), headers: { authorization: `vapid t=${head}.${u64(sig)}, k=${pub}`, ttl: "86400", urgency: "high", "content-length": "0" } });
   return r.status;
 }
 // ένα ξυπνητήρι ανά συσκευή

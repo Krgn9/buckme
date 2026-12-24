@@ -270,6 +270,28 @@ const WT = (() => {
     return { year, updated: `${dateStr(pn)}T${p2(pn.H)}:${p2(pn.M)}:${p2(pn.S)}`, jobs, months, total: tot, places, pending, day_earn: dayEarn, pay_months: payMonths, cal_days: cal };
   }
 
+  // ---------- ραντεβού που πληρώνονται ----------
+  function hash(s) { let a = 0xdeadbeef, b = 0x41c6ce57; for (const c of s) { const n = c.codePointAt(0); a = Math.imul(a ^ n, 2654435761); b = Math.imul(b ^ n, 1597334677) } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36) }
+  // Το id βγαίνει από το ραντεβού και όχι από τη μέρα του: αν μετακινηθεί μένει το ίδιο έξοδο, αν σβηστεί φεύγει, και αν πληρώθηκε δεν ξαναβγαίνει
+  function calPlans(d, text, tz, now = Date.now()) {
+    const ignored = new Set((d.ignore_titles || []).map(norm)), list = (d.cal_words || []).map(x => ({ ...x, k: norm(x.w) })).filter(x => x.k && ignored.has(x.k)).sort((a, b) => b.k.length - a.k.length);
+    if (!text || !list.length) return [];
+    const today = dayOf(now, tz), last = addDays(today, 60), limit = now + 61 * 86400000, out = [], evs = [], moved = {};
+    for (const ev of parseEvents(text)) { const p = {}; for (const [k, a, v] of ev) (p[k] = p[k] || []).push([a, v]); if (!p.DTSTART || !p.SUMMARY) continue;
+      const title = unescape(p.SUMMARY[0][1]).trim(), uid = p.UID ? p.UID[0][1] : title + p.DTSTART[0][1];
+      try { const st = parseDt(p.DTSTART[0][1], p.DTSTART[0][0], tz).ms, rec = p["RECURRENCE-ID"] ? parseDt(p["RECURRENCE-ID"][0][1], p["RECURRENCE-ID"][0][0], tz).ms : null; if (rec != null) (moved[uid] = moved[uid] || new Set()).add(rec); evs.push({ p, title, uid, st, rec }) } catch (e) {} }
+    for (const { p, title, uid, st, rec } of evs) {
+      const w = list.find(x => norm(title).includes(x.k)); if (!w || ((p.STATUS || [[0, ""]])[0][1] || "").toUpperCase() === "CANCELLED") continue;
+      let occ = [[st, rec]];
+      if (p.RRULE && rec == null) { const ex = new Set(moved[uid] || []); for (const [a, v] of p.EXDATE || []) for (const x of v.split(",")) { try { ex.add(parseDt(x, a, tz).ms) } catch (e) {} }
+        occ = expand(st, p.RRULE[0][1], ex, limit, tz).map(s => [s, s === st ? null : s]); const next = occ.findIndex(o => dayOf(o[0], tz) > today); if (next >= 0) occ = occ.slice(0, next + 1) } // από τα επόμενα μόνο το πιο κοντινό
+      for (const [s, orig] of occ) { const date = dayOf(s, tz); if (date < w.since || date > last) continue;
+        const id = "c" + hash(uid) + (orig == null ? "" : dayOf(orig, tz).split("-").join("")), c = (d.cal_state || {})[id] || {}; if (c.done) continue;
+        out.push({ id, name: title.slice(0, 200), amount: w.amount, cat: w.cat, pay: w.pay, snooze: "", reimb_job: "", ...c, date, cal: true }) }
+    }
+    return out;
+  }
+
   // ---------- επαναλαμβανόμενα έξοδα ----------
   function dueAt(start, every, n) { // η n-οστή χρέωση· στις 31 ενός μικρότερου μήνα γίνεται η τελευταία του
     if (every === "week") return addDays(start, 7 * n);
@@ -361,6 +383,14 @@ const WT = (() => {
         const h = { ...(d.hidden || {}) }; for (const id of (op.ids || []).slice(0, 200)) if (t === "hide_note") h[T(id, 160)] = T(op.date, 10); else delete h[T(id, 160)];
         d.hidden = Object.fromEntries(Object.entries(h).sort((a, b) => a[1] < b[1] ? 1 : a[1] > b[1] ? -1 : a[0] < b[0] ? -1 : 1).slice(0, 400));
       }
+      else if (t === "put_calw") d.cal_words = [...(d.cal_words || []).filter(x => x.w !== T(e.w, 60)), { w: T(e.w, 60), amount: Math.max(0, N2(F(e.amount))), cat: T(e.cat || "other", 40), pay: ["card", "cash", "iris"].includes(e.pay) ? e.pay : "cash", since: T(e.since, 10) }].sort(byKey("w")); // λέξη ημερολογίου που γίνεται έξοδο
+      else if (t === "del_calw") d.cal_words = (d.cal_words || []).filter(x => x.w !== op.w);
+      else if (t === "cal_set") { // ό,τι άλλαξες σε ένα ραντεβού. Το ίδιο το ραντεβού δεν αποθηκεύεται, βγαίνει κάθε φορά από το ημερολόγιο
+        const v = op.v || {}, n = {}; if ("done" in v) n.done = !!v.done; if ("snooze" in v) n.snooze = T(v.snooze, 10); if ("amount" in v) n.amount = Math.max(0, N2(F(v.amount)));
+        for (const [k, l] of [["cat", 40], ["name", 200], ["reimb_job", 60]]) if (k in v) n[k] = T(v[k], l); if (["card", "cash", "iris"].includes(v.pay)) n.pay = v.pay;
+        const id = T(op.id, 30); d.cal_state = { ...(d.cal_state || {}), [id]: { ...((d.cal_state || {})[id] || {}), ...n } };
+        if (d.planned) d.planned = d.planned.filter(x => x.id !== id || !n.done).map(x => x.id === id ? { ...x, ...n } : x);
+      }
       else if (t === "del_plan") d.planned = (d.planned || []).filter(x => x.id !== op.id);
       else if (t === "del_rec") d.recurring = (d.recurring || []).filter(x => x.id !== op.id);
       else if (t === "rec_charge") { // μπαίνει μία φορά: αν σβήσεις τη χρέωση δεν ξαναγράφεται, γιατί το next έχει ήδη προχωρήσει
@@ -388,7 +418,7 @@ const WT = (() => {
   // Όλες οι συσκευές εφαρμόζουν τις ίδιες αλλαγές με την ίδια σειρά, άρα καταλήγουν στα ίδια δεδομένα και δεν χάνεται εγγραφή.
   const emptyDb = () => ({ categories: DEFAULT_CATS.map(([id, name, color]) => ({ id, name, color })), expenses: [], goals: {}, tips: [] });
   const syncState = () => rd("wt_sync", null);
-  const RULES = 7; // αυξάνεται όταν το applyOps μαθαίνει νέα πεδία: οι συσκευές ξαναδιαβάζουν όλο το ιστορικό, γιατί η παλιά έκδοση τα είχε πετάξει
+  const RULES = 8; // αυξάνεται όταν το applyOps μαθαίνει νέα πεδία: οι συσκευές ξαναδιαβάζουν όλο το ιστορικό, γιατί η παλιά έκδοση τα είχε πετάξει
   function enqueue(ops) { const st = syncState(); if (st) { st.pend.push(...ops); wr("wt_sync", st) } }
   function applyAll(d, ops) { for (const op of ops) { try { if (op.op === "restore") d = clone(op.db); else applyOps(d, [op]) } catch (e) { console.warn("sync op", op && op.op, e) } } return d }
   const te = new TextEncoder(), td = new TextDecoder(), A32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
@@ -476,7 +506,7 @@ const WT = (() => {
     const ty = parts(Date.now(), tz).y, payAll = {}; // ο Δεκέμβρης πληρώνεται τον Γενάρη: οι πληρωμές θέλουν πάντα και την προηγούμενη χρονιά
     for (const y of [ty - 1, ty]) { try { Object.assign(payAll, (y === year && work.pay_months ? work : summarize(c, y, text || "", all)).pay_months) } catch (e) {} }
     const J = all.jobs;
-    return { categories: d.categories, expenses: d.expenses, goals: d.goals, work, tips: d.tips || [], assign: all.assign, job_options: options, checkins: d.checkins || [], marks: d.marks || [], money: d.money || [], jars: d.jars || [], transfers: d.transfers || [], sources: d.sources, debts: d.debts || [], quick: d.quick || [], pays: d.pays || [], manual_shifts: all.manual_shifts, recurring: d.recurring || [], planned: d.planned || [], deposits: d.deposits || [], hidden: d.hidden || {}, paychecks: d.paychecks || {}, pay_all: payAll,
+    return { categories: d.categories, expenses: d.expenses, goals: d.goals, work, tips: d.tips || [], assign: all.assign, job_options: options, checkins: d.checkins || [], marks: d.marks || [], money: d.money || [], jars: d.jars || [], transfers: d.transfers || [], sources: d.sources, debts: d.debts || [], quick: d.quick || [], pays: d.pays || [], manual_shifts: all.manual_shifts, recurring: d.recurring || [], planned: [...(d.planned || []), ...calPlans(d, text, tz)].sort(byKey("date", "id")), cal_words: d.cal_words || [], deposits: d.deposits || [], hidden: d.hidden || {}, paychecks: d.paychecks || {}, pay_all: payAll,
       reimb_jobs: Object.keys(J).filter(n => J[n].reimburse), jobs: J, ignore_titles: all.ignore_titles, tip_jobs: Object.keys(J).filter(n => J[n].tips) };
   }
   async function api(path, body) {
@@ -491,5 +521,5 @@ const WT = (() => {
     const { start_date, ...c } = o.cfg || {}; // παλιά αντίγραφα είχαν όριο έναρξης, δεν υπάρχει πια
     wr("wt_db", o.db); wr("wt_cfg", c); enqueue(everything());
   }
-  return { api, applyOps, nextDue, payAt, push, sync: { state: syncState, run: cloudSync, start: startSync, check: checkCode, join: joinSync, stop: stopSync, wipe: wipeSync, readCode }, cfg, setCfg, setIcs, exportAll, importAll, _t: { norm, parseTitle, expand, parseEvents, parseDt, fromLocal, parts, summarize, applyOps, resolveJob } };
+  return { api, applyOps, nextDue, payAt, push, sync: { state: syncState, run: cloudSync, start: startSync, check: checkCode, join: joinSync, stop: stopSync, wipe: wipeSync, readCode }, cfg, setCfg, setIcs, exportAll, importAll, _t: { norm, parseTitle, expand, parseEvents, parseDt, fromLocal, parts, summarize, applyOps, resolveJob, calPlans } };
 })();
