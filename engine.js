@@ -136,21 +136,23 @@ const WT = (() => {
     for (const [n, j] of Object.entries(jobs)) if (j.default) return [n, j];
     return [null, null];
   }
-  function payFor(j, hours, nd) {
-    const p = j.pay || "hourly";
-    if (p === "flat") return j.amount * nd;
-    if (p === "flat_scaled") return j.amount * Math.max(1, hours / (j.base_hours || 8)) * nd;
+  // αμοιβή που αλλάζει από ημερομηνία: changes = [{from, value}], πριν από την πρώτη ισχύει το βασικό ποσό
+  function payAt(j, date) { let v = (j.pay || "hourly") === "hourly" ? j.rate : j.amount; for (const c of j.changes || []) if (c.from <= date) v = c.value; return v }
+  function payFor(j, hours, nd, date) {
+    const p = j.pay || "hourly", v = payAt(j, date) || 0;
+    if (p === "flat") return v * nd;
+    if (p === "flat_scaled") return v * Math.max(1, hours / (j.base_hours || 8)) * nd;
     if (p === "monthly") return 0; // σταθερό ποσό τον μήνα ανά μαγαζί: μπαίνει στο summarize
-    return hours * (j.rate || 0);
+    return hours * v;
   }
   const venueOf = (j, title) => { const t = norm(title); for (const [v, pats] of Object.entries(j.venues || {})) if (pats.some(p => t.includes(norm(p)))) return v; return null };
-  const G = x => String(parseFloat(Number(x).toPrecision(6)));
-  function payLabel(j) {
-    const p = j.pay || "hourly";
-    if (p === "flat") return `${G(j.amount)} € ανά μέρα`;
-    if (p === "flat_scaled") { const bh = j.base_hours || 8; return `${G(j.amount)} € έως ${G(bh)} ώρες, μετά × ώρες/${G(bh)}` }
-    if (p === "monthly") return `${G(j.amount)} € τον μήνα ανά μαγαζί`;
-    return j.rate != null ? `${G(j.rate)} €/ώρα` : "—";
+  const G = x => String(parseFloat(Number(x).toPrecision(6))).replace(".", ",");
+  function payLabel(j, date) {
+    const p = j.pay || "hourly", v = payAt(j, date);
+    if (p === "flat") return `${G(v)} € ανά μέρα`;
+    if (p === "flat_scaled") { const bh = j.base_hours || 8; return `${G(v)} € έως ${G(bh)} ώρες, μετά × ώρες/${G(bh)}` }
+    if (p === "monthly") return `${G(v)} € τον μήνα ανά μαγαζί`;
+    return v != null ? `${G(v)} €/ώρα` : "—";
   }
 
   // ---------- ημερολόγιο: λήψη ----------
@@ -219,7 +221,7 @@ const WT = (() => {
       const hours = dur / 3600000, place = props.LOCATION ? unescape(props.LOCATION[0][1]).split("\n")[0].split(",")[0].trim() : "";
       for (const s of starts) {
         if (s < y0 || s >= y1) continue;
-        shifts.push({ name: jname, sub: title, jcfg, type: jcfg.type, start: s, hours, ndays: nd, pay: payFor(jcfg, hours, nd), venue: shop || venueOf(jcfg, title), place, done: s + dur <= now });
+        shifts.push({ name: jname, sub: title, jcfg, type: jcfg.type, start: s, hours, ndays: nd, pay: payFor(jcfg, hours, nd, dayOf(s, tz)), venue: shop || venueOf(jcfg, title), place, done: s + dur <= now });
       }
     }
     for (const m of all.manual_shifts || []) { // με το χέρι
@@ -227,7 +229,7 @@ const WT = (() => {
       const s0 = fromLocal(...m.date.split("-").map(Number), 0, 0, 0, tz);
       if (!jcfg || s0 < y0 || s0 >= y1) continue;
       const hours = jcfg.pay === "monthly" ? 0 : +(m.hours || adh);
-      shifts.push({ name, sub: shop || "χειροκίνητο", jcfg, type: jcfg.type, start: s0, hours, ndays: 1, pay: payFor(jcfg, hours, 1), venue: shop || null, place: "", done: true, manual: true });
+      shifts.push({ name, sub: shop || "χειροκίνητο", jcfg, type: jcfg.type, start: s0, hours, ndays: 1, pay: payFor(jcfg, hours, 1, m.date), venue: shop || null, place: "", done: true, manual: true });
     }
     return { shifts, now, tz, pending: Object.values(pending).sort((a, b) => a.date < b.date ? -1 : 1) };
   }
@@ -235,10 +237,11 @@ const WT = (() => {
     const { shifts, now, tz, pending } = compute(c, year, text, all);
     const jobs = {}, months = {}, places = {}, tot = { hours: 0, earned: 0, shifts: 0, days: new Set(), by_type: {} };
     const monthly = new Map(), dayEarn = {}, firstDay = {}, payMonths = {}, calDays = {};
+    const now0 = dayOf(now, tz), labelDay = now0 > `${year}-12-31` ? `${year}-12-31` : now0 < `${year}-01-01` ? `${year}-01-01` : now0; // η αμοιβή που ισχύει (ή ίσχυε τελευταία) εκείνη τη χρονιά
     const dset = s => { const d0 = dayOf(s.start, tz), o = new Set(); for (let i = 0; i < s.ndays; i++) o.add(addDays(d0, i)); return o };
     for (const s of shifts) if (!s.manual) (calDays[dayOf(s.start, tz)] = calDays[dayOf(s.start, tz)] || new Set()).add(s.name);
     for (const s of [...shifts].sort((a, b) => a.start - b.start)) {
-      const j = jobs[s.name] = jobs[s.name] || { label: payLabel(s.jcfg), type: s.type, hours: 0, earned: 0, shifts: 0, days: new Set(), upcoming: 0, subs: {}, tips: !!s.jcfg.tips };
+      const j = jobs[s.name] = jobs[s.name] || { label: payLabel(s.jcfg, labelDay), type: s.type, hours: 0, earned: 0, shifts: 0, days: new Set(), upcoming: 0, subs: {}, tips: !!s.jcfg.tips };
       if (!s.done) { j.upcoming++; continue }
       const dates = dset(s), sp = parts(s.start, tz);
       for (const dd of dates) dayEarn[dd] = (dayEarn[dd] || 0) + s.pay / dates.size;
@@ -252,7 +255,7 @@ const WT = (() => {
       if (s.place) { const pl = places[s.place] = places[s.place] || { hours: 0, shifts: 0, days: new Set() }; pl.hours += s.hours; pl.shifts++; dates.forEach(d => pl.days.add(d)) }
     }
     for (const [k, [name, venue, mo]] of monthly) {
-      const j = jobs[name], amt = all.jobs[name].amount || 0;
+      const j = jobs[name], amt = payAt(all.jobs[name], firstDay[k]) || 0;
       j.earned += amt; tot.earned += amt; dayEarn[firstDay[k]] += amt;
       const pk = `${year}-${p2(mo)}`, pm = payMonths[pk] = payMonths[pk] || {}; pm[name] = (pm[name] || 0) + amt;
       (j.subs[venue] = j.subs[venue] || { days: new Set(), shifts: 0, earned: 0 }).earned += amt;
@@ -290,6 +293,8 @@ const WT = (() => {
       const c = { match: words(j.match), pay, type: j.type === "cash" ? "cash" : "ensima", tips: !!j.tips, reimburse: !!j.reimburse };
       c[pay === "hourly" ? "rate" : "amount"] = F(j[pay === "hourly" ? "rate" : "amount"]);
       if (pay === "flat_scaled") c.base_hours = F(j.base_hours) || 8;
+      const ch = (Array.isArray(j.changes) ? j.changes : []).filter(x => x && /^\d{4}-\d\d-\d\d$/.test(x.from)).map(x => ({ from: x.from, value: F(x.value) })).sort(byKey("from")).slice(0, 30);
+      if (ch.length) c.changes = ch;
       const venues = {}; for (const [v, w] of Object.entries(j.venues || {})) if (String(v).trim()) venues[String(v).split("|").join(" ").trim().slice(0, 60)] = words(w);
       if (Object.keys(venues).length) c.venues = venues;
       out[name] = c;
@@ -458,5 +463,5 @@ const WT = (() => {
     const { start_date, ...c } = o.cfg || {}; // παλιά αντίγραφα είχαν όριο έναρξης, δεν υπάρχει πια
     wr("wt_db", o.db); wr("wt_cfg", c); enqueue(everything());
   }
-  return { api, applyOps, nextDue, sync: { state: syncState, run: cloudSync, start: startSync, check: checkCode, join: joinSync, stop: stopSync, wipe: wipeSync, readCode }, cfg, setCfg, setIcs, exportAll, importAll, _t: { norm, parseTitle, expand, parseEvents, parseDt, fromLocal, parts, summarize, applyOps, resolveJob } };
+  return { api, applyOps, nextDue, payAt, sync: { state: syncState, run: cloudSync, start: startSync, check: checkCode, join: joinSync, stop: stopSync, wipe: wipeSync, readCode }, cfg, setCfg, setIcs, exportAll, importAll, _t: { norm, parseTitle, expand, parseEvents, parseDt, fromLocal, parts, summarize, applyOps, resolveJob } };
 })();

@@ -202,7 +202,7 @@ html,body{overflow-x:clip}
 <nav id="nav"></nav>
 <div id="modal"></div>
 <div id="bar"><span></span></div>
-<script src="engine.js?v=1.3"></script>
+<script src="engine.js?v=1.4"></script>
 <script>
 "use strict";
 // ---- παράθυρα της εφαρμογής (στη θέση των alert/confirm/prompt του browser) ----
@@ -588,7 +588,7 @@ function monthBar(){return `<div class="row"><button onclick="shiftMonth(-1)">�
 function viewHome(){
   const d=new Date(today()+"T12:00"),np=((S.work&&S.work.pending)||[]).length;
   return `<div class="hdate">${d.toLocaleDateString("el-GR",{weekday:"long",day:"numeric",month:"long"})}</div>`+
-    (np?`<div class="card" style="border:1px solid var(--warn)" onclick="go('work')"><b>${np===1?"1 καταχώρηση περιμένει":np+" καταχωρήσεις περιμένουν"}</b><div class="mut">Πάτα για να πεις τι είναι.</div></div>`:"")+
+    (np?`<div class="card" style="border:1px solid var(--warn)" onclick="go('work');$('#pend').scrollIntoView()"><b>${np===1?"1 καταχώρηση περιμένει":np+" καταχωρήσεις περιμένουν"}</b><div class="mut">Πάτα για να πεις τι είναι.</div></div>`:"")+
     backupCard()+`<div onclick="statsView='medals';go('stats')">${streakCard()}</div>`+walletCard()+debtCard()+quickCard()+medalsLink()+lastExpenses(S.expenses);
 }
 // ---- γρήγορη καταχώρηση: ένα πάτημα για ό,τι παίρνεις συχνά ----
@@ -928,9 +928,6 @@ function viewWork(){
   const y=w.year,tips=(S.tips||[]).filter(x=>x.date.startsWith(y+"-")),tt=tips.reduce((a,x)=>a+x.amount,0),t=w.total;
   let h=w.no_ics?`<div class="card" onclick="openSet('cal')"><b>Σύνδεσε το ημερολόγιό σου</b><div class="mut">Ρυθμίσεις → Ημερολόγιο: βάλε τον σύνδεσμο iCal ή φόρτωσε ένα αρχείο .ics. Χωρίς αυτό μετράνε μόνο οι μέρες που βάζεις με το χέρι.</div></div>`:"";
   if(w.ics_error)h+=`<div class="card" onclick="openSet('cal')"><b style="color:var(--warn)">Το ημερολόγιο δεν κατέβηκε</b><div class="mut">${esc(w.ics_error)} Μέχρι τότε μετράνε οι μέρες που βάζεις με το χέρι.</div></div>`;
-  h+=assignCards();
-  h+=`<button class="p big-btn" onclick="openManual()">＋ Προσθήκη μέρας δουλειάς</button>`;
-  h+=paySection();
   h+=`<div class="grid"><div class="card"><div class="mut">Έσοδα ${y}</div><div class="big">${eur(t.earned+tt+yearDiff(y))}</div>${yearDiff(y)?`<div class="mut">διόρθωση πληρωμών ${signed(yearDiff(y))} €</div>`:""}<div class="mut">εκ των οποίων tips ${eur(tt)}</div>${reimb(y+"-").length?`<div class="mut">+ μεταφορικά ${eur(sum(reimb(y+"-")))}</div>`:""}</div><div class="card"><div class="mut">Ώρες</div><div class="big">${hr(t.hours)}</div></div>
   <div class="card"><div class="mut">Ημέρες δουλειάς</div><div class="big">${t.days}</div></div><div class="card"><div class="mut">Φορές</div><div class="big">${t.shifts}</div></div></div>`;
   h+=`<h2>Ανά τύπο</h2><div class="card">`+(Object.entries(t.by_type).map(([k,v])=>`<div class="row"><span class="tag ${k}">${TL[k]}</span><span>${hr(v.hours)} · ${eur(v.earned)}</span></div>`).join("")||`<div class="mut">—</div>`)+`</div>`;
@@ -942,6 +939,7 @@ function viewWork(){
    <div class="row"><span class="mut">Φορές / ημέρες</span><span>${j.shifts} / ${j.days}${j.upcoming?` (+${j.upcoming} επόμενες)`:""}</span></div>
    <div class="row"><span class="mut">Έσοδα</span><b>${eur(j.earned+yearDiff(y,n))}</b></div>${j.tips?`<div class="row"><span class="mut">Tips</span><b>${eur(jt)}</b></div>`:""}${back?`<div class="row"><span class="mut">Μεταφορικά</span><b>${eur(back)}</b></div>`:""}
    ${Object.keys(j.subs).length>1?`<div class="mut" style="margin-top:8px">`+Object.entries(j.subs).sort((a,b)=>b[1].days-a[1].days).map(([k,v])=>`${esc(k)}: ${v.days} ημ.`).join(" · ")+`</div>`:""}</div>`}).join("");
+  h+=`<div id="pend" style="scroll-margin-top:60px">${assignCards()}</div><button class="p big-btn" style="margin-top:12px" onclick="openManual()">＋ Προσθήκη μέρας δουλειάς</button>`+paySection();
   const man=(S.manual_shifts||[]).filter(x=>x.date.startsWith(y+"-"));
   if(man.length)h+=`<h2>Με το χέρι</h2><div class="list">`+man.slice().reverse().map(x=>`<div class="li" onclick="delManual('${esc(x.id)}')"><span class="t">${esc(x.job.replace("|"," · "))}<small>${x.date.split("-").reverse().join("/")}${x.hours?" · "+hr(x.hours):""}${x.note?" · "+esc(x.note):""} · χειροκίνητο</small></span><span class="v">✕</span></div>`).join("")+`</div>`;
   h+=`<h2>Tips</h2><div class="card"><button class="p" style="width:100%" onclick="openTip()">＋ Καταχώρηση tips</button>`+tips.slice().reverse().map(x=>`<div class="row" onclick="delTip('${x.id}')"><span>${esc(x.job)}<br><span class="mut">${x.date.split("-").reverse().join("/")}</span></span><b>${eur(x.amount)}</b></div>`).join("")+`</div>`;
@@ -1074,7 +1072,7 @@ async function leaveSync(){if(await ask("Διακοπή συγχρονισμού
 async function wipeSync(){if(await ask("Διαγραφή από το cloud;","Διαγραφή","Σταματά ο συγχρονισμός σε όλες τις συσκευές. Τα δεδομένα μένουν στην καθεμία."))busySync(async()=>{await WT.sync.wipe();render()})}
 function saveBefore(){saveFile("buckme-prin-"+today()+".json",localStorage.wt_before_sync)}
 // -- έκδοση και ενημέρωση --
-const APP_V="1.3.1";
+const APP_V="1.4";
 function setGamble(on){localStorage.wt_gamble=on?"1":"0";
   if(on&&!S.categories.some(c=>c.id==="bet")){const cats=cloneCats(),i=cats.findIndex(c=>c.id==="other");cats.splice(i<0?cats.length:i,0,{id:"bet",name:"Τζόγος",color:"#f97316"});act({op:"set_categories",cats})} // χωρίς αυτή την κατηγορία δεν υπάρχει τι να παρακολουθήσει
   else render()}
@@ -1144,14 +1142,14 @@ function draft(){
   const list=Object.entries(S.jobs||{}).map(([name,j])=>{
     const venues=Object.entries(j.venues||{}).map(([v,w])=>({old:v,name:v,words:w.join(", ")}));
     const inVenue=new Set(Object.values(j.venues||{}).flat());
-    return {old:name,name,pay:j.pay||"hourly",value:(j.pay||"hourly")==="hourly"?j.rate:j.amount,base_hours:j.base_hours,type:j.type||"ensima",tips:!!j.tips,reimburse:!!j.reimburse,
+    return {old:name,name,pay:j.pay||"hourly",value:(j.pay||"hourly")==="hourly"?j.rate:j.amount,base_hours:j.base_hours,type:j.type||"ensima",tips:!!j.tips,reimburse:!!j.reimburse,changes:(j.changes||[]).map(c=>({...c})),now:WT.payAt(j,today()),
       words:(j.match||[]).filter(w=>!inVenue.has(w)).join(", "),venues}});
   return {list,ignore:(S.ignore_titles||[]).join(", ")};
 }
 const money=(v,p)=>`${(num(v)||0).toLocaleString("el-GR")} € · ${(PAYL[p]||"").toLowerCase()}`;
 function jobsPage(){
   JD=JD||draft();
-  return back(null,"Ρυθμίσεις")+`<div class="list">`+JD.list.map((j,i)=>j.old===null?"":`<div class="li go" onclick="openSet('job:${i}')"><span class="t">${esc(j.name)}<small>${esc(money(j.value,j.pay))}</small></span></div>`).join("")+
+  return back(null,"Ρυθμίσεις")+`<div class="list">`+JD.list.map((j,i)=>j.old===null?"":`<div class="li go" onclick="openSet('job:${i}')"><span class="t">${esc(j.name)}<small>${esc(money(j.now,j.pay))}</small></span></div>`).join("")+
   `</div><div class="list"><div class="li act" onclick="addJob()">Νέα δουλειά</div></div>
   <div class="cap">Λέξεις ημερολογίου που δεν μετράνε</div><div class="list"><div class="li"><input value="${esc(JD.ignore)}" placeholder="π.χ. κούρεμα" oninput="JD.ignore=this.value" onchange="saveJobs()"></div></div>`;
 }
@@ -1164,13 +1162,15 @@ function jobPage(i){
     <div class="li"><span class="t">Ένσημα</span><input type="checkbox" ${j.type==="ensima"?"checked":""} onchange="${P}.type=this.checked?'ensima':'cash'"></div>
     <div class="li"><span class="t">Tips</span><input type="checkbox" ${j.tips?"checked":""} onchange="${P}.tips=this.checked"></div>
     <div class="li"><span class="t">Μεταφορικά</span><input type="checkbox" ${j.reimburse?"checked":""} onchange="${P}.reimburse=this.checked"></div></div>
+  <div class="cap">Αλλαγές αμοιβής</div><div class="list">${j.changes.map((c,k)=>`<div class="li field"><button class="minus" onclick="${P}.changes.splice(${k},1);render()">−</button><label>Από</label><input class="pillin" type="date" value="${esc(c.from)}" onchange="${P}.changes[${k}].from=this.value"><input class="pillin" style="flex:0 0 84px" type="text" inputmode="decimal" placeholder="€" value="${shown(c.value)}" oninput="${P}.changes[${k}].value=this.value"></div>`).join("")}<div class="li act" onclick="${P}.changes.push({from:'${+today().slice(0,4)+1}-01-01',value:''});render()">Αλλαγή αμοιβής από ημερομηνία</div></div>
+  <div class="hint">${j.changes.length?"Το ποσό πάνω ισχύει μέχρι την πρώτη ημερομηνία. Μετά ισχύει το νέο, και οι παλιές μέρες δεν αλλάζουν.":"Αν άλλαξε ή θα αλλάξει η αμοιβή σου, βάλε από πότε. Οι παλιές μέρες κρατούν το παλιό ποσό."}</div>
   <div class="cap">Λέξεις στο ημερολόγιο (με κόμμα)</div><div class="list"><div class="li"><input value="${esc(j.words)}" oninput="${P}.words=this.value"></div></div>
   ${j.venues.map((v,k)=>`<div class="cap">Μαγαζί ${k+1}</div><div class="list">${text("Όνομα",`${P}.venues[${k}].name`,v.name)}${text("Λέξεις",`${P}.venues[${k}].words`,v.words)}</div>`).join("")}
   ${j.venues.length?`<div class="list"><div class="li act" onclick="${P}.venues.push({name:'',words:''});render()">Νέο μαγαζί</div></div>`:""}
   <button class="p big-btn" onclick="if(saveJobs())openSet('jobs')">Αποθήκευση</button>
   ${j.old===null?"":`<div class="list"><div class="li act red" onclick="delJob(${i})">Διαγραφή δουλειάς</div></div>`}`;
 }
-function addJob(){JD=JD||draft();JD.list.push({old:null,name:"",pay:"hourly",value:"",type:"ensima",tips:false,words:"",venues:[]});const i=JD.list.length-1,d=JD;openSet("job:"+i);JD=d}
+function addJob(){JD=JD||draft();JD.list.push({old:null,name:"",pay:"hourly",value:"",type:"ensima",tips:false,words:"",venues:[],changes:[]});const i=JD.list.length-1,d=JD;openSet("job:"+i);JD=d}
 async function delJob(i){if(!await ask("Διαγραφή αυτής της δουλειάς;"))return;JD=JD||draft();JD.list.splice(i,1);if(saveJobs())openSet("jobs")}
 function saveJobs(){
   const jobs={},renames={},venue_renames={};
@@ -1180,6 +1180,7 @@ function saveJobs(){
     if(jobs[name]){say("Υπάρχει δύο φορές το όνομα "+name);return false}
     const o={pay:j.pay,type:j.type,tips:j.tips,match:split(j.words)};
     o.reimburse=!!j.reimburse;o[j.pay==="hourly"?"rate":"amount"]=num(j.value)||0;
+    const ch=j.changes.filter(c=>c.from&&num(c.value)>=0).map(c=>({from:c.from,value:num(c.value)}));if(ch.length)o.changes=ch;
     if(j.pay==="flat_scaled")o.base_hours=j.base_hours||8;
     const vs=j.venues.filter(v=>v.name.trim());
     if(vs.length){o.venues={};for(const v of vs){const vn=v.name.replace(/\|/g," ").trim(),w=split(v.words);o.venues[vn]=w.length?w:[vn];o.match.push(...o.venues[vn]);
