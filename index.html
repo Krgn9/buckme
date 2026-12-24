@@ -189,6 +189,10 @@ html,body{overflow-x:clip}
 #dlg .abb{display:flex;margin-top:18px;border-top:.5px solid #545458}#dlg .abb.col{flex-direction:column}
 #dlg .abb button{flex:1;background:none;border-radius:0;min-height:48px;font-size:17px;color:#c07cf0;padding:12px 8px}#dlg .abb button+button{border-left:.5px solid #545458}#dlg .abb.col button+button{border-left:0;border-top:.5px solid #545458}
 #dlg .abb .ok{font-weight:600}#dlg .abb .red{color:var(--bad)}
+#bell{position:relative;flex:none;width:46px;height:46px;padding:0;border-radius:50%;background:#1c1c1e;border:1px solid #ffffff24;display:flex;align-items:center;justify-content:center;margin-left:10px}.top .st{margin-left:auto}
+#bell i{position:absolute;top:-5px;right:-5px;min-width:21px;height:21px;border-radius:11px;padding:0 5px;background:#e5804f;color:#000;font:700 13px/21px -apple-system,system-ui,sans-serif;text-align:center}
+.note{background:#2c2c2e}.note .mut{margin:4px 0}.note ul{margin:8px 0 0;padding-left:18px;font-size:14px;line-height:1.45;color:#ebebf5cc}.note li{margin:4px 0}.note input{margin:10px 0;font-size:26px;font-weight:700;text-align:center;background:#1c1c1e}.note .row button{flex:1}
+#toast{z-index:20}
 .qr{background:#fff;border-radius:20px;width:min(270px,75vw);margin:6px auto 18px;overflow:hidden}.qr svg{display:block;width:100%;height:auto}
 .scode{flex:1;text-align:center;font:600 17px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.02em;line-height:1.6;-webkit-user-select:all;user-select:all;word-break:break-word}
 #cam{display:block;width:100%;max-height:60vh;object-fit:cover;border-radius:20px;background:#000;margin-bottom:18px}
@@ -196,13 +200,13 @@ html,body{overflow-x:clip}
 </style></head><body>
 <div id="splash"><img src="icon-512.png?v=3" alt=""><span>BuckMe</span></div>
 <script>if(sessionStorage.wt_open)document.getElementById("splash").remove();else setTimeout(function(){sessionStorage.wt_open=1;var s=document.getElementById("splash");s.style.opacity=0;setTimeout(function(){s.remove()},320)},2000)</script>
-<div class="top"><h1 id="title"></h1><span class="st" id="st"></span></div>
+<div class="top"><h1 id="title"></h1><span class="st" id="st"></span><button id="bell" onclick="openBell()"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4a5.500 5.500 0 0 0-5.500 5.500c0 5-2 6.500-2 7.500h15c0-1-2-2.500-2-7.500A5.500 5.500 0 0 0 12 4z"/><path d="M10 20.200c1.200 1 2.800 1 4 0"/></svg><i></i></button></div>
 <div id="app"></div>
 <button class="fab" id="fab">＋</button>
 <nav id="nav"></nav>
 <div id="modal"></div>
 <div id="bar"><span></span></div>
-<script src="engine.js?v=1.4"></script>
+<script src="engine.js?v=1.5"></script>
 <script>
 "use strict";
 // ---- παράθυρα της εφαρμογής (στη θέση των alert/confirm/prompt του browser) ----
@@ -275,7 +279,7 @@ function applyLocal(op){
   else if(op.op==="del_pay")S.pays=(S.pays||[]).filter(x=>x.id!==op.id);
   else if(op.op==="put_manual_shift")S.manual_shifts=[...(S.manual_shifts||[]).filter(x=>x.id!==op.e.id),op.e];
   else if(op.op==="del_manual_shift")S.manual_shifts=(S.manual_shifts||[]).filter(x=>x.id!==op.id);
-  else if(/^(put_rec|del_rec|rec_charge)$/.test(op.op))WT.applyOps(S,[op]);
+  else if(/^(put_rec|del_rec|rec_charge|pay_no)$/.test(op.op))WT.applyOps(S,[op]);
   else if(op.op==="put_mark")S.marks=[...(S.marks||[]).filter(m=>m.date!==op.date),{date:op.date}];
   else if(op.op==="del_mark")S.marks=(S.marks||[]).filter(m=>m.date!==op.date);
 }
@@ -283,7 +287,8 @@ let cloudTimer;
 function act(op){applyLocal(op);Q.push(op);save();render();sync();clearTimeout(cloudTimer);cloudTimer=setTimeout(cloud,1500)}
 const api=WT.api; // τοπικός «server» (engine.js)
 async function sync(refresh){
-  if(busy)return;busy=true;
+  if(busy){if(!refresh)return;while(busy)await new Promise(r=>setTimeout(r,30))} // μια ανανέωση που ζήτησες δεν χάνεται
+  busy=true;
   try{
     const y=month.slice(0,4), sent=Q.length;
     const j=Q.length?await api("/api/sync",{ops:Q}):await api("/api/state?year="+y+(refresh?"&refresh=1":""));
@@ -344,23 +349,25 @@ const lastOf=k=>monthDates(k).pop();
 const yearDiff=(y,job)=>(S.pays||[]).filter(x=>x.month.startsWith(y+"-")&&(!job||x.job===job)).reduce((a,x)=>a+x.amount-x.expected,0);
 // η διαφορά μετράει στην τελευταία μέρα του μήνα που δούλεψες
 const payDiff=date=>(S.pays||[]).filter(x=>lastOf(x.month)===date).reduce((a,x)=>a+x.amount-x.expected,0);
-function payRows(){
-  const w=S.work||{},rows={};
-  Object.entries(w.pay_months||{}).forEach(([m,jobs])=>Object.entries(jobs).forEach(([job,v])=>{rows[job+"|"+m]={job,month:m,expected:v}}));
-  reimb(String(w.year||"")+"-").forEach(e=>{const k=e.reimb_job+"|"+e.date.slice(0,7),r=rows[k]||(rows[k]={job:e.reimb_job,month:e.date.slice(0,7),expected:0});r.expected+=e.amount});
-  (S.pays||[]).filter(x=>x.month.startsWith(String(w.year||""))).forEach(x=>{if(!rows[x.id])rows[x.id]={job:x.job,month:x.month,expected:x.expected}});
+function payRows(y=String((S.work||{}).year||today().slice(0,4))){ // y="" = φέτος και πέρσι μαζί
+  const rows={},src=y?Object.fromEntries(Object.entries({...((workFor(y)||{}).pay_months||{}),...S.pay_all}).filter(([m])=>m.startsWith(y))):S.pay_all||{},min=y||(+today().slice(0,4)-1)+"";
+  const has=m=>y?m.startsWith(y):m>=min;
+  Object.entries(src).forEach(([m,jobs])=>Object.entries(jobs).forEach(([job,v])=>{rows[job+"|"+m]={job,month:m,expected:v}}));
+  S.expenses.filter(e=>e.reimb_job&&has(e.date)).forEach(e=>{const k=e.reimb_job+"|"+e.date.slice(0,7),r=rows[k]||(rows[k]={job:e.reimb_job,month:e.date.slice(0,7),expected:0});r.expected+=e.amount});
+  (S.pays||[]).filter(x=>has(x.month)).forEach(x=>{if(!rows[x.id])rows[x.id]={job:x.job,month:x.month,expected:x.expected}});
   return Object.entries(rows).map(([id,r])=>({id,...r,expected:Math.round(r.expected*100)/100,paid:(S.pays||[]).find(x=>x.id===id)}))
     .filter(r=>r.month<=today().slice(0,7)).sort((a,b)=>b.month.localeCompare(a.month)||a.job.localeCompare(b.job));
 }
+const payRow=id=>payRows(id.slice(-7,-3)).find(x=>x.id===id);
 function paySection(){
-  const rows=payRows();
-  return `<h2>Πληρωμές</h2><div class="list">`+(rows.length?rows.map(r=>{const x=r.paid,d=x?Math.round((x.amount-r.expected)*100)/100:0;
+  const cur=payRows(),rows=[...payOwed().filter(r=>!cur.some(x=>x.id===r.id)),...cur];
+  return `<h2 id="pays" style="scroll-margin-top:60px">Πληρωμές</h2><div class="list">`+(rows.length?rows.map(r=>{const x=r.paid,d=x?Math.round((x.amount-r.expected)*100)/100:0;
     return `<div class="li go" onclick="openPay('${esc(r.id)}')"><span class="t">${esc(r.job)}<small>${MN[+r.month.slice(5)-1].slice(0,3)} · υπολ. ${eur(r.expected)}</small></span>`+
       `<span class="v" style="text-align:right">${x?`<b class="${d<0?"neg":"pos"}">${eur(x.amount)}</b><br><small class="${d?(d<0?"neg":"pos"):"pos"}">${d?"Με απόκλιση "+signed(d)+" €":"✓ Επιβεβαιώθηκε"}</small>`:`<small style="color:var(--warn)">Αναμένεται</small>`}</span>`+`</div>`}).join("")
     :`<div class="li"><span class="t mut">Όταν περαστούν μέρες δουλειάς, εδώ θα επιβεβαιώνεις τι πληρώθηκες.</span></div>`)+`</div>`;
 }
 function openPay(id){
-  const r=payRows().find(x=>x.id===id);if(!r)return;const x=r.paid;
+  const r=payRow(id);if(!r)return;const x=r.paid;
   sheet(sheetBar("Πληρωμή",`savePay('${esc(id)}')`,true)+`<div class="cap">${esc(r.job)} · ${mName(r.month)}</div>
   <div class="list"><div class="li"><span class="t">Υπολογισμένο</span><b>${eur(r.expected)}</b></div>
   <div class="li field"><label>Πήρα</label><input id="p_amt" class="amt" type="text" inputmode="decimal" autocomplete="off" value="${shown(x?x.amount:r.expected)}" oninput="payCheck(${r.expected})"></div>${pad("p_amt")}
@@ -374,7 +381,7 @@ function openPay(id){
 }
 function payCheck(expected){const a=num($("#p_amt").value),el=$("#p_diff");$("#s_save").disabled=isNaN(a);
   if(isNaN(a)){el.textContent="—";el.className="";return}const d=Math.round((a-expected)*100)/100;el.textContent=d?signed(d)+" €":"Σωστά ✓";el.className=d<0?"neg":"pos"}
-function savePay(id){const r=payRows().find(x=>x.id===id),a=num($("#p_amt").value);if(!r||isNaN(a))return;
+function savePay(id){const r=payRow(id),a=num($("#p_amt").value);if(!r||isNaN(a))return;
   act({op:"put_pay",e:{id,job:r.job,month:r.month,expected:r.expected,amount:a,acc:$("#p_acc").value,date:$("#p_date").value||today(),wallet:$("#p_wallet").checked,note:$("#p_note").value}});closeForm()}
 async function delPay(id){if(await ask("Να ακυρωθεί η επιβεβαίωση αυτής της πληρωμής;","Ναι")){act({op:"del_pay",id});closeForm()}}
 // -- χρωστάω --
@@ -511,6 +518,15 @@ function historyPage(){
     ${got.length?`<div class="minis">${got.map(a=>`<span class="${a.bad?"bad":"r"+a.r}">${ic(a.i,14,"#fff")}</span>`).join("")}</div>`:""}</div>`}).join(""):`<div class="card mut">Δεν υπάρχουν ακόμα μήνες με καταγραφές.</div>`);
   return h;
 }
+// τι έχεις πραγματικά στο τέλος μιας χρονιάς και πόσα έφυγαν χωρίς να γραφτούν. null αν δεν έχεις πει ποτέ πόσα έχεις
+function reality(y,inc,out){const end=y===today().slice(0,4)?today():y+"-12-31",inY=d=>d.startsWith(y+"-");
+  if(!(S.money||[]).some(m=>m.kind==="set"&&m.date<=end))return null;
+  const bal=a=>Math.round(flows().filter(f=>f.date<=end&&(!a||f.acc===a)).reduce((s,f)=>s+f.amount,0)*100)/100,have=bal();
+  // όσα δούλεψες αλλά δεν πήρες ακόμα δεν είναι ξοδεμένα
+  const owed=payRows(y).filter(r=>r.paid?r.paid.date>end:payState(r)||r.month===end.slice(0,7)).reduce((a,r)=>a+r.expected,0);
+  // δανεικά και επιστροφές περνούν από το πορτοφόλι χωρίς να είναι έσοδα ή έξοδα
+  const moved=(S.debts||[]).reduce((a,q)=>a+(q.into&&inY(q.date)?q.total:0)-(q.pays||[]).filter(x=>x.acc&&inY(x.date)).reduce((s,x)=>s+x.amount,0),0)+sum((S.money||[]).filter(m=>["out","borrow","repay"].includes(m.kind)&&inY(m.date)));
+  return {have,cash:bal("cash"),card:bal("card"),jars:end===today()?inJars():0,owed,lost:Math.max(0,Math.round((inc+moved-owed-out-have)*100)/100)}}
 function periodStats(p){
   const year=p.length===4,keys=histMonths().filter(k=>k.startsWith(p)).sort(),ex=S.expenses.filter(e=>e.date.startsWith(p)),out=sum(ex);
   const inc=keys.reduce((a,k)=>a+monthMoney(k).inc,0),w=workFor(p.slice(0,4))||{};
@@ -521,8 +537,9 @@ function periodStats(p){
   const hours=keys.reduce((a,k)=>a+(((w.months||{})[+k.slice(5)]||{}).hours||0),0);
   const all=logged();let best=0,run=0,prev="";[...all].filter(d=>d.startsWith(p)).sort().forEach(d=>{run=prev&&addDays(prev,1)===d?run+1:1;prev=d;best=Math.max(best,run)});
   const medals=keys.flatMap(k=>earnedIn(k));
-  const nets=keys.map(k=>({k,v:monthMoney(k).left})).sort((a,b)=>b.v-a.v);
-  return {p,year,ex,out,inc,left:inc-out,bet,dear,workDays,hours,best,medals,logged:[...all].filter(d=>d.startsWith(p)).length,
+  const real=year?reality(p,inc,out):null,byInc=year&&(!real||real.lost>0);
+  const nets=keys.map(k=>({k,v:byInc?monthMoney(k).inc:monthMoney(k).left})).sort((a,b)=>b.v-a.v);
+  return {p,year,real,byInc,ex,out,inc,left:inc-out,bet,dear,workDays,hours,best,medals,logged:[...all].filter(d=>d.startsWith(p)).length,
     cat:top(e=>clean(e)&&{id:rootOf(e.cat),name:cat(rootOf(e.cat)).name}),place:top(e=>clean(e)&&e.note&&e.note.trim()&&{id:plain(e.note.trim()),name:e.note.trim()}),
     bestM:nets[0],worstM:nets.length>1?nets[nets.length-1]:null};
 }
@@ -531,19 +548,22 @@ function slides(x){
   const add=(bg,html)=>out.push({bg,html});
   const big=(v,c="")=>`<div class="huge ${c}">${v}</div>`;
   add("#4b1d8f,#bf5af2",`<p>Η ανασκόπησή σου</p>${big(title)}<p>Πάτα για να δεις</p>`);
-  add("#7a1f1f,#ff6b4a",`<p>Ξόδεψες</p>${big(eur(x.out))}<p>σε ${x.ex.length} ${x.ex.length===1?"αγορά":"αγορές"}</p>`);
-  add("#0b4d2c,#30d158",`<p>Μπήκαν</p>${big(eur(x.inc))}<p>${x.inc>0?`Ξόδεψες το ${Math.round(x.out/x.inc*100)}% και έμεινε το ${Math.max(0,Math.round(x.left/x.inc*100))}%`:"Δεν έχουν περαστεί έσοδα"}</p>${sum(extras(x.p))?`<p>από αυτά ${eur(sum(extras(x.p)))} ήταν έξτρα</p>`:""}`);
+  add("#7a1f1f,#ff6b4a",`<p>Ξόδεψες</p>${big(eur(x.out))}<p>σε ${x.ex.length} ${x.ex.length===1?"αγορά":"αγορές"} που έγραψες</p>${x.real&&x.real.lost?`<p style="margin-top:28px">και περίπου <b>${eur(x.real.lost)}</b> που δεν έγραψες</p>`:""}`);
+  add("#0b4d2c,#30d158",`<p>Μπήκαν</p>${big(eur(x.inc))}<p>${x.inc<=0?"Δεν έχουν περαστεί έσοδα":x.year?(x.real&&x.real.owed?`από αυτά ${eur(x.real.owed)} ${x.p===today().slice(0,4)?"δεν τα πήρες ακόμα":"πληρώθηκαν την επόμενη χρονιά"}`:""):`Ξόδεψες το ${Math.round(x.out/x.inc*100)}% και έμεινε το ${Math.max(0,Math.round(x.left/x.inc*100))}%`}</p>${sum(extras(x.p))?`<p>από αυτά ${eur(sum(extras(x.p)))} ήταν έξτρα</p>`:""}`);
   if(x.cat)add("#0b3f8f,#2f8cff",`<p>Πιο πολλά έδωσες σε</p>${big(esc(x.cat.name))}<p>${eur(x.cat.v)}${x.out?` · ${Math.round(x.cat.v/x.out*100)}% των εξόδων`:""}</p>`);
   if(x.place)add("#8a4b00,#ff9f0a",`<p>Εκεί έδωσες τα πιο πολλά</p>${big(esc(x.place.name))}<p>${x.place.n} ${x.place.n===1?"φορά":"φορές"} · ${eur(x.place.v)}</p>`);
   if(x.dear)add("#5a0f3c,#ec4899",`<p>Η πιο ακριβή σου μέρα</p>${big(x.dear[0].split("-").reverse().slice(0,2).join("/"))}<p>${eur(x.dear[1])}</p>`);
   if(x.workDays)add("#10394a,#06b6d4",`<p>Δούλεψες</p>${big(x.workDays+(x.workDays===1?" μέρα":" μέρες"))}<p>${x.hours?hr(x.hours):""}</p>`);
   add("#6b3a00,#f5b301",`<p>Μεγαλύτερο σερί καταγραφής</p>${big(x.best+(x.best===1?" μέρα":" μέρες"))}<p>Έγραψες ${x.logged} ${x.logged===1?"μέρα":"μέρες"} συνολικά</p>`);
-  if(x.year&&x.bestM)add("#14532d,#22c55e",`<p>Καλύτερος μήνας</p>${big(MN[+x.bestM.k.slice(5)-1])}<p>${eur(x.bestM.v)}</p>${x.worstM?`<p style="margin-top:28px">Χειρότερος: <b>${MN[+x.worstM.k.slice(5)-1]}</b> (${eur(x.worstM.v)})</p>`:""}`);
+  if(x.year&&x.bestM)add("#14532d,#22c55e",`<p>Καλύτερος μήνας</p>${big(MN[+x.bestM.k.slice(5)-1])}<p>${x.byInc?"μπήκαν ":""}${eur(x.bestM.v)}</p>${x.worstM?`<p style="margin-top:28px">Χειρότερος: <b>${MN[+x.worstM.k.slice(5)-1]}</b> (${eur(x.worstM.v)})</p>`:""}`);
   const good=x.medals.filter(a=>!a.bad),bad=x.medals.filter(a=>a.bad),show=list=>{const c={};list.forEach(a=>(c[a.n]=c[a.n]||{a,n:0}).n++);return Object.values(c).slice(0,9).map(o=>achView(o.a,o.n,today().slice(0,7))).join("")};
   add("#1c1c1e,#3a2a5c",`<p>Μετάλλια</p>${big(good.length)}${good.length?`<div class="medals">${show(good)}</div>`:"<p>Δεν κέρδισες κάποιο ακόμα</p>"}${bad.length?`<p style="margin-top:18px">και ${bad.length} ${bad.length===1?"κακό":"κακά"}</p><div class="medals">${show(bad)}</div>`:""}`);
   // ο τζόγος δεν παρουσιάζεται ποτέ θετικά
   if(x.bet>0)add("#000000,#4a0f12",`${ic("skull",72,"#FF453A")}<p>Έχασες στον τζόγο</p>${big(eur(x.bet),"neg")}<p>Αυτά δεν γυρίζουν πίσω. ${x.inc>0?`Ήταν το ${Math.round(x.bet/x.inc*100)}% όσων έβγαλες.`:""}</p>`);
-  add("#4b1d8f,#2f8cff",`<p>${title}</p>${big(eur(x.left),x.left<0?"neg":"")}<p>${x.left>=0?"σου έμειναν":"μπήκες μέσα"}</p><button onclick="event.stopPropagation();closeStory()">Τέλος</button>`);
+  const r=x.real,now=x.p===today().slice(0,4);
+  add("#4b1d8f,#2f8cff",`<p>${title}</p>`+(r?`<p>${now?"Έχεις τώρα":"Σου έμειναν"}</p>${big(eur(r.have),r.have<0?"neg":"")}<p>Κάρτα ${eur(r.card)} · Μετρητά ${eur(r.cash)}</p>${r.jars?`<p>από αυτά ${eur(r.jars)} στην άκρη</p>`:""}${now&&r.owed?`<p>και περιμένεις ${eur(r.owed)} από δουλειά</p>`:""}`
+    :x.year?`<p>Μπήκαν ${eur(x.inc)} και έγραψες έξοδα ${eur(x.out)}</p><p style="margin-top:28px">Για να δεις τι σου μένει στ' αλήθεια, γράψε πόσα έχεις: Αρχική, Σύνολο.</p>`
+    :`${big(eur(x.left),x.left<0?"neg":"")}<p>${x.left>=0?"περισσότερα έσοδα από έξοδα":"περισσότερα έξοδα από έσοδα"}</p>`)+`<button onclick="event.stopPropagation();closeStory()">Τέλος</button>`);
   return out;
 }
 let ST=null,SI=0;
@@ -849,19 +869,6 @@ function viewAch(){
   return h;
 }
 function viewMedals(){return (today()<RECAP_FROM?`<div class="card" style="text-align:center">Τα μετάλλια ξεκινούν από τον πρώτο σου μήνα.</div>`:"")+`<div class="mut" style="text-align:center;margin:0 0 4px">Πάτα ένα μετάλλιο για να δεις τι θέλει. Τα περισσότερα δίνονται στο τέλος του μήνα.</div>`+viewAch()+streakCard()}
-// ανασκόπηση: μία φορά, την πρώτη φορά που ανοίγεις μετά το τέλος του μήνα
-function monthlyPopup(){
-  const prev=addDays(today().slice(0,7)+"-01",-1).slice(0,7);
-  if(prev<RECAP_FROM||localStorage.wt_medals===prev||!S.expenses.some(e=>e.date.startsWith(prev))||$("#modal").firstChild)return;
-  localStorage.wt_medals=prev;
-  const t=totals(prev),by={};mexp(prev).forEach(e=>by[rootOf(e.cat)]=(by[rootOf(e.cat)]||0)+e.amount);
-  const topId=Object.keys(by).sort((a,b)=>by[b]-by[a])[0],got=earnedIn(prev),bet=betIn(prev);
-  sheet(`<div class="sbar"><span style="width:80px"></span><b>Ανασκόπηση μήνα</b><button class="pill go" onclick="closeForm()">Εντάξει</button></div>
-  <div class="cap">${mName(prev)}</div><div class="list"><div class="li"><span class="t">Έσοδα</span><b class="pos">${eur(t.inc)}</b></div><div class="li"><span class="t">Έξοδα</span><b class="neg">${eur(t.out)}</b></div><div class="li"><span class="t">Καθαρό</span><b class="${netClass(t.inc-t.out)}">${eur(t.inc-t.out)}</b></div>
-  ${topId?`<div class="li"><span class="t">Πιο πολλά σε</span><b>${esc(cat(topId).name)} · ${eur(by[topId])}</b></div>`:""}
-  ${GB()?`<div class="li"><span class="t">Τζόγος</span><b class="${bet?"neg":"pos"}">${bet?eur(bet):"Καθαρός μήνας, μπράβο!"}</b></div>`:""}</div>
-  ${got.length?grid(got.map(a=>achView(a,1,prev))):`<div class="mut" style="text-align:center">Κανένα μετάλλιο αυτόν τον μήνα.</div>`}`);
-}
 // πριν γραφτεί έξοδο τζόγου
 function betWarn(go){
   const free=betFree(),w=document.createElement("div");w.id="warn";
@@ -923,20 +930,23 @@ function viewSummary(){
   const Y=ms.reduce((a,x)=>[a[0]+x.e,a[1]+x.s],[0,0]);
   return h+`<div class="card"><div class="row"><span>Σύνολο εσόδων</span><b class="pos">${eur(Y[0])}</b></div><div class="row"><span>Σύνολο εξόδων</span><b class="neg">${eur(Y[1])}</b></div><div class="row"><span>Διαφορά</span><b>${eur(Y[0]-Y[1])}</b></div></div>`;
 }
+function owedCard(){const l=payOwed(),any=Object.values(S.jobs||{}).some(j=>j.payday),n=l.length;
+  return any?`<div class="card" onclick="$('#pays').scrollIntoView({behavior:'smooth'})"><div class="mut">Εκκρεμείς πληρωμές</div><div class="big" ${n?'style="color:var(--warn)"':""}>${n?eur(l.reduce((a,r)=>a+r.expected,0)):"Καμία"}</div>${n?`<div class="mut">${esc([...new Set(l.map(r=>r.job))].join(", "))}</div>`:""}</div>`
+    :`<div class="card" onclick="openSet('jobs')"><div class="mut">Εκκρεμείς πληρωμές</div><div style="color:#c07cf0;margin-top:6px">Όρισε πότε πληρώνεσαι ›</div></div>`}
 function viewWork(){
   const w=S.work;if(!w||w.error)return `<div class="card err">${esc(w&&w.error||"Δεν υπάρχουν δεδομένα δουλειάς (offline;)")}</div>`;
   const y=w.year,tips=(S.tips||[]).filter(x=>x.date.startsWith(y+"-")),tt=tips.reduce((a,x)=>a+x.amount,0),t=w.total;
   let h=w.no_ics?`<div class="card" onclick="openSet('cal')"><b>Σύνδεσε το ημερολόγιό σου</b><div class="mut">Ρυθμίσεις → Ημερολόγιο: βάλε τον σύνδεσμο iCal ή φόρτωσε ένα αρχείο .ics. Χωρίς αυτό μετράνε μόνο οι μέρες που βάζεις με το χέρι.</div></div>`:"";
   if(w.ics_error)h+=`<div class="card" onclick="openSet('cal')"><b style="color:var(--warn)">Το ημερολόγιο δεν κατέβηκε</b><div class="mut">${esc(w.ics_error)} Μέχρι τότε μετράνε οι μέρες που βάζεις με το χέρι.</div></div>`;
   h+=`<div class="grid"><div class="card"><div class="mut">Έσοδα ${y}</div><div class="big">${eur(t.earned+tt+yearDiff(y))}</div>${yearDiff(y)?`<div class="mut">διόρθωση πληρωμών ${signed(yearDiff(y))} €</div>`:""}<div class="mut">εκ των οποίων tips ${eur(tt)}</div>${reimb(y+"-").length?`<div class="mut">+ μεταφορικά ${eur(sum(reimb(y+"-")))}</div>`:""}</div><div class="card"><div class="mut">Ώρες</div><div class="big">${hr(t.hours)}</div></div>
-  <div class="card"><div class="mut">Ημέρες δουλειάς</div><div class="big">${t.days}</div></div><div class="card"><div class="mut">Φορές</div><div class="big">${t.shifts}</div></div></div>`;
+  ${owedCard()}<div class="card"><div class="mut">Ημέρες / φορές</div><div class="big">${t.days} / ${t.shifts}</div>${t.shifts>t.days?`<div class="mut">κάποιες μέρες δούλεψες πάνω από μία φορά</div>`:""}</div></div>`;
   h+=`<h2>Ανά τύπο</h2><div class="card">`+(Object.entries(t.by_type).map(([k,v])=>`<div class="row"><span class="tag ${k}">${TL[k]}</span><span>${hr(v.hours)} · ${eur(v.earned)}</span></div>`).join("")||`<div class="mut">—</div>`)+`</div>`;
   h+=`<h2>Δουλειές</h2>`+withExtras(w.jobs,y,tips).sort((a,b)=>b[1].earned-a[1].earned).map(([n,j])=>{
    const back=sum(reimb(y+"-").filter(e=>e.reimb_job===n));
    const jt=tips.filter(x=>x.job===n).reduce((a,x)=>a+x.amount,0);
    return `<div class="card"><div class="row"><b>${esc(n)}</b><span class="tag ${j.type||"unknown"}">${TL[j.type||"unknown"]}</span></div>
    <div class="row"><span class="mut">Πληρωμή</span><span>${esc(j.label)}</span></div><div class="row"><span class="mut">Ώρες</span><span>${hr(j.hours)}</span></div>
-   <div class="row"><span class="mut">Φορές / ημέρες</span><span>${j.shifts} / ${j.days}${j.upcoming?` (+${j.upcoming} επόμενες)`:""}</span></div>
+   <div class="row"><span class="mut">Ημέρες</span><span>${j.days}${j.upcoming?` (+${j.upcoming} επόμενες)`:""}</span></div>
    <div class="row"><span class="mut">Έσοδα</span><b>${eur(j.earned+yearDiff(y,n))}</b></div>${j.tips?`<div class="row"><span class="mut">Tips</span><b>${eur(jt)}</b></div>`:""}${back?`<div class="row"><span class="mut">Μεταφορικά</span><b>${eur(back)}</b></div>`:""}
    ${Object.keys(j.subs).length>1?`<div class="mut" style="margin-top:8px">`+Object.entries(j.subs).sort((a,b)=>b[1].days-a[1].days).map(([k,v])=>`${esc(k)}: ${v.days} ημ.`).join(" · ")+`</div>`:""}</div>`}).join("");
   h+=`<div id="pend" style="scroll-margin-top:60px">${assignCards()}</div><button class="p big-btn" style="margin-top:12px" onclick="openManual()">＋ Προσθήκη μέρας δουλειάς</button>`+paySection();
@@ -1072,7 +1082,7 @@ async function leaveSync(){if(await ask("Διακοπή συγχρονισμού
 async function wipeSync(){if(await ask("Διαγραφή από το cloud;","Διαγραφή","Σταματά ο συγχρονισμός σε όλες τις συσκευές. Τα δεδομένα μένουν στην καθεμία."))busySync(async()=>{await WT.sync.wipe();render()})}
 function saveBefore(){saveFile("buckme-prin-"+today()+".json",localStorage.wt_before_sync)}
 // -- έκδοση και ενημέρωση --
-const APP_V="1.4";
+const APP_V="1.5";
 function setGamble(on){localStorage.wt_gamble=on?"1":"0";
   if(on&&!S.categories.some(c=>c.id==="bet")){const cats=cloneCats(),i=cats.findIndex(c=>c.id==="other");cats.splice(i<0?cats.length:i,0,{id:"bet",name:"Τζόγος",color:"#f97316"});act({op:"set_categories",cats})} // χωρίς αυτή την κατηγορία δεν υπάρχει τι να παρακολουθήσει
   else render()}
@@ -1142,7 +1152,7 @@ function draft(){
   const list=Object.entries(S.jobs||{}).map(([name,j])=>{
     const venues=Object.entries(j.venues||{}).map(([v,w])=>({old:v,name:v,words:w.join(", ")}));
     const inVenue=new Set(Object.values(j.venues||{}).flat());
-    return {old:name,name,pay:j.pay||"hourly",value:(j.pay||"hourly")==="hourly"?j.rate:j.amount,base_hours:j.base_hours,type:j.type||"ensima",tips:!!j.tips,reimburse:!!j.reimburse,changes:(j.changes||[]).map(c=>({...c})),now:WT.payAt(j,today()),
+    return {old:name,name,pay:j.pay||"hourly",value:(j.pay||"hourly")==="hourly"?j.rate:j.amount,base_hours:j.base_hours,type:j.type||"ensima",tips:!!j.tips,reimburse:!!j.reimburse,changes:(j.changes||[]).map(c=>({...c})),now:WT.payAt(j,today()),payday:j.payday?{...j.payday}:null,
       words:(j.match||[]).filter(w=>!inVenue.has(w)).join(", "),venues}});
   return {list,ignore:(S.ignore_titles||[]).join(", ")};
 }
@@ -1162,6 +1172,9 @@ function jobPage(i){
     <div class="li"><span class="t">Ένσημα</span><input type="checkbox" ${j.type==="ensima"?"checked":""} onchange="${P}.type=this.checked?'ensima':'cash'"></div>
     <div class="li"><span class="t">Tips</span><input type="checkbox" ${j.tips?"checked":""} onchange="${P}.tips=this.checked"></div>
     <div class="li"><span class="t">Μεταφορικά</span><input type="checkbox" ${j.reimburse?"checked":""} onchange="${P}.reimburse=this.checked"></div></div>
+  <div class="cap">Πότε πληρώνεσαι περίπου</div><div class="list"><div class="li"><select style="width:100%" aria-label="Πότε πληρώνεσαι" onchange="${P}.payday=this.value?{k:this.value,day:5,since:today()}:null;render()">${Object.entries(PAYDAY).map(([k,l])=>`<option value="${k}" ${k===((j.payday||{}).k||"")?"selected":""}>${l}</option>`).join("")}</select></div>
+    ${j.payday&&j.payday.k==="day"?`<div class="li field"><label>Μέρα του μήνα</label><input type="number" inputmode="numeric" min="1" max="31" value="${j.payday.day||""}" oninput="${P}.payday.day=+this.value"></div>`:""}</div>
+  <div class="hint">${j.payday?`Θα σε ρωτήσω αν πληρώθηκες για ${mName(today().slice(0,7))} στις ${askDay(j.payday,today().slice(0,7)).split("-").reverse().join("/")}. Αν πεις όχι, ξαναρωτάω μία φορά σε 3 μέρες.`:"Διάλεξε, και θα σε ρωτάω στο καμπανάκι αν μπήκαν τα χρήματα."}</div>
   <div class="cap">Αλλαγές αμοιβής</div><div class="list">${j.changes.map((c,k)=>`<div class="li field"><button class="minus" onclick="${P}.changes.splice(${k},1);render()">−</button><label>Από</label><input class="pillin" type="date" value="${esc(c.from)}" onchange="${P}.changes[${k}].from=this.value"><input class="pillin" style="flex:0 0 84px" type="text" inputmode="decimal" placeholder="€" value="${shown(c.value)}" oninput="${P}.changes[${k}].value=this.value"></div>`).join("")}<div class="li act" onclick="${P}.changes.push({from:'${+today().slice(0,4)+1}-01-01',value:''});render()">Αλλαγή αμοιβής από ημερομηνία</div></div>
   <div class="hint">${j.changes.length?"Το ποσό πάνω ισχύει μέχρι την πρώτη ημερομηνία. Μετά ισχύει το νέο, και οι παλιές μέρες δεν αλλάζουν.":"Αν άλλαξε ή θα αλλάξει η αμοιβή σου, βάλε από πότε. Οι παλιές μέρες κρατούν το παλιό ποσό."}</div>
   <div class="cap">Λέξεις στο ημερολόγιο (με κόμμα)</div><div class="list"><div class="li"><input value="${esc(j.words)}" oninput="${P}.words=this.value"></div></div>
@@ -1170,7 +1183,7 @@ function jobPage(i){
   <button class="p big-btn" onclick="if(saveJobs())openSet('jobs')">Αποθήκευση</button>
   ${j.old===null?"":`<div class="list"><div class="li act red" onclick="delJob(${i})">Διαγραφή δουλειάς</div></div>`}`;
 }
-function addJob(){JD=JD||draft();JD.list.push({old:null,name:"",pay:"hourly",value:"",type:"ensima",tips:false,words:"",venues:[],changes:[]});const i=JD.list.length-1,d=JD;openSet("job:"+i);JD=d}
+function addJob(){JD=JD||draft();JD.list.push({old:null,name:"",pay:"hourly",value:"",type:"ensima",tips:false,words:"",venues:[],changes:[],payday:null});const i=JD.list.length-1,d=JD;openSet("job:"+i);JD=d}
 async function delJob(i){if(!await ask("Διαγραφή αυτής της δουλειάς;"))return;JD=JD||draft();JD.list.splice(i,1);if(saveJobs())openSet("jobs")}
 function saveJobs(){
   const jobs={},renames={},venue_renames={};
@@ -1181,6 +1194,7 @@ function saveJobs(){
     const o={pay:j.pay,type:j.type,tips:j.tips,match:split(j.words)};
     o.reimburse=!!j.reimburse;o[j.pay==="hourly"?"rate":"amount"]=num(j.value)||0;
     const ch=j.changes.filter(c=>c.from&&num(c.value)>=0).map(c=>({from:c.from,value:num(c.value)}));if(ch.length)o.changes=ch;
+    if(j.payday&&j.payday.k)o.payday=j.payday;
     if(j.pay==="flat_scaled")o.base_hours=j.base_hours||8;
     const vs=j.venues.filter(v=>v.name.trim());
     if(vs.length){o.venues={};for(const v of vs){const vn=v.name.replace(/\|/g," ").trim(),w=split(v.words);o.venues[vn]=w.length?w:[vn];o.match.push(...o.venues[vn]);
@@ -1316,6 +1330,51 @@ function saveRec(){const name=$("#r_name").value.trim(),amount=num($("#r_amt").v
 function toggleRec(){act({op:"put_rec",e:{...rec,stopped:!rec.stopped,next:rec.stopped?recNext().next:rec.next}});closeForm();runRecs()}
 async function delRec(){if(await ask("Διαγραφή επανάληψης;","Διαγραφή","Τα έξοδα που έχουν ήδη μπει μένουν.")){act({op:"del_rec",id:rec.id});closeForm()}}
 function recFromForm(){keepTyped();openRec(null,{name:form.note,amount:num(form.amount)||"",cat:form.cat||"bills",pay:form.pay||"card",start:form.date,next:form.date})}
+// ---- ειδοποιήσεις (καμπανάκι) ----
+// τα νέα κάθε έκδοσης, η πιο πρόσφατη πρώτη
+const NEWS=[
+  {v:"1.5",t:["Καμπανάκι: πληρωμές, όρια, συνδρομές, ανασκόπηση κάθε 1η του μήνα και τα νέα κάθε έκδοσης","Ορίζεις πότε πληρώνεσαι σε κάθε δουλειά και η εφαρμογή ρωτά αν μπήκαν τα χρήματα","Αμοιβή που αλλάζει από μια ημερομηνία, χωρίς να αλλάζουν οι παλιές μέρες","Η «Δουλειά» ξεκινά με τα σύνολα και δείχνει ποιες πληρωμές εκκρεμούν","Η ετήσια ανασκόπηση δείχνει τι έχεις στ' αλήθεια"]},
+  {v:"1.3",t:["Συγχρονισμός κινητού και υπολογιστή με κωδικό ή QR","Το ημερολόγιο ανανεώνεται μόνο του","Επαναλαμβανόμενα έξοδα, swipe, «πίσω» και αναίρεση διαγραφής"]}];
+const newer=(a,b)=>{const x=a.split("."),y=b.split(".");for(let i=0;i<3;i++){const d=(+x[i]||0)-(+y[i]||0);if(d)return d>0}return false};
+if(!localStorage.wt_news)localStorage.wt_news=S.expenses.length||Object.keys(S.jobs||{}).length?"1.3.1":APP_V; // νέα εγκατάσταση: τίποτα δεν είναι «νέο»
+const seen=()=>{try{return JSON.parse(localStorage.wt_seen||"{}")}catch(e){return {}}};
+const prevMonth=()=>addDays(today().slice(0,7)+"-01",-1).slice(0,7);
+// τον Γενάρη η ανασκόπηση θέλει τα τελικά νούμερα του Δεκέμβρη, όχι όσα είχαν μείνει από την τελευταία φορά
+async function lastYear(){const y=prevMonth().slice(0,4);if(y===today().slice(0,4))return;
+  try{const j=await api("/api/state?year="+y);if(j.work&&!j.work.error){localStorage["wt_work_"+y]=JSON.stringify({year:j.work.year,months:j.work.months,day_earn:j.work.day_earn,pay_months:j.work.pay_months});drawBell()}}catch(e){}}
+function limits(){const m=today().slice(0,7),g=goals(m),l=[];
+  const add=(id,name,cap,v)=>{if(!(cap>0)||v<cap*.8)return;const over=v>cap;l.push({id:`lim:${m}:${id}:${over?1:0}`,html:()=>`<div class="card note" onclick="closeForm();openMonth('${m}');go('stats')"><b>${over?"Πέρασες":"Πλησιάζεις"} το όριο${name?`: ${esc(name)}`:" του μήνα"}</b><div class="mut">Ξόδεψες ${eur(v)} από ${eur(cap)}. ${over?`${eur(v-cap)} παραπάνω.`:`Μένουν ${eur(cap-v)}.`}</div>${bar(v,cap,"var(--warn)")}</div>`})};
+  add("all","",+g.cap,sum(mexp(m)));
+  Object.entries(g.cats||{}).forEach(([id,cap])=>{if(S.categories.some(c=>c.id===id))add(id,cat(id).name,+cap,sum(mexp(m).filter(e=>rootOf(e.cat)===id)))});return l}
+// κάθε πηγή επιστρέφει [{id, unread, html()}]. Όσα έχουν id διαβάζονται μόλις ανοίξεις το καμπανάκι. Για νέο είδος φτάνει μία συνάρτηση ακόμα εδώ
+const NOTICES=[
+  ()=>payRows("").filter(r=>payState(r)==="ask").map(r=>{const id=esc(r.id),acc=((S.jobs||{})[r.job]||{}).type==="cash"?"στα μετρητά":"στην κάρτα";return {unread:true,html:()=>`<div class="card note" data-pay="${id}"><b>Πληρώθηκες από ${esc(r.job)};</b><div class="mut">Για ${mName(r.month)}. Διόρθωσε το ποσό αν ήρθε άλλο.</div>
+    <input class="amt" type="text" inputmode="decimal" aria-label="Ποσό σε ευρώ" value="${shown(r.expected)}"><div class="row"><button onclick="payNo('${id}')">Όχι ακόμα</button><button class="p" onclick="payYes('${id}',this)">Ναι</button></div>
+    <div class="mut">Με το «Ναι» μπαίνει ${acc}. <span class="link" style="cursor:pointer" onclick="openPay('${id}')">Άλλες επιλογές</span></div></div>`}}),
+  ()=>{const m=prevMonth(),y=m.slice(0,4),w=Object.values((S.pay_all||{})[m]||{}).some(v=>v>0);if(!w&&!mexp(m).length)return [];
+    return [{id:"month:"+m,html:()=>{const x=periodStats(m),g=x.medals.filter(a=>!a.bad).length;return `<div class="card note"><b>Η ανασκόπησή σου: ${mName(m)}</b><ul>${x.workDays?`<li>Δούλεψες ${x.workDays===1?"1 μέρα":x.workDays+" μέρες"}${x.hours?`, ${hr(x.hours)}`:""}</li>`:""}<li>Έβγαλες ${eur(x.inc)}</li><li>Ξόδεψες ${eur(x.out)}</li><li>${g?g===1?"Κέρδισες 1 μετάλλιο":`Κέρδισες ${g} μετάλλια`:"Κανένα μετάλλιο αυτή τη φορά"}</li></ul>
+      <div class="row" style="margin-top:12px">${m.endsWith("-12")?`<button onclick="closeForm();openStory('${y}')">Όλο το ${y}</button>`:""}<button class="p" onclick="closeForm();openStory('${m}')">Δες την</button></div></div>`}}]},
+  limits,
+  ()=>S.expenses.filter(e=>e.id.startsWith("rec:")&&e.date<=today()&&daysBetween(e.date,today())<=14).reverse().map(e=>({id:e.id,html:()=>`<div class="card note"><div class="row"><b>${esc(e.note)}</b><b>${eur(e.amount)}</b></div><div class="mut">Μπήκε αυτόματα στις ${dmy(e.date)}.</div><div class="row"><button style="color:var(--bad)" onclick="editExp('${esc(e.id)}');delExp()">Διαγραφή</button><button onclick="editExp('${esc(e.id)}')">Άνοιγμα</button></div></div>`})),
+  ()=>NEWS.map(n=>({unread:newer(n.v,localStorage.wt_news),html:()=>`<div class="card note"><b>${newer(n.v,localStorage.wt_news)?'<i class="dot" style="background:#e5804f"></i>':""}Τι νέο έχει η ${n.v}</b><ul>${n.t.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`}))];
+const notices=()=>{const s=seen();return NOTICES.flatMap(f=>f()).map(x=>x.id?{...x,unread:!s[x.id]}:x)};
+function drawBell(){const n=notices().filter(x=>x.unread).length,b=$("#bell");b.style.display=setPage?"none":"";b.setAttribute("aria-label",n?`Ειδοποιήσεις, ${n} νέες`:"Ειδοποιήσεις");$("#bell i").textContent=n>9?"9+":n||"";$("#bell i").style.display=n?"":"none"}
+function openBell(){const l=notices();
+  sheet(`<div class="sbar"><span style="width:80px"></span><b>Ειδοποιήσεις</b><button class="pill go" onclick="closeForm()">Τέλος</button></div>`+l.map(x=>x.html()).join(""));
+  localStorage.wt_news=APP_V;localStorage.wt_seen=JSON.stringify(Object.fromEntries(l.filter(x=>x.id).map(x=>[x.id,1])));drawBell()}
+// ---- πότε πληρώνεσαι: η ερώτηση βγαίνει στη μέση του διαστήματος ----
+const PAYDAY={"":"Δεν θέλω ερώτηση",w1:"Πρώτη βδομάδα του επόμενου μήνα",w2:"Δεύτερη βδομάδα του επόμενου μήνα",mid:"Μέσα του επόμενου μήνα",w3:"Τρίτη βδομάδα του επόμενου μήνα",end:"Τέλος του επόμενου μήνα",same:"Τέλος του ίδιου μήνα",day:"Συγκεκριμένη μέρα του επόμενου"};
+function askDay(p,month){const [y,m]=month.split("-").map(Number),next=p.k==="same"?0:1,last=new Date(y,m+next,0).getDate(),d={w1:3,w2:10,mid:15,w3:18,end:last,same:last,day:p.day||1}[p.k];return iso(new Date(y,m-1+next,Math.min(d,last),12))}
+// paid: επιβεβαιώθηκε · wait: δεν ήρθε η ώρα ή μόλις είπες όχι · ask: ρωτάμε τώρα · silent: δύο φορές όχι · "": δεν παρακολουθείται
+function payState(r){if(r.paid)return "paid";const p=((S.jobs||{})[r.job]||{}).payday;if(!p||!(r.expected>0))return "";
+  const day=askDay(p,r.month),c=(S.paychecks||{})[r.id];if(day<p.since)return "";
+  if(day>today())return "wait";return !c?"ask":c.n>=2?"silent":c.next<=today()?"ask":"wait"}
+// ληγμένες πληρωμές που δεν επιβεβαιώθηκαν, είτε ρωτάμε ακόμα είτε όχι
+const payOwed=()=>payRows("").filter(r=>{const s=payState(r);return s&&s!=="paid"&&askDay(S.jobs[r.job].payday,r.month)<=today()});
+const afterPay=()=>notices().some(x=>x.unread)?openBell():closeForm();
+function payYes(id,btn){const r=payRow(id),a=num(btn.closest(".note").querySelector("input").value);if(!r||isNaN(a))return say("Βάλε ποσό");
+  act({op:"put_pay",e:{id,job:r.job,month:r.month,expected:r.expected,amount:a,acc:((S.jobs||{})[r.job]||{}).type==="cash"?"cash":"card",date:today(),wallet:true,note:""}});afterPay();toast(`Μπήκαν ${eur(a)} από ${r.job}`,()=>act({op:"del_pay",id}))}
+function payNo(id){const again=(S.paychecks||{})[id];act({op:"pay_no",id,n:again?2:1,next:addDays(today(),3)});afterPay();toast(again?"Δεν θα ξαναρωτήσω. Μένει στη Δουλειά, στις εκκρεμείς.":"Θα σε ξαναρωτήσω σε 3 μέρες")}
 // ---- κέλυφος ----
 const IC={"home": "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 11.5 12 4l9 7.5\"/><path d=\"M5.5 10v10h13V10\"/><path d=\"M10 20v-6h4v6\"/></svg>", "exp": "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 3h12v18l-3-2-3 2-3-2-3 2z\"/><path d=\"M9 8h6M9 12h6\"/></svg>", "stats": "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"4\" y=\"12\" width=\"4\" height=\"8\" rx=\"1\"/><rect x=\"10\" y=\"7\" width=\"4\" height=\"13\" rx=\"1\"/><rect x=\"16\" y=\"3\" width=\"4\" height=\"17\" rx=\"1\"/></svg>", "work": "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"7\" width=\"18\" height=\"13\" rx=\"2\"/><path d=\"M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18\"/></svg>", "set": "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z\"/></svg>"};
 const TABS=[["home",IC.home,"Αρχική"],["exp",IC.exp,"Έξοδα"],["stats",IC.stats,"Στατιστικά"],["work",IC.work,"Δουλειά"],["set",IC.set,"Ρυθμίσεις"]];
@@ -1328,7 +1387,7 @@ function render(){
   drawNav();
   if(tab==="set"&&setPage){const k=setPage.split(":")[0];$("#title").textContent={cats:"Κατηγορίες",cat:(CD&&(CD.find(c=>c.id===setPage.slice(4))||{}).name)||"Κατηγορία",jobs:"Δουλειές",job:"Δουλειά",goals:"Στόχοι",assign:"Αναθέσεις",history:"Ιστορικό",cal:"Ημερολόγιο",recs:"Επαναλαμβανόμενα",sync:"Συγχρονισμός"}[k]||"Ρυθμίσεις";$("#bar span").textContent=$("#title").textContent}
   $("#fab").style.display=(tab==="exp"||tab==="home")?"":"none";window.scrollTo(0,y);
-  sessionStorage.wt_tab=tab;syncHist();
+  sessionStorage.wt_tab=tab;drawBell();syncHist();
 }
 $("#fab").onclick=()=>openForm();
 const tabIndex=()=>TABS.findIndex(t=>t[0]===tab);
@@ -1411,5 +1470,5 @@ new MutationObserver(()=>{const sh=document.querySelector("#modal .sheet");
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
 async function checkVersion(){try{const v=await remoteVer();if(v&&v!==APP_V&&!$("#modal").firstChild&&Q.length===0&&sessionStorage.wt_upd!==v){sessionStorage.wt_upd=v;applyUpdate()}}catch(e){}} // αυτόματη αναβάθμιση όταν βγει νέα έκδοση
 checkVersion();document.addEventListener("visibilitychange",()=>!document.hidden&&checkVersion());
-render();sync().then(cloud).then(()=>{runRecs();setTimeout(monthlyPopup,2400)});
+render();sync().then(cloud).then(()=>{runRecs();lastYear()});
 </script></body></html>

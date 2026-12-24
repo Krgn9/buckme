@@ -295,6 +295,8 @@ const WT = (() => {
       if (pay === "flat_scaled") c.base_hours = F(j.base_hours) || 8;
       const ch = (Array.isArray(j.changes) ? j.changes : []).filter(x => x && /^\d{4}-\d\d-\d\d$/.test(x.from)).map(x => ({ from: x.from, value: F(x.value) })).sort(byKey("from")).slice(0, 30);
       if (ch.length) c.changes = ch;
+      const pd = j.payday; // πότε περίπου πληρώνεται· since: από πότε ρωτάμε, για να μη βγουν μαζεμένοι οι παλιοί μήνες
+      if (pd && ["w1", "w2", "mid", "w3", "end", "same", "day"].includes(pd.k) && /^\d{4}-\d\d-\d\d$/.test(pd.since)) c.payday = { k: pd.k, since: pd.since, ...(pd.k === "day" ? { day: Math.min(31, Math.max(1, Math.round(F(pd.day)) || 1)) } : {}) };
       const venues = {}; for (const [v, w] of Object.entries(j.venues || {})) if (String(v).trim()) venues[String(v).split("|").join(" ").trim().slice(0, 60)] = words(w);
       if (Object.keys(venues).length) c.venues = venues;
       out[name] = c;
@@ -322,6 +324,7 @@ const WT = (() => {
         for (const [title, v0] of Object.entries(a)) { const [job, sep, shop] = splitJob(vren[v0] ?? v0); a[title] = (ren[job] ?? job) + sep + shop }
         for (const m of d.manual_shifts || []) { const [job, sep, shop] = splitJob(vren[m.job] ?? m.job); m.job = (ren[job] ?? job) + sep + shop }
         for (const m of d.pays || []) { m.job = ren[m.job] ?? m.job; m.id = m.job + "|" + m.month }
+        for (const [id, v] of Object.entries(d.paychecks || {})) { const [job, , month] = splitJob(id); if (ren[job]) { delete d.paychecks[id]; d.paychecks[ren[job] + "|" + month] = v } }
         Object.values(ex).forEach(x => { if (x.reimb_job) x.reimb_job = ren[x.reimb_job] ?? x.reimb_job });
       }
       else if (t === "put_manual_shift") { const day = T(e.date, 10); if (!/^\d{4}-\d\d-\d\d$/.test(day)) throw new Error("Άκυρη ημερομηνία"); d.manual_shifts = upsert(d.manual_shifts, { id: T(e.id, 40), date: day, job: T(e.job, 100), hours: Math.min(24, Math.max(0, F(e.hours))), note: T(e.note, 200) }, ["date", "id"]) }
@@ -334,6 +337,7 @@ const WT = (() => {
       else if (t === "put_jar") { const j = { id: T(e.id, 40), name: T(e.name, 60), target: Math.max(0, N2(F(e.target))), cash: Math.max(0, N2(F(e.cash))), card: Math.max(0, N2(F(e.card))), emergency: !!e.emergency, taken: T(e.taken, 10) }; const old = (d.jars || []).some(x => x.id === j.id); d.jars = (d.jars || []).map(x => x.id === j.id ? j : x).concat(old ? [] : [j]) }
       else if (t === "del_jar") d.jars = (d.jars || []).filter(x => x.id !== op.id);
       else if (t === "put_pay") d.pays = upsert(d.pays, { id: T(e.id, 100), job: T(e.job, 60), month: T(e.month, 7), expected: N2(F(e.expected)), amount: N2(e.amount), acc: e.acc === "card" ? "card" : "cash", date: T(e.date, 10), wallet: e.wallet !== false, note: T(e.note, 200) }, ["month", "job"]);
+      else if (t === "pay_no") (d.paychecks = d.paychecks || {})[T(op.id, 100)] = { n: op.n === 1 ? 1 : 2, next: T(op.next, 10) }; // «όχι ακόμα»: η πρώτη φορά ξαναρωτά, η δεύτερη σωπαίνει
       else if (t === "del_pay") d.pays = (d.pays || []).filter(x => x.id !== op.id);
       else if (t === "put_quick") d.quick = upsert(d.quick, { id: T(e.id, 100), name: T(e.name, 40), amount: N2(F(e.amount)), cat: T(e.cat || "other", 40), pay: ["card", "cash", "iris"].includes(e.pay) ? e.pay : "cash", hidden: !!e.hidden });
       else if (t === "del_quick") d.quick = (d.quick || []).filter(x => x.id !== op.id);
@@ -447,8 +451,10 @@ const WT = (() => {
     try { text = await fetchIcs(c, refresh) } catch (e) { icsError = e.message } // χωρίς ημερολόγιο μετράνε κανονικά οι μέρες που μπήκαν με το χέρι
     try { work = summarize(c, year, text || "", all); work.no_ics = text == null && !icsError; if (icsError) work.ics_error = icsError }
     catch (e) { work = { error: e.message } }
+    const ty = parts(Date.now(), tz).y, payAll = {}; // ο Δεκέμβρης πληρώνεται τον Γενάρη: οι πληρωμές θέλουν πάντα και την προηγούμενη χρονιά
+    for (const y of [ty - 1, ty]) { try { Object.assign(payAll, (y === year && work.pay_months ? work : summarize(c, y, text || "", all)).pay_months) } catch (e) {} }
     const J = all.jobs;
-    return { categories: d.categories, expenses: d.expenses, goals: d.goals, work, tips: d.tips || [], assign: all.assign, job_options: options, checkins: d.checkins || [], marks: d.marks || [], money: d.money || [], jars: d.jars || [], transfers: d.transfers || [], sources: d.sources, debts: d.debts || [], quick: d.quick || [], pays: d.pays || [], manual_shifts: all.manual_shifts, recurring: d.recurring || [],
+    return { categories: d.categories, expenses: d.expenses, goals: d.goals, work, tips: d.tips || [], assign: all.assign, job_options: options, checkins: d.checkins || [], marks: d.marks || [], money: d.money || [], jars: d.jars || [], transfers: d.transfers || [], sources: d.sources, debts: d.debts || [], quick: d.quick || [], pays: d.pays || [], manual_shifts: all.manual_shifts, recurring: d.recurring || [], paychecks: d.paychecks || {}, pay_all: payAll,
       reimb_jobs: Object.keys(J).filter(n => J[n].reimburse), jobs: J, ignore_titles: all.ignore_titles, tip_jobs: Object.keys(J).filter(n => J[n].tips) };
   }
   async function api(path, body) {
