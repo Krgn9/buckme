@@ -207,7 +207,7 @@ html,body{overflow-x:clip}
 <nav id="nav"></nav>
 <div id="modal"></div>
 <div id="bar"><span></span></div>
-<script src="engine.js?v=1.6"></script>
+<script src="engine.js?v=1.7"></script>
 <script>
 "use strict";
 // ---- παράθυρα της εφαρμογής (στη θέση των alert/confirm/prompt του browser) ----
@@ -280,7 +280,7 @@ function applyLocal(op){
   else if(op.op==="del_pay")S.pays=(S.pays||[]).filter(x=>x.id!==op.id);
   else if(op.op==="put_manual_shift")S.manual_shifts=[...(S.manual_shifts||[]).filter(x=>x.id!==op.e.id),op.e];
   else if(op.op==="del_manual_shift")S.manual_shifts=(S.manual_shifts||[]).filter(x=>x.id!==op.id);
-  else if(/^(put_rec|del_rec|rec_charge|pay_no)$/.test(op.op))WT.applyOps(S,[op]);
+  else if(/^(put_rec|del_rec|rec_charge|pay_no|put_plan|del_plan)$/.test(op.op))WT.applyOps(S,[op]);
   else if(op.op==="put_mark")S.marks=[...(S.marks||[]).filter(m=>m.date!==op.date),{date:op.date}];
   else if(op.op==="del_mark")S.marks=(S.marks||[]).filter(m=>m.date!==op.date);
 }
@@ -484,7 +484,7 @@ function viewJars(){
   const w=wallet(),jar=inJars();
   return walletCard()+(S.jars||[]).map(j=>{const have=j.cash+j.card,left=Math.max(0,j.target-have);return `<div class="card" onclick="openJar('${esc(j.id)}')">
     <div class="row"><b>${esc(j.name)}${j.emergency?" · έκτακτη ανάγκη":""}</b><span>${eur(have)}${j.target?` / ${eur(j.target)}`:""}</span></div>${j.target?bar(have,j.target*1.0000001,"var(--ok)"):""}
-    <div class="row mut"><span>Μετρητά ${eur(j.cash)} · Κάρτα ${eur(j.card)}</span><span>${j.target?(left?`λείπουν ${eur(left)}`:"Τα μάζεψες ✓"):""}</span></div></div>`}).join("")+
+    <div class="row mut"><span>Μετρητά ${eur(j.cash)} · Κάρτα ${eur(j.card)}</span><span>${j.target?(left?`λείπουν ${eur(left)}`:"Τα μάζεψες ✓"):""}</span></div>${jarDone(j)?`<button class="p" style="width:100%;margin-top:10px" onclick="event.stopPropagation();buyJar('${esc(j.id)}')">Το αγόρασα, βάλ' το στα έξοδα</button>`:""}</div>`}).join("")+
     `<button class="p big-btn" onclick="newJar()">＋ Νέος στόχος</button><div class="mut" style="text-align:center">Ό,τι βάζεις εδώ παραμένει δικό σου, απλά το κρατάς στην άκρη. Ελεύθερα: ${eur(w.total-jar)}.</div>`;
 }
 const jarOf=id=>(S.jars||[]).find(j=>j.id===id);
@@ -498,11 +498,13 @@ function openJar(id,mode){const j=jarOf(id);if(!j)return;jarMode=mode||"add";
   sheet(sheetBar(esc(j.name),`saveJar('${esc(id)}')`)+`<div class="seg two"><i style="transform:translateX(${jarMode==="add"?0:100}%)"></i><button class="${jarMode==="add"?"on":""}" onclick="openJar('${esc(id)}','add')">Βάζω</button><button class="${jarMode==="take"?"on":""}" onclick="openJar('${esc(id)}','take')">Βγάζω</button></div>
   <div class="list"><div class="li field"><label>Ποσό (€)</label><input id="j_amt" class="amt" type="text" inputmode="decimal" placeholder="0" oninput="canSave(this.value)"></div>${pad("j_amt")}
   <div class="li field"><label>${jarMode==="add"?"Από":"Σε"}</label><select id="j_acc"><option value="cash">Μετρητά (${eur(j.cash)})</option><option value="card">Κάρτα (${eur(j.card)})</option></select></div></div>
-  <div class="list"><div class="li field"><label>Στόχος (€)</label><input id="j_tg" type="text" inputmode="decimal" value="${shown(j.target||"")}" onchange="setTarget('${esc(id)}',this.value)"></div><div class="li act red" onclick="delJar('${esc(id)}')">Διαγραφή στόχου</div></div>`);
+  <div class="list"><div class="li field"><label>Στόχος (€)</label><input id="j_tg" type="text" inputmode="decimal" value="${shown(j.target||"")}" onchange="setTarget('${esc(id)}',this.value)"></div><div class="li act" onclick="buyJar('${esc(id)}')">Το αγόρασα</div><div class="li act red" onclick="delJar('${esc(id)}')">Διαγραφή στόχου</div></div>`);
 }
 function saveJar(id){const j={...jarOf(id)},a=num($("#j_amt").value),acc=$("#j_acc").value;if(!(a>0))return;
+  const was=jarDone(j);
   if(jarMode==="take"){if(a>j[acc]+.001)return say("Δεν έχεις τόσα εκεί");j[acc]=Math.round((j[acc]-a)*100)/100;j.taken=today()}else j[acc]=Math.round((j[acc]+a)*100)/100;
-  act({op:"put_jar",e:j});closeForm()}
+  act({op:"put_jar",e:j});closeForm();
+  if(jarDone(j)&&!was)dlg("Αν το αγόρασες ήδη, το βάζω στα έξοδα με έτοιμα στοιχεία. Αλλιώς το κάνεις όποτε θες από τον Κουμπαρά.",{title:`Τα μάζεψες: ${j.name}!`,buttons:[["","Όχι ακόμα"],["ok","Το αγόρασα"]]}).then(k=>{if(k==="ok")buyJar(id)})}
 function setTarget(id,v){act({op:"put_jar",e:{...jarOf(id),target:num(v)||0}})}
 async function delJar(id){if(await ask("Διαγραφή του στόχου;","Διαγραφή","Τα χρήματα μένουν στο υπόλοιπό σου.")){act({op:"del_jar",id});closeForm()}}
 
@@ -627,7 +629,7 @@ function viewHome(){
   const d=new Date(today()+"T12:00"),np=((S.work&&S.work.pending)||[]).length;
   return `<div class="hdate">${d.toLocaleDateString("el-GR",{weekday:"long",day:"numeric",month:"long"})}</div>`+
     (np?`<div class="card" style="border:1px solid var(--warn)" onclick="go('work');$('#pend').scrollIntoView()"><b>${np===1?"1 καταχώρηση περιμένει":np+" καταχωρήσεις περιμένουν"}</b><div class="mut">Πάτα για να πεις τι είναι.</div></div>`:"")+
-    backupCard()+`<div onclick="statsView='medals';go('stats')">${streakCard()}</div>`+walletCard()+debtCard()+quickCard()+medalsLink()+lastExpenses(S.expenses);
+    backupCard()+`<div onclick="statsView='medals';go('stats')">${streakCard()}</div>`+walletCard()+plannedCard()+debtCard()+quickCard()+medalsLink()+lastExpenses(S.expenses);
 }
 // ---- γρήγορη καταχώρηση: ένα πάτημα για ό,τι παίρνεις συχνά ----
 const qKey=n=>plain(n.trim());
@@ -1102,7 +1104,7 @@ async function leaveSync(){if(await ask("Διακοπή συγχρονισμού
 async function wipeSync(){if(await ask("Διαγραφή από το cloud;","Διαγραφή","Σταματά ο συγχρονισμός σε όλες τις συσκευές. Τα δεδομένα μένουν στην καθεμία."))busySync(async()=>{await WT.sync.wipe();render()})}
 function saveBefore(){saveFile("buckme-prin-"+today()+".json",localStorage.wt_before_sync)}
 // -- έκδοση και ενημέρωση --
-const APP_V="1.6";
+const APP_V="1.7";
 function setGamble(on){localStorage.wt_gamble=on?"1":"0";
   if(on&&!S.categories.some(c=>c.id==="bet")){const cats=cloneCats(),i=cats.findIndex(c=>c.id==="other");cats.splice(i<0?cats.length:i,0,{id:"bet",name:"Τζόγος",color:"#f97316"});act({op:"set_categories",cats})} // χωρίς αυτή την κατηγορία δεν υπάρχει τι να παρακολουθήσει
   else render()}
@@ -1277,9 +1279,10 @@ function noteTyped(v){const t=plain(v.trim()),old=t&&pastNotes(e=>plain(e.note.t
 function drawForm(isEdit){
   form.picked=form.picked||isEdit;form.editing=isEdit;
   const day=S.expenses.filter(e=>e.date===form.date),x=dayNet(form.date),jobs=S.reimb_jobs||[];
-  const extra=isEdit?"":(workOn(form.date)?`<div class="li"><span class="t">Δουλειά</span><b class="pos">+${eur(workOn(form.date))}</b></div>`:"")+(x.tips?`<div class="li"><span class="t">Tips</span><b class="pos">+${eur(x.tips)}</b></div>`:"")+(x.adj?`<div class="li"><span class="t">Διόρθωση πληρωμής</span><b class="${x.adj<0?"neg":"pos"}">${signed(x.adj)} €</b></div>`:"")+day.map(e=>`<div class="li">${expRow(e)}</div>`).join("");
-  const more=isEdit?"":extras(form.date).map(m=>`<div class="li">${incRow(m)}</div>`).join("")+(S.transfers||[]).filter(x=>x.date===form.date).map(x=>`<div class="li">${moveRow(x)}</div>`).join("");
-  sheet(sheetBar(isEdit?"Επεξεργασία":"Νέο έξοδο","saveExp()",num(form.amount)>0)+(isEdit?"":typeSeg("exp",form.date))+
+  const extra=isEdit||form.plan||form.jar?"":(workOn(form.date)?`<div class="li"><span class="t">Δουλειά</span><b class="pos">+${eur(workOn(form.date))}</b></div>`:"")+(x.tips?`<div class="li"><span class="t">Tips</span><b class="pos">+${eur(x.tips)}</b></div>`:"")+(x.adj?`<div class="li"><span class="t">Διόρθωση πληρωμής</span><b class="${x.adj<0?"neg":"pos"}">${signed(x.adj)} €</b></div>`:"")+day.map(e=>`<div class="li">${expRow(e)}</div>`).join("");
+  const more=isEdit||form.plan||form.jar?"":(S.planned||[]).filter(x=>x.date===form.date).map(x=>`<div class="li">${planRow(x)}</div>`).join("")+extras(form.date).map(m=>`<div class="li">${incRow(m)}</div>`).join("")+(S.transfers||[]).filter(x=>x.date===form.date).map(x=>`<div class="li">${moveRow(x)}</div>`).join("");
+  const special=form.plan||form.jar,jar=form.jar&&jarOf(form.jar);
+  sheet(sheetBar(form.plan?"Προγραμματισμένο":form.jar?"Το αγόρασα":isEdit?"Επεξεργασία":"Νέο έξοδο","saveExp()",num(form.amount)>0)+(isEdit||special?"":typeSeg("exp",form.date))+
   (extra||more?`<div class="cap">${DN[(new Date(form.date+"T12:00").getDay()+6)%7]} ${form.date.split("-").reverse().join("/")}</div><div class="list">${extra}${more}</div>`:"")+
   `<div class="cap">Έξοδο</div><div class="list">
     <div class="li field"><label>Τι ήταν;</label><input id="f_note" list="f_notes" autocomplete="off" placeholder="π.χ. σινεμά" value="${esc(form.note)}" oninput="noteTyped(this.value)"></div>
@@ -1287,20 +1290,43 @@ function drawForm(isEdit){
     <div class="li"><div class="paybar">${Object.entries(PAY).map(([k,l])=>`<span class="chip" data-pay="${k}" onclick="pickPay('${k}')">${l}</span>`).join("")}</div></div></div>
   <div class="hint" id="f_hint"></div>
   <datalist id="f_notes">${pastNotes(()=>true).slice(0,60).map(n=>`<option value="${esc(n.note)}">`).join("")}</datalist>
-  <div class="cap">Πότε</div><div class="list"><div class="li field"><label>Ημερομηνία</label><input id="f_date" class="pillin" type="date" value="${form.date}"><input id="f_time" class="pillin" type="time" value="${form.time||""}"></div></div>
+  <div class="cap">Πότε</div><div class="list"><div class="li field"><label>Ημερομηνία</label><input id="f_date" class="pillin" type="date" value="${form.date}" onchange="planHint()"><input id="f_time" class="pillin" type="time" value="${form.time||""}"></div></div>
+  <div class="hint" id="f_plan"></div>${jar?`<div class="hint">Στον κουμπαρά έχεις κάρτα ${eur(jar.card)} και μετρητά ${eur(jar.cash)}. Με την αποθήκευση ο στόχος κλείνει και, αν περισσεύει κάτι, γίνεται ξανά ελεύθερο.</div>`:""}
   <div class="cap">Κατηγορία</div><div class="list cats"><div class="chips">${gens().map(c=>`<span class="chip" data-cat="${esc(c.id)}" style="background:${c.color}33" onclick="pickCat('${esc(c.id)}')"><i class="dot" style="background:${c.color}"></i>${esc(c.name)}</span>`).join("")}<span class="chip" onclick="newCat()">＋ Κατηγορία</span></div><div id="subs"></div><div id="sugg"></div></div>
   <div class="list"><div class="li"><span class="t">Επιστρέφεται από τη δουλειά<small>Μεταφορικά που θα σου δώσουν</small></span><input type="checkbox" id="f_reimb" ${form.reimb_job?"checked":""} onchange="$('#f_rrow').style.display=this.checked?'':'none'"></div>
     <div class="li field" id="f_rrow" style="${form.reimb_job?"":"display:none"}"><label>Δουλειά</label><select id="f_rjob">${jobs.map(j=>`<option ${j===form.reimb_job?"selected":""}>${esc(j)}</option>`).join("")}</select></div></div>
-  <div class="list" id="f_qrow"><div class="li act" onclick="saveAsQuick()">⚡ Αποθήκευση ως γρήγορο κουμπί</div>${isEdit?"":`<div class="li act" onclick="recFromForm()">Να επαναλαμβάνεται αυτόματα</div>`}</div>
-  ${isEdit?`<div class="list"><div class="li act red" onclick="delExp()">Διαγραφή εξόδου</div></div>`:day.length||form.date>today()?"":(S.marks||[]).some(m=>m.date===form.date)?`<div class="list"><div class="li act" onclick="act({op:'del_mark',date:'${form.date}'});closeForm()">✓ Καμία δαπάνη (αναίρεση)</div></div>`:`<div class="list"><div class="li act" onclick="act({op:'put_mark',date:'${form.date}'});closeForm()">Καμία δαπάνη αυτή τη μέρα</div></div>`}`);
-  mark();
-  if(!isEdit&&!extra&&!more)$("#f_amt").focus({preventScroll:true});
+  ${form.plan?`<div class="list"><div class="li act" onclick="payPlan('${esc(form.plan)}')">✓ Πληρώθηκε</div><div class="li act red" onclick="delPlan('${esc(form.plan)}')">Διαγραφή</div></div>`:""}
+  <div class="list" id="f_qrow" ${special?'style="display:none"':""}>${isEdit?"":`<div class="li act" onclick="planLater()">Να το πληρώσω άλλη μέρα</div>`}<div class="li act" onclick="saveAsQuick()">⚡ Αποθήκευση ως γρήγορο κουμπί</div>${isEdit?"":`<div class="li act" onclick="recFromForm()">Να επαναλαμβάνεται αυτόματα</div>`}</div>
+  ${isEdit?`<div class="list"><div class="li act red" onclick="delExp()">Διαγραφή εξόδου</div></div>`:day.length||form.date>today()||special?"":(S.marks||[]).some(m=>m.date===form.date)?`<div class="list"><div class="li act" onclick="act({op:'del_mark',date:'${form.date}'});closeForm()">✓ Καμία δαπάνη (αναίρεση)</div></div>`:`<div class="list"><div class="li act" onclick="act({op:'put_mark',date:'${form.date}'});closeForm()">Καμία δαπάνη αυτή τη μέρα</div></div>`}`);
+  mark();planHint();
+  if(!isEdit&&!extra&&!more&&!special)$("#f_amt").focus({preventScroll:true});
 }
 function closeForm(){$("#modal").innerHTML=""}
 function saveExp(sure){const a=num($("#f_amt").value);if(!(a>0))return say("Βάλε ποσό");keepTyped();
   if(!sure&&!form.editing&&form.cat&&GB()&&rootOf(form.cat)==="bet")return betWarn(()=>saveExp(true));
-  const {picked,editing,sub,...e}=form;
+  const {picked,editing,sub,plan,jar,...e}=form,d=e.date||today();
+  if(plan||(!editing&&!jar&&d>today())){act({op:"put_plan",e:{id:plan||uid(),name:e.note,amount:a,cat:e.cat||"other",pay:e.pay,date:d,snooze:"",reimb_job:e.reimb_job||""}});closeForm();return toast(`Θα σου το θυμίσω στις ${dmy(d)}`)}
+  if(jar){const j=jarOf(jar);if(d>today())return say("Διάλεξε σημερινή ή προηγούμενη μέρα");
+    act({op:"put_expense",e:{...e,cat:e.cat||"other",amount:a,date:d}});if(j)act({op:"del_jar",id:jar});closeForm(); // τα λεφτά φεύγουν μία φορά: από το υπόλοιπο, και ο κουμπαράς παύει να τα κρατά
+    return toast(`${e.note||"Μπήκε"}: μπήκε στα έξοδα`,()=>{act({op:"del_expense",id:e.id});if(j)act({op:"put_jar",e:j})})}
   act({op:"put_expense",e:{...e,cat:e.cat||"other",amount:a,date:e.date||today()}});closeForm()}
+// ---- προγραμματισμένα έξοδα: σου τα θυμίζει, και μπαίνουν όταν πεις ότι πληρώθηκαν ----
+const inDays=d=>{const n=daysBetween(today(),d);return n<0?"εκκρεμεί από "+dmy(d):n===0?"σήμερα":n===1?"αύριο":`σε ${n} μέρες · ${dmy(d)}`};
+const planRow=x=>`<div class="row last" onclick="openPlan('${esc(x.id)}')"><span><i class="dot" style="background:${cat(x.cat).color}"></i>${esc(x.name||cat(x.cat).name)}${payTag(x)}<br><span class="mut" ${x.date<=today()?'style="color:var(--warn)"':""}>${inDays(x.date)}</span></span><b>${eur(x.amount)}</b></div>`;
+function plannedCard(){const l=S.planned||[];return l.length?`<h2>Έχεις να πληρώσεις</h2><div class="card">${l.map(planRow).join("")}</div>`:""}
+function openPlan(id){const x=(S.planned||[]).find(p=>p.id===id);if(!x)return;form={...newExp(x.date),amount:x.amount,cat:x.cat,note:x.name,pay:x.pay,reimb_job:x.reimb_job,picked:true,plan:id};drawForm(false)}
+function planHint(){const d=$("#f_date").value,el=$("#f_plan");if(el)el.textContent=form.plan?"Δεν μετράει στα έξοδα μέχρι να πατήσεις «Πληρώθηκε».":!form.editing&&!form.jar&&d>today()?`Θα σου το θυμίσω στις ${dmy(d)}. Μέχρι τότε δεν μετράει στα έξοδα.`:""}
+function planLater(){const i=$("#f_date");if(i.value<=today())i.value=addDays(today(),1);planHint();i.scrollIntoView({block:"center"});try{i.showPicker()}catch(e){i.focus()}}
+function payPlan(id,amount){const x=(S.planned||[]).find(p=>p.id===id);if(!x)return closeForm();
+  const fromForm=form&&form.plan===id&&$("#f_amt");if(fromForm){keepTyped();amount=num(form.amount)}const a=amount??x.amount;if(!(a>0))return say("Βάλε ποσό");const f=fromForm?form:{note:x.name,cat:x.cat,pay:x.pay,reimb_job:x.reimb_job};
+  // ίδιο id σε όλες τις συσκευές: αν το επιβεβαιώσεις και στις δύο, μπαίνει μία φορά
+  const e={id:"plan:"+id,date:today(),amount:a,cat:f.cat||"other",note:f.note,pay:f.pay,reimb_job:f.reimb_job||"",time:new Date().toTimeString().slice(0,5)};
+  act({op:"put_expense",e});act({op:"del_plan",id});fromForm?closeForm():afterPay();toast(`Μπήκε στα έξοδα: ${eur(a)}`,()=>{act({op:"del_expense",id:e.id});act({op:"put_plan",e:x})})}
+function snoozePlan(id){const x=S.planned.find(p=>p.id===id);act({op:"put_plan",e:{...x,snooze:addDays(today(),1)}});afterPay();toast("Θα σου το ξαναθυμίσω αύριο")}
+async function delPlan(id){const x=(S.planned||[]).find(p=>p.id===id);if(await ask("Διαγραφή προγραμματισμένου;")){act({op:"del_plan",id});closeForm();toast("Διαγράφηκε",()=>act({op:"put_plan",e:x}))}}
+// ---- ο στόχος που συμπληρώθηκε γίνεται έξοδο ----
+const jarDone=j=>j.target>0&&!j.emergency&&j.cash+j.card>=j.target-.001;
+function buyJar(id){const j=jarOf(id);if(!j)return;form={...newExp(today()),amount:j.target||Math.round((j.cash+j.card)*100)/100||"",note:j.name,pay:j.card>=j.cash?"card":"cash",jar:id};drawForm(false);noteTyped(j.name)}
 async function delExp(){
   const e=S.expenses.find(x=>x.id===form.id);if(!e)return closeForm();
   const r=recOf(e);let k;
@@ -1353,6 +1379,7 @@ function recFromForm(){keepTyped();openRec(null,{name:form.note,amount:num(form.
 // ---- ειδοποιήσεις (καμπανάκι) ----
 // τα νέα κάθε έκδοσης, η πιο πρόσφατη πρώτη
 const NEWS=[
+  {v:"1.7",t:["Προγραμματισμένα έξοδα: γράφεις κάτι που θα πληρώσεις και σου το θυμίζει τη μέρα του","Όταν μαζέψεις έναν στόχο, γίνεται έξοδο με ένα πάτημα και έτοιμα στοιχεία"]},
   {v:"1.6",t:["Ειδοποιήσεις στο κινητό με κλειστή εφαρμογή, αν τις ανοίξεις από τις Ρυθμίσεις","Αν παρακολουθείς τον τζόγο, η ανασκόπηση δείχνει πόσα έπαιξες, πόσα χάθηκαν, πόσες μέρες και τη σύγκριση με πριν"]},
   {v:"1.5",t:["Καμπανάκι: πληρωμές, όρια, συνδρομές, ανασκόπηση κάθε 1η του μήνα και τα νέα κάθε έκδοσης","Ορίζεις πότε πληρώνεσαι σε κάθε δουλειά και η εφαρμογή ρωτά αν μπήκαν τα χρήματα","Αμοιβή που αλλάζει από μια ημερομηνία, χωρίς να αλλάζουν οι παλιές μέρες","Η «Δουλειά» ξεκινά με τα σύνολα και δείχνει ποιες πληρωμές εκκρεμούν","Η ετήσια ανασκόπηση δείχνει τι έχεις στ' αλήθεια"]},
   {v:"1.3",t:["Συγχρονισμός κινητού και υπολογιστή με κωδικό ή QR","Το ημερολόγιο ανανεώνεται μόνο του","Επαναλαμβανόμενα έξοδα, swipe, «πίσω» και αναίρεση διαγραφής"]}];
@@ -1372,6 +1399,9 @@ const NOTICES=[
   ()=>payRows("").filter(r=>payState(r)==="ask").map(r=>{const id=esc(r.id),acc=((S.jobs||{})[r.job]||{}).type==="cash"?"στα μετρητά":"στην κάρτα";return {unread:true,html:()=>`<div class="card note" data-pay="${id}"><b>Πληρώθηκες από ${esc(r.job)};</b><div class="mut">Για ${mName(r.month)}. Διόρθωσε το ποσό αν ήρθε άλλο.</div>
     <input class="amt" type="text" inputmode="decimal" aria-label="Ποσό σε ευρώ" value="${shown(r.expected)}"><div class="row"><button onclick="payNo('${id}')">Όχι ακόμα</button><button class="p" onclick="payYes('${id}',this)">Ναι</button></div>
     <div class="mut">Με το «Ναι» μπαίνει ${acc}. <span class="link" style="cursor:pointer" onclick="openPay('${id}')">Άλλες επιλογές</span></div></div>`}}),
+  ()=>(S.planned||[]).filter(x=>x.date<=today()&&(x.snooze||"")<=today()).map(x=>{const id=esc(x.id);return {unread:true,html:()=>`<div class="card note"><b>Πλήρωσες: ${esc(x.name||cat(x.cat).name)};</b><div class="mut">Το είχες βάλει για ${dmy(x.date)}, ${{card:"με κάρτα",cash:"με μετρητά",iris:"με IRIS"}[x.pay]}.</div>
+    <input class="amt" type="text" inputmode="decimal" aria-label="Ποσό σε ευρώ" value="${shown(x.amount)}"><div class="row"><button onclick="snoozePlan('${id}')">Θύμισέ μου αύριο</button><button class="p" onclick="payPlan('${id}',num(this.closest('.note').querySelector('input').value))">Ναι</button></div><div class="mut"><span class="link" style="cursor:pointer" onclick="openPlan('${id}')">Αλλαγή ή διαγραφή</span></div></div>`}}),
+  ()=>(S.jars||[]).filter(jarDone).map(j=>({id:`jar:${j.id}:${j.target}`,html:()=>`<div class="card note"><b>Τα μάζεψες: ${esc(j.name)}</b><div class="mut">Έχεις ${eur(j.cash+j.card)}. Όταν το αγοράσεις, πάτα εδώ για να μπει στα έξοδα. Αν όχι ακόμα, σε περιμένει στον Κουμπαρά.</div><div class="row" style="margin-top:12px"><button class="p" onclick="buyJar('${esc(j.id)}')">Το αγόρασα</button></div></div>`})),
   ()=>{const m=prevMonth(),y=m.slice(0,4),w=Object.values((S.pay_all||{})[m]||{}).some(v=>v>0);if(!w&&!mexp(m).length)return [];
     return [{id:"month:"+m,html:()=>{const x=periodStats(m),g=x.medals.filter(a=>!a.bad).length;return `<div class="card note"><b>Η ανασκόπησή σου: ${mName(m)}</b><ul>${x.workDays?`<li>Δούλεψες ${x.workDays===1?"1 μέρα":x.workDays+" μέρες"}${x.hours?`, ${hr(x.hours)}`:""}</li>`:""}<li>Έβγαλες ${eur(x.inc)}</li><li>Ξόδεψες ${eur(x.out)}</li><li>${g?g===1?"Κέρδισες 1 μετάλλιο":`Κέρδισες ${g} μετάλλια`:"Κανένα μετάλλιο αυτή τη φορά"}</li>${GB()?(b=>`<li>Τζόγος: ${b.spent||b.won?`έπαιξες ${eur(b.spent)}, ${b.lost>=0?"έχασες":"πήρες παραπάνω"} ${eur(Math.abs(b.lost))}`:"τίποτα"}</li>`)(betStats(m)):""}</ul>
       <div class="row" style="margin-top:12px">${m.endsWith("-12")?`<button onclick="closeForm();openStory('${y}')">Όλο το ${y}</button>`:""}<button class="p" onclick="closeForm();openStory('${m}')">Δες την</button></div></div>`}}]},
@@ -1394,6 +1424,7 @@ function pushPlan(){const out=[],add=(d,t)=>{const at=new Date(d+"T10:00:00").ge
   coming.forEach(job=>{if(!rows.some(r=>r.id===job+"|"+m))rows.push({id:job+"|"+m,job,month:m,expected:1})});
   rows.forEach(r=>{const p=((S.jobs||{})[r.job]||{}).payday,c=(S.paychecks||{})[r.id];if(!p||r.paid||(c&&c.n>=2)||r.month<prevMonth())return;const d=askDay(p,r.month);if(d>=p.since)add(c?c.next:d,"Πληρώθηκες;")});
   if(S.expenses.length||Object.keys(S.jobs||{}).length)for(let i=1;i<=12;i++){const d=new Date();add(iso(new Date(d.getFullYear(),d.getMonth()+i,1,12)),"Η ανασκόπηση του μήνα σου είναι έτοιμη")}
+  (S.planned||[]).forEach(x=>add(x.snooze>x.date?x.snooze:x.date,"Έχεις να πληρώσεις κάτι"));
   (S.recurring||[]).filter(r=>!r.stopped&&r.next).forEach(r=>{let d=r.next;for(let i=0;i<6&&d;i++){add(d,"Μπαίνει έξοδο από τα επαναλαμβανόμενα");d=WT.nextDue(r.start,r.every,addDays(d,1))}});
   return out.sort((a,b)=>a.at-b.at||a.t.localeCompare(b.t)).slice(0,60)}
 const savePlan=l=>new Promise((ok,no)=>{const r=indexedDB.open("buckme",1);r.onupgradeneeded=()=>r.result.createObjectStore("k");r.onerror=()=>no(r.error);r.onsuccess=()=>{const t=r.result.transaction("k","readwrite");t.objectStore("k").put(l,"plan");t.oncomplete=()=>{r.result.close();ok()};t.onerror=()=>no(t.error)}});
