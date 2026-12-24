@@ -434,8 +434,7 @@ function setDebtTotal(id,v){const a=num(v);if(a>0){act({op:"put_debt",e:{...debt
 async function delDebt(id){if(await ask("Διαγραφή αυτού του χρέους και των επιστροφών του;")){act({op:"del_debt",id});closeForm()}}
 // -- έσοδα και μεταφορές --
 const SOURCES=["Δώρο","Οικογένεια","Μπόνους δουλειάς","Έκτακτη δουλειά","Επιστροφή χρημάτων","Άλλο"];
-const BETWIN="Κέρδη από τζόγο"; // πηγή εσόδου μόνο για όποιον παρακολουθεί τον τζόγο
-const sources=()=>{const l=(S.sources&&S.sources.length?S.sources:SOURCES).filter(x=>x!==BETWIN);return GB()?[...l,BETWIN]:l};
+const sources=()=>S.sources&&S.sources.length?S.sources:SOURCES;
 const typeSeg=(on,date)=>{const t=["exp","inc","move"];return `<div class="seg"><i style="transform:translateX(${t.indexOf(on)*100}%)"></i>`+
   [["exp","Έξοδο",`openDay('${date}')`],["inc","Έσοδο",`openIncome(null,'${date}')`],["move","Μεταφορά",`openMove(null,'${date}')`]].map(([k,l,f])=>`<button class="${k===on?"on":""}" onclick="${f}">${l}</button>`).join("")+`</div>`};
 const accName=a=>a==="card"?"Κάρτα":"Μετρητά";
@@ -547,22 +546,6 @@ function periodStats(p){
     cat:top(e=>clean(e)&&{id:rootOf(e.cat),name:cat(rootOf(e.cat)).name}),place:top(e=>clean(e)&&e.note&&e.note.trim()&&{id:plain(e.note.trim()),name:e.note.trim()}),
     bestM:nets[0],worstM:nets.length>1?nets[nets.length-1]:null};
 }
-// τζόγος σε μήνα ή χρονιά: πόσα έπαιξες, πόσα γύρισαν, πόσες μέρες, και σύγκριση με πριν
-function betStats(p){
-  const today0=today(),end=p.length===4?p+"-12-31":lastOf(p),start=p.length===4?p+"-01-01":p+"-01",from=[start,firstDay()].sort()[1],to=[end,today0].sort()[0];
-  const plays=S.expenses.filter(e=>isBet(e)&&e.date.startsWith(p)&&e.date<=today0),spent=sum(plays),won=sum((S.money||[]).filter(m=>m.kind==="income"&&m.src===BETWIN&&m.date.startsWith(p)));
-  const by={};plays.forEach(e=>by[e.date]=(by[e.date]||0)+e.amount);const played=Object.keys(by).length,total=to>=from?daysBetween(from,to)+1:0;
-  let best=0,run=0;for(let i=0;i<total;i++){run=by[addDays(from,i)]?0:run+1;best=Math.max(best,run)}
-  const worst=Object.entries(by).sort((a,b)=>b[1]-a[1])[0];
-  return {spent,won,lost:spent-won,played,free:Math.max(0,total-played),total,best,worst}}
-function betSlides(x,add,big){
-  const b=betStats(x.p),prevP=x.year?String(+x.p-1):prevM(x.p),had=[...logged()].some(d=>d.startsWith(prevP)),v=had?betStats(prevP):null,days=n=>n===1?"1 μέρα":n+" μέρες",when=x.year?"πέρσι":mName(prevP).split(" ")[0].replace(/ς$/,""),pc=(a,t)=>Math.round(a/t*100);
-  const cmp=()=>{if(!v)return "";const d=b.spent-v.spent;if(!d)return `<p>Ακριβώς όσα και ${x.year?when:"τον "+when}.</p>`;
-    return `<p style="margin-top:24px">${eur(Math.abs(d))} <b>${d>0?"περισσότερα":"λιγότερα"}</b> από ${x.year?when:"τον "+when}${v.spent?` (${d>0?"+":"−"}${pc(Math.abs(d),v.spent)}%)`:""}</p>`};
-  if(!b.spent&&!b.won){add("#0b4d2c,#30d158",`${ic("shield",72,"#fff")}<p>Τζόγος</p>${big("0 €")}<p>${b.free?`${days(b.free)} χωρίς ούτε ένα ποντάρισμα`:"Ούτε ένα ποντάρισμα"}</p>${v&&v.spent?`<p>${x.year?"Πέρσι":"Τον "+when} είχες δώσει ${eur(v.spent)}</p>`:""}`);return}
-  // τα κέρδη λέγονται ξερά, χωρίς πανηγύρι
-  add("#000000,#4a0f12",`${ic("skull",64,"#FF453A")}<p>${b.lost>0?"Έχασες στον τζόγο":b.lost<0?"Τζόγος: βγήκαν παραπάνω":"Τζόγος: μία η άλλη"}</p>${big(eur(Math.abs(b.lost)),b.lost>0?"neg":"")}<p>Έπαιξες ${eur(b.spent)} · Πήρες πίσω ${eur(b.won)}</p>${b.lost>0&&b.spent?`<p>Χάθηκε το <b>${pc(b.lost,b.spent)}%</b> όσων έπαιξες${x.inc-b.won>0?`, το ${pc(b.lost,x.inc-b.won)}% όσων έβγαλες`:""}</p>`:b.lost<0?"<p>Αυτό δεν επαναλαμβάνεται επειδή έγινε μία φορά.</p>":""}`);
-  add("#1a0f2e,#4a0f12",`<p>Έπαιξες</p>${big(days(b.played))}<p>και ${days(b.free)} όχι (${pc(b.free,Math.max(1,b.total))}%)</p><p>Το μεγαλύτερο σερί χωρίς τζόγο: <b>${days(b.best)}</b></p>${b.worst?`<p>Η πιο ακριβή μέρα: ${b.worst[0].split("-").reverse().slice(0,2).join("/")}, ${eur(b.worst[1])}</p>`:""}${cmp()}`)}
 function slides(x){
   const title=x.year?x.p:mName(x.p),out=[];
   const add=(bg,html)=>out.push({bg,html});
@@ -579,7 +562,7 @@ function slides(x){
   const good=x.medals.filter(a=>!a.bad),bad=x.medals.filter(a=>a.bad),show=list=>{const c={};list.forEach(a=>(c[a.n]=c[a.n]||{a,n:0}).n++);return Object.values(c).slice(0,9).map(o=>achView(o.a,o.n,today().slice(0,7))).join("")};
   add("#1c1c1e,#3a2a5c",`<p>Μετάλλια</p>${big(good.length)}${good.length?`<div class="medals">${show(good)}</div>`:"<p>Δεν κέρδισες κάποιο ακόμα</p>"}${bad.length?`<p style="margin-top:18px">και ${bad.length} ${bad.length===1?"κακό":"κακά"}</p><div class="medals">${show(bad)}</div>`:""}`);
   // ο τζόγος δεν παρουσιάζεται ποτέ θετικά
-  if(GB())betSlides(x,add,big);
+  if(x.bet>0)add("#000000,#4a0f12",`${ic("skull",72,"#FF453A")}<p>Έχασες στον τζόγο</p>${big(eur(x.bet),"neg")}<p>Αυτά δεν γυρίζουν πίσω. ${x.inc>0?`Ήταν το ${Math.round(x.bet/x.inc*100)}% όσων έβγαλες.`:""}</p>`);
   const r=x.real,now=x.p===today().slice(0,4);
   add("#4b1d8f,#2f8cff",`<p>${title}</p>`+(r?`<p>${now?"Έχεις τώρα":"Σου έμειναν"}</p>${big(eur(r.have),r.have<0?"neg":"")}<p>Κάρτα ${eur(r.card)} · Μετρητά ${eur(r.cash)}</p>${r.jars?`<p>από αυτά ${eur(r.jars)} στην άκρη</p>`:""}${now&&r.owed?`<p>και περιμένεις ${eur(r.owed)} από δουλειά</p>`:""}`
     :x.year?`<p>Μπήκαν ${eur(x.inc)} και έγραψες έξοδα ${eur(x.out)}</p><p style="margin-top:28px">Για να δεις τι σου μένει στ' αλήθεια, γράψε πόσα έχεις: Αρχική, Σύνολο.</p>`
@@ -1044,7 +1027,7 @@ function viewSet(){
     <div class="li go" onclick="openSet('assign')">${ico("#64748b",'<path d="M9 11l3 3 8-8"/><path d="M20 12v7H4V5h11"/>')}<span class="t">Αναθέσεις</span><span class="v">${((S.work&&S.work.pending)||[]).length?((S.work.pending).length+" σε αναμονή"):Object.keys(S.assign||{}).length}</span></div></div>
   <div class="list"><div class="li"><span class="t">Ειδοποιήσεις στο κινητό<small>${pushState()?"Πληρωμές, συνδρομές και ανασκόπηση, στις 10 το πρωί":"Και με κλειστή εφαρμογή"}</small></span><input type="checkbox" aria-label="Ειδοποιήσεις στο κινητό" ${pushState()?"checked":""} onchange="this.checked?pushOn():pushOff()"></div>
     ${pushState()?`<div class="li act" onclick="sendPlan(true).catch(()=>say('Δεν στάλθηκε. Έλεγξε τη σύνδεσή σου.'))">Στείλε μου μια δοκιμαστική</div>`:""}</div>
-  <div class="list"><div class="li"><span class="t">Παρακολούθηση τζόγου<small>Μέρες χωρίς τζόγο, προειδοποίηση και ανασκόπηση. Ό,τι κερδίζεις γράψ' το ως έσοδο «Κέρδη από τζόγο»</small></span><input type="checkbox" ${GB()?"checked":""} onchange="setGamble(this.checked)"></div>
+  <div class="list"><div class="li"><span class="t">Παρακολούθηση τζόγου<small>Μέρες χωρίς τζόγο, μετάλλια, προειδοποίηση</small></span><input type="checkbox" ${GB()?"checked":""} onchange="setGamble(this.checked)"></div>
     <div class="li go" onclick="window.open('https://github.com/Krgn9/buckme#readme','_blank','noopener')"><span class="t">Οδηγίες<small>Όλες οι λειτουργίες, βήμα βήμα</small></span></div>
     <div class="li" onclick="checkUpdate()"><span class="t">Έλεγχος ενημέρωσης<small>Έκδοση ${APP_V}</small></span></div></div>
   <div class="list"><div class="li go" onclick="openSet('sync')">${ico("#0A84FF",'<path d="M20 11a8 8 0 0 0-14-5L4 8M4 4v4h4M4 13a8 8 0 0 0 14 5l2-2M20 20v-4h-4"/>')}<span class="t">Συγχρονισμός<small>Κινητό και υπολογιστής</small></span><span class="v">${WT.sync.state()?"Ανοιχτός":"Κλειστός"}</span></div>
@@ -1380,7 +1363,7 @@ function recFromForm(){keepTyped();openRec(null,{name:form.note,amount:num(form.
 // τα νέα κάθε έκδοσης, η πιο πρόσφατη πρώτη
 const NEWS=[
   {v:"1.7",t:["Προγραμματισμένα έξοδα: γράφεις κάτι που θα πληρώσεις και σου το θυμίζει τη μέρα του","Όταν μαζέψεις έναν στόχο, γίνεται έξοδο με ένα πάτημα και έτοιμα στοιχεία"]},
-  {v:"1.6",t:["Ειδοποιήσεις στο κινητό με κλειστή εφαρμογή, αν τις ανοίξεις από τις Ρυθμίσεις","Αν παρακολουθείς τον τζόγο, η ανασκόπηση δείχνει πόσα έπαιξες, πόσα χάθηκαν, πόσες μέρες και τη σύγκριση με πριν"]},
+  {v:"1.6",t:["Ειδοποιήσεις στο κινητό με κλειστή εφαρμογή, αν τις ανοίξεις από τις Ρυθμίσεις"]},
   {v:"1.5",t:["Καμπανάκι: πληρωμές, όρια, συνδρομές, ανασκόπηση κάθε 1η του μήνα και τα νέα κάθε έκδοσης","Ορίζεις πότε πληρώνεσαι σε κάθε δουλειά και η εφαρμογή ρωτά αν μπήκαν τα χρήματα","Αμοιβή που αλλάζει από μια ημερομηνία, χωρίς να αλλάζουν οι παλιές μέρες","Η «Δουλειά» ξεκινά με τα σύνολα και δείχνει ποιες πληρωμές εκκρεμούν","Η ετήσια ανασκόπηση δείχνει τι έχεις στ' αλήθεια"]},
   {v:"1.3",t:["Συγχρονισμός κινητού και υπολογιστή με κωδικό ή QR","Το ημερολόγιο ανανεώνεται μόνο του","Επαναλαμβανόμενα έξοδα, swipe, «πίσω» και αναίρεση διαγραφής"]}];
 const newer=(a,b)=>{const x=a.split("."),y=b.split(".");for(let i=0;i<3;i++){const d=(+x[i]||0)-(+y[i]||0);if(d)return d>0}return false};
@@ -1403,7 +1386,7 @@ const NOTICES=[
     <input class="amt" type="text" inputmode="decimal" aria-label="Ποσό σε ευρώ" value="${shown(x.amount)}"><div class="row"><button onclick="snoozePlan('${id}')">Θύμισέ μου αύριο</button><button class="p" onclick="payPlan('${id}',num(this.closest('.note').querySelector('input').value))">Ναι</button></div><div class="mut"><span class="link" style="cursor:pointer" onclick="openPlan('${id}')">Αλλαγή ή διαγραφή</span></div></div>`}}),
   ()=>(S.jars||[]).filter(jarDone).map(j=>({id:`jar:${j.id}:${j.target}`,html:()=>`<div class="card note"><b>Τα μάζεψες: ${esc(j.name)}</b><div class="mut">Έχεις ${eur(j.cash+j.card)}. Όταν το αγοράσεις, πάτα εδώ για να μπει στα έξοδα. Αν όχι ακόμα, σε περιμένει στον Κουμπαρά.</div><div class="row" style="margin-top:12px"><button class="p" onclick="buyJar('${esc(j.id)}')">Το αγόρασα</button></div></div>`})),
   ()=>{const m=prevMonth(),y=m.slice(0,4),w=Object.values((S.pay_all||{})[m]||{}).some(v=>v>0);if(!w&&!mexp(m).length)return [];
-    return [{id:"month:"+m,html:()=>{const x=periodStats(m),g=x.medals.filter(a=>!a.bad).length;return `<div class="card note"><b>Η ανασκόπησή σου: ${mName(m)}</b><ul>${x.workDays?`<li>Δούλεψες ${x.workDays===1?"1 μέρα":x.workDays+" μέρες"}${x.hours?`, ${hr(x.hours)}`:""}</li>`:""}<li>Έβγαλες ${eur(x.inc)}</li><li>Ξόδεψες ${eur(x.out)}</li><li>${g?g===1?"Κέρδισες 1 μετάλλιο":`Κέρδισες ${g} μετάλλια`:"Κανένα μετάλλιο αυτή τη φορά"}</li>${GB()?(b=>`<li>Τζόγος: ${b.spent||b.won?`έπαιξες ${eur(b.spent)}, ${b.lost>=0?"έχασες":"πήρες παραπάνω"} ${eur(Math.abs(b.lost))}`:"τίποτα"}</li>`)(betStats(m)):""}</ul>
+    return [{id:"month:"+m,html:()=>{const x=periodStats(m),g=x.medals.filter(a=>!a.bad).length;return `<div class="card note"><b>Η ανασκόπησή σου: ${mName(m)}</b><ul>${x.workDays?`<li>Δούλεψες ${x.workDays===1?"1 μέρα":x.workDays+" μέρες"}${x.hours?`, ${hr(x.hours)}`:""}</li>`:""}<li>Έβγαλες ${eur(x.inc)}</li><li>Ξόδεψες ${eur(x.out)}</li><li>${g?g===1?"Κέρδισες 1 μετάλλιο":`Κέρδισες ${g} μετάλλια`:"Κανένα μετάλλιο αυτή τη φορά"}</li></ul>
       <div class="row" style="margin-top:12px">${m.endsWith("-12")?`<button onclick="closeForm();openStory('${y}')">Όλο το ${y}</button>`:""}<button class="p" onclick="closeForm();openStory('${m}')">Δες την</button></div></div>`}}]},
   limits,
   ()=>S.expenses.filter(e=>e.id.startsWith("rec:")&&e.date<=today()&&daysBetween(e.date,today())<=14).reverse().map(e=>({id:e.id,html:()=>`<div class="card note"><div class="row"><b>${esc(e.note)}</b><b>${eur(e.amount)}</b></div><div class="mut">Μπήκε αυτόματα στις ${dmy(e.date)}.</div><div class="row"><button style="color:var(--bad)" onclick="editExp('${esc(e.id)}');delExp()">Διαγραφή</button><button onclick="editExp('${esc(e.id)}')">Άνοιγμα</button></div></div>`})),
