@@ -335,7 +335,14 @@ const WT = (() => {
       else if (t === "put_money") { const m = { id: T(e.id, 40), date: T(e.date, 10), acc: e.acc === "card" ? "card" : "cash", amount: N2(e.amount), kind: ["set", "in", "out", "borrow", "repay", "income"].includes(e.kind) ? e.kind : "in", note: T(e.note, 200) }; if (m.kind === "income") m.src = T(e.src, 40); d.money = upsert(d.money, m, ["date", "id"]) }
       else if (t === "del_money") d.money = (d.money || []).filter(x => x.id !== op.id);
       else if (t === "put_jar") { const j = { id: T(e.id, 40), name: T(e.name, 60), target: Math.max(0, N2(F(e.target))), cash: Math.max(0, N2(F(e.cash))), card: Math.max(0, N2(F(e.card))), emergency: !!e.emergency, taken: T(e.taken, 10) }; const old = (d.jars || []).some(x => x.id === j.id); d.jars = (d.jars || []).map(x => x.id === j.id ? j : x).concat(old ? [] : [j]) }
-      else if (t === "del_jar") d.jars = (d.jars || []).filter(x => x.id !== op.id);
+      else if (t === "del_jar") { d.jars = (d.jars || []).filter(x => x.id !== op.id); if (!op.bought) d.deposits = (d.deposits || []).filter(x => x.jar !== op.id) } // αν αγοράστηκε, το ότι τα είχες μαζέψει μένει στο ιστορικό
+      else if (t === "put_dep" || t === "del_dep") { // κάθε προσθήκη ή ανάληψη αλλάζει το υπόλοιπο του στόχου κατά τη διαφορά, ώστε δύο συσκευές να μη σβήνουν η μία την άλλη
+        const id = t === "put_dep" ? T(e.id, 40) : op.id, old = (d.deposits || []).find(x => x.id === id);
+        const n = t === "put_dep" ? { id, jar: T(e.jar, 40), date: T(e.date, 10), acc: e.acc === "card" ? "card" : "cash", amount: N2(F(e.amount)) } : null;
+        const move = (x, sign) => { if (x) d.jars = (d.jars || []).map(j => j.id === x.jar ? { ...j, [x.acc]: N2(j[x.acc] + sign * x.amount), ...(sign > 0 && x.amount < 0 ? { taken: x.date } : {}) } : j) };
+        move(old, -1); move(n, 1);
+        d.deposits = (d.deposits || []).filter(x => x.id !== id).concat(n ? [n] : []).sort(byKey("date", "id"));
+      }
       else if (t === "put_pay") d.pays = upsert(d.pays, { id: T(e.id, 100), job: T(e.job, 60), month: T(e.month, 7), expected: N2(F(e.expected)), amount: N2(e.amount), acc: e.acc === "card" ? "card" : "cash", date: T(e.date, 10), wallet: e.wallet !== false, note: T(e.note, 200) }, ["month", "job"]);
       else if (t === "pay_no") (d.paychecks = d.paychecks || {})[T(op.id, 100)] = { n: op.n === 1 ? 1 : 2, next: T(op.next, 10) }; // «όχι ακόμα»: η πρώτη φορά ξαναρωτά, η δεύτερη σωπαίνει
       else if (t === "del_pay") d.pays = (d.pays || []).filter(x => x.id !== op.id);
@@ -377,7 +384,7 @@ const WT = (() => {
   // Όλες οι συσκευές εφαρμόζουν τις ίδιες αλλαγές με την ίδια σειρά, άρα καταλήγουν στα ίδια δεδομένα και δεν χάνεται εγγραφή.
   const emptyDb = () => ({ categories: DEFAULT_CATS.map(([id, name, color]) => ({ id, name, color })), expenses: [], goals: {}, tips: [] });
   const syncState = () => rd("wt_sync", null);
-  const RULES = 3; // αυξάνεται όταν το applyOps μαθαίνει νέα πεδία: οι συσκευές ξαναδιαβάζουν όλο το ιστορικό, γιατί η παλιά έκδοση τα είχε πετάξει
+  const RULES = 5; // αυξάνεται όταν το applyOps μαθαίνει νέα πεδία: οι συσκευές ξαναδιαβάζουν όλο το ιστορικό, γιατί η παλιά έκδοση τα είχε πετάξει
   function enqueue(ops) { const st = syncState(); if (st) { st.pend.push(...ops); wr("wt_sync", st) } }
   function applyAll(d, ops) { for (const op of ops) { try { if (op.op === "restore") d = clone(op.db); else applyOps(d, [op]) } catch (e) { console.warn("sync op", op && op.op, e) } } return d }
   const te = new TextEncoder(), td = new TextDecoder(), A32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
@@ -465,7 +472,7 @@ const WT = (() => {
     const ty = parts(Date.now(), tz).y, payAll = {}; // ο Δεκέμβρης πληρώνεται τον Γενάρη: οι πληρωμές θέλουν πάντα και την προηγούμενη χρονιά
     for (const y of [ty - 1, ty]) { try { Object.assign(payAll, (y === year && work.pay_months ? work : summarize(c, y, text || "", all)).pay_months) } catch (e) {} }
     const J = all.jobs;
-    return { categories: d.categories, expenses: d.expenses, goals: d.goals, work, tips: d.tips || [], assign: all.assign, job_options: options, checkins: d.checkins || [], marks: d.marks || [], money: d.money || [], jars: d.jars || [], transfers: d.transfers || [], sources: d.sources, debts: d.debts || [], quick: d.quick || [], pays: d.pays || [], manual_shifts: all.manual_shifts, recurring: d.recurring || [], planned: d.planned || [], paychecks: d.paychecks || {}, pay_all: payAll,
+    return { categories: d.categories, expenses: d.expenses, goals: d.goals, work, tips: d.tips || [], assign: all.assign, job_options: options, checkins: d.checkins || [], marks: d.marks || [], money: d.money || [], jars: d.jars || [], transfers: d.transfers || [], sources: d.sources, debts: d.debts || [], quick: d.quick || [], pays: d.pays || [], manual_shifts: all.manual_shifts, recurring: d.recurring || [], planned: d.planned || [], deposits: d.deposits || [], paychecks: d.paychecks || {}, pay_all: payAll,
       reimb_jobs: Object.keys(J).filter(n => J[n].reimburse), jobs: J, ignore_titles: all.ignore_titles, tip_jobs: Object.keys(J).filter(n => J[n].tips) };
   }
   async function api(path, body) {
