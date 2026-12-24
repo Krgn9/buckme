@@ -198,6 +198,10 @@ html,body{overflow-x:clip}
 .scode{flex:1;text-align:center;font:600 17px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.02em;line-height:1.6;-webkit-user-select:all;user-select:all;word-break:break-word}
 #cam{display:block;width:100%;max-height:60vh;object-fit:cover;border-radius:20px;background:#000;margin-bottom:18px}
 @keyframes fadein{from{opacity:0}}@keyframes pop{from{opacity:0;transform:scale(1.12)}}
+/* iPhone: το iOS θολώνει μια ζώνη λίγο πιο κάτω από την ώρα. Τίποτα δεν ξεκινά μέσα σε αυτήν */
+@supports (-webkit-touch-callout:none){:root{--edge:min(var(--sat),30px)}
+body{padding-top:calc(max(var(--sat),6px) + 8px + var(--edge))}#bar{padding-top:calc(var(--sat) + var(--edge))}#bar span{padding:6px 0 11px}
+.sheet{max-height:calc(100% - max(var(--sat),12px) - 14px - var(--edge))}#story{padding-top:calc(max(var(--sat),12px) + 10px + var(--edge))}}
 </style></head><body>
 <div id="splash"><img src="icon-512.png?v=3" alt=""><span>BuckMe</span></div>
 <script>if(sessionStorage.wt_open)document.getElementById("splash").remove();else setTimeout(function(){sessionStorage.wt_open=1;var s=document.getElementById("splash");s.style.opacity=0;setTimeout(function(){s.remove()},320)},2000)</script>
