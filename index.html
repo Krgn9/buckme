@@ -36,7 +36,7 @@ nav{bottom:var(--navb)}
 .fab{bottom:calc(var(--navb) + 78px)}
 .empty{text-align:center;padding:26px 12px}.empty b{display:block;font-size:16px;margin-bottom:4px}
 .last{padding:9px 0;margin:0;min-height:44px}
-#title{white-space:nowrap}body{display:flex;flex-direction:column}#app{flex:1;display:flex;flex-direction:column}#app>.grow{flex:1;display:flex;flex-direction:column}.grow>.empty{margin:auto}
+#title{white-space:nowrap}body{display:flex;flex-direction:column}#app,.pkapp{flex:1;display:flex;flex-direction:column}#app>.grow,.pkapp>.grow{flex:1;display:flex;flex-direction:column}.grow>.empty{margin:auto}
 #splash{position:fixed;inset:0;height:calc(100% + env(safe-area-inset-top));min-height:100vh;z-index:1000;background:#8648ac;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .3s}
 #splash img{width:160px;height:160px}#splash span{color:#ece5dd;font:700 30px -apple-system,system-ui,sans-serif;margin-top:6px}
 .seg{display:flex;background:var(--card);border-radius:14px;padding:4px;margin-bottom:8px}.seg button{flex:1;background:none;padding:9px 0;color:var(--mut);font-size:14px}.seg button.on{background:var(--card2);color:var(--tx);font-weight:600}
@@ -189,10 +189,12 @@ html,body{overflow-x:clip}
 #dlg .abb{display:flex;margin-top:18px;border-top:.5px solid #545458}#dlg .abb.col{flex-direction:column}
 #dlg .abb button{flex:1;background:none;border-radius:0;min-height:48px;font-size:17px;color:#c07cf0;padding:12px 8px}#dlg .abb button+button{border-left:.5px solid #545458}#dlg .abb.col button+button{border-left:0;border-top:.5px solid #545458}
 #dlg .abb .ok{font-weight:600}#dlg .abb .red{color:var(--bad)}
-#bell{position:relative;flex:none;width:46px;height:46px;padding:0;border-radius:50%;background:#1c1c1e;border:1px solid #ffffff24;display:flex;align-items:center;justify-content:center;margin-left:10px}.top .st{margin-left:auto}
-#bell i{position:absolute;top:-5px;right:-5px;min-width:21px;height:21px;border-radius:11px;padding:0 5px;background:#e5804f;color:#000;font:700 13px/21px -apple-system,system-ui,sans-serif;text-align:center}
+.slide-layer{position:fixed;inset:0;overflow:hidden;background:#000;will-change:transform;pointer-events:none}.slide-layer>div{max-width:720px;min-height:100svh;margin:auto;display:flex;flex-direction:column}
+#bell,.bell{position:relative;flex:none;width:46px;height:46px;padding:0;border-radius:50%;background:#1c1c1e;border:1px solid #ffffff24;display:flex;align-items:center;justify-content:center;margin-left:10px}.top .st{margin-left:auto}
+#bell i,.bell i{position:absolute;top:-5px;right:-5px;min-width:21px;height:21px;border-radius:11px;padding:0 5px;background:#e5804f;color:#000;font:700 13px/21px -apple-system,system-ui,sans-serif;text-align:center}
 .note{background:#2c2c2e}.note .mut{margin:4px 0}.note ul{margin:8px 0 0;padding-left:18px;font-size:14px;line-height:1.45;color:#ebebf5cc}.note li{margin:4px 0}.note input{margin:10px 0;font-size:26px;font-weight:700;text-align:center;background:#1c1c1e}.note .row button{flex:1}
 #toast{z-index:20}
+.nw{position:relative;overflow:hidden;touch-action:pan-y}.nw .note{padding-right:46px}.nw .note input,.nw .note .row:last-of-type,.nw .note .row{margin-right:-30px}.nw .note input{width:calc(100% + 30px)}.nx{position:absolute;top:2px;right:2px;width:44px;height:44px;padding:0;background:none;color:var(--mut);font-size:15px}
 .day.worked::after{content:"";position:absolute;bottom:5px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#c07cf0}
 .guide details+details{border-top:.5px solid var(--sep)}.guide summary{list-style:none;cursor:pointer;padding:14px 40px 14px 16px;font-size:16px;font-weight:600;position:relative}.guide summary::-webkit-details-marker{display:none}.guide summary::after{content:"";position:absolute;right:18px;top:50%;width:8px;height:8px;margin-top:-6px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg)}.guide details[open] summary::after{transform:rotate(-135deg);margin-top:-2px}.guide ul{margin:0;padding:0 18px 14px 34px}.guide li{margin:0 0 9px;font-size:15px;line-height:1.45;color:#ebebf5cc}.guide li b{color:var(--tx)}
 @media (max-width:350px){h1{font-size:26px}.sbar{gap:4px}.sbar .pill{padding:8px 9px;font-size:14px}.sbar b{font-size:15px}}
@@ -213,7 +215,7 @@ body{padding-top:calc(max(var(--sat),6px) + 8px + var(--edge))}#bar{padding-top:
 <nav id="nav"></nav>
 <div id="modal"></div>
 <div id="bar"><span></span></div>
-<script src="engine.js?v=2.0"></script>
+<script src="engine.js?v=2.1"></script>
 <script>
 "use strict";
 // ---- παράθυρα της εφαρμογής (στη θέση των alert/confirm/prompt του browser) ----
@@ -285,7 +287,7 @@ function applyLocal(op){
   else if(op.op==="del_pay")S.pays=(S.pays||[]).filter(x=>x.id!==op.id);
   else if(op.op==="put_manual_shift")S.manual_shifts=[...(S.manual_shifts||[]).filter(x=>x.id!==op.e.id),op.e];
   else if(op.op==="del_manual_shift")S.manual_shifts=(S.manual_shifts||[]).filter(x=>x.id!==op.id);
-  else if(/^(put_rec|del_rec|rec_charge|pay_no|put_plan|del_plan|put_jar|del_jar|put_dep|del_dep)$/.test(op.op))WT.applyOps(S,[op]);
+  else if(/^(put_rec|del_rec|rec_charge|pay_no|put_plan|del_plan|put_jar|del_jar|put_dep|del_dep|hide_note|show_note)$/.test(op.op))WT.applyOps(S,[op]);
   else if(op.op==="put_mark")S.marks=[...(S.marks||[]).filter(m=>m.date!==op.date),{date:op.date}];
   else if(op.op==="del_mark")S.marks=(S.marks||[]).filter(m=>m.date!==op.date);
 }
@@ -1094,7 +1096,7 @@ let setPage=null, JD=null, CD=null;  // πρόχειρα, για να μη χά�
 const split=t=>t.split(",").map(x=>x.trim()).filter(Boolean);
 const PAYL={hourly:"Την ώρα",flat:"Τη μέρα",flat_scaled:"Έως 8ω, μετά αναλογικά",monthly:"Τον μήνα / μαγαζί"};
 const SWATCH=["#3b82f6","#22c55e","#f97316","#a855f7","#ec4899","#ef4444","#eab308","#06b6d4","#14b8a6","#8b5cf6","#64748b"];
-function openSet(p){tab="set";setPage=p;if(p==="jobs"||p==="cats")JD=null;render();window.scrollTo(0,0);$("#app").animate([{opacity:0,transform:"translateX(24px)"},{opacity:1,transform:"none"}],{duration:240,easing:"ease-out"})}
+function openSet(p){tab="set";setPage=p;if(p==="jobs"||p==="cats")JD=null;render();window.scrollTo(0,0);if(!quiet)$("#app").animate([{opacity:0,transform:"translateX(24px)"},{opacity:1,transform:"none"}],{duration:240,easing:"ease-out"})}
 const back=(to,label)=>`<button class="back" onclick="openSet(${to?`'${to}'`:"null"})">‹ ${label}</button>`;
 const ico=(c,d)=>`<span class="ic" style="background:${c}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg></span>`;
 function viewSet(){
@@ -1191,7 +1193,7 @@ const GUIDE=[
   ["Ενοίκιο και συνδρομές",["<b>Ρυθμίσεις → Επαναλαμβανόμενα έξοδα.</b> Βάζεις ποσό, κάθε πότε και ποια μέρα, και μπαίνει μόνο του.","Ακύρωσες τη συνδρομή και μπήκε χρέωση; Πάτα την και διάλεξε <b>Διαγραφή και διακοπή</b>."]],
   ["Δουλειά και πληρωμές",["Η «Δουλειά» δείχνει έσοδα, ώρες και μέρες, συνολικά και ανά δουλειά.","<b>Τι είναι αυτά;</b> Βάρδιες που δεν αναγνωρίστηκαν. Λες μία φορά σε ποια δουλειά ανήκουν.","<b>Προσθήκη μέρας δουλειάς</b> για μεροκάματο με το χέρι.","<b>Η μέρα που δούλεψες δεν είναι έσοδο.</b> Τα μεροκάματα μαζεύονται, και μπαίνουν όλα μαζί σε κάρτα ή μετρητά όταν πεις ότι πληρώθηκες. Στο ημερολόγιο οι μέρες δουλειάς έχουν μια μωβ τελεία.","Στη σελίδα της δουλειάς ορίζεις <b>πότε πληρώνεσαι</b>, και σε ρωτά αν μπήκαν τα χρήματα. Εκεί βάζεις και <b>αλλαγή αμοιβής</b> από μια ημερομηνία, χωρίς να αλλάξουν οι παλιές μέρες."]],
   ["Στόχοι και κουμπαράς",["<b>Ρυθμίσεις → Στόχοι και όρια:</b> πόσα θες να αποταμιεύεις και να επενδύεις τον μήνα, και πόσα το πολύ να ξοδεύεις.","Κάθε φορά που βάζεις κάτι στην άκρη πάτα <b>Πρόσθεσα</b> στον στόχο. Βλέπεις πόσα μένουν και όλα όσα έβαλες.","Στα <b>Στατιστικά → Κουμπαράς</b> φτιάχνεις στόχο για κάτι συγκεκριμένο, π.χ. PlayStation. Όταν τα μαζέψεις, πάτα <b>Το αγόρασα</b> και μπαίνει στα έξοδα.","Τα λεφτά του κουμπαρά μένουν μέσα στο σύνολό σου. Δεν είναι έξοδο."]],
-  ["Καμπανάκι και ειδοποιήσεις",["Το καμπανάκι δείχνει πληρωμές, όρια, συνδρομές, την ανασκόπηση κάθε 1η του μήνα και τα νέα κάθε έκδοσης.","Για να χτυπά και το κινητό με κλειστή εφαρμογή: <b>Ρυθμίσεις → Ειδοποιήσεις στο κινητό</b>. Σε iPhone θέλει iOS 16.4 ή νεότερο και το BuckMe στην οθόνη Αφετηρίας."]],
+  ["Καμπανάκι και ειδοποιήσεις",["Το καμπανάκι δείχνει πληρωμές, όρια, συνδρομές και την ανασκόπηση κάθε 1η του μήνα.","Διώχνεις μια ειδοποίηση με <b>✕</b> ή με swipe, και όλες με το <b>Καθάρισμα</b>. Μια πληρωμή που διώχνεις μένει στη «Δουλειά» ή στο «Έχεις να πληρώσεις».","Για να χτυπά και το κινητό με κλειστή εφαρμογή: <b>Ρυθμίσεις → Ειδοποιήσεις στο κινητό</b>. Σε iPhone θέλει iOS 16.4 ή νεότερο και το BuckMe στην οθόνη Αφετηρίας."]],
   ["Μετάλλια και ανασκόπηση",["Τα μετάλλια βγαίνουν από τις συνήθειές σου. Πάτα ένα για να δεις τι θέλει.","<b>Ρυθμίσεις → Ιστορικό και ανασκόπηση</b> για κάθε μήνα και χρονιά. Η χρονιά δείχνει τι έχεις στ' αλήθεια, και περίπου πόσα έφυγαν χωρίς να τα γράψεις."]],
   ["Κινητό και υπολογιστής μαζί",["<b>Ρυθμίσεις → Συγχρονισμός → Ενεργοποίηση</b> στη συσκευή με τα σωστά δεδομένα.","Στην άλλη συσκευή σκανάρεις το QR ή γράφεις τον κωδικό.","Κράτα τον κωδικό κάπου ασφαλή. Όποιος τον έχει βλέπει τα δεδομένα σου, και αν χαθεί δεν βρίσκεται."]],
   ["Αντίγραφο και ενημερώσεις",["Χωρίς συγχρονισμό, τα δεδομένα υπάρχουν μόνο σε αυτή τη συσκευή. <b>Ρυθμίσεις → Ημερολόγιο → Κατέβασμα αντιγράφου</b> για να τα κρατήσεις.","Οι νέες εκδόσεις μπαίνουν μόνες τους όταν ανοίγεις την εφαρμογή με σύνδεση."]],
@@ -1200,7 +1202,7 @@ const GUIDE=[
 const GUIDE_BET=["Παρακολούθηση τζόγου",["Εμφανίζεται μόνο σε όποιον την ανοίξει από τις <b>Ρυθμίσεις</b>.","Τα πονταρίσματα γράφονται ως έξοδο στην κατηγορία «Τζόγος», και όσα πήρες πίσω ως έσοδο «Κέρδη από τζόγο».","Στο <b>Όριο, στόχος και στοιχεία</b> βάζεις όριο τον μήνα και στόχο 7, 30 ή 90 ημερών. Εκεί βλέπεις πότε και γιατί παίζεις πιο πολύ, και τι θα είχες πάρει με όσα χάθηκαν."]];
 function guidePage(){return back(null,"Ρυθμίσεις")+`<div class="list guide">${[...GUIDE,...(GB()?[GUIDE_BET]:[])].map(([t,l],i)=>`<details ${i?"":"open"}><summary>${t}</summary><ul>${l.map(x=>`<li>${x}</li>`).join("")}</ul></details>`).join("")}</div>`}
 // -- έκδοση και ενημέρωση --
-const APP_V="2.0";
+const APP_V="2.1";
 function setGamble(on){localStorage.wt_gamble=on?"1":"0";
   if(on&&!S.categories.some(c=>c.id==="bet")){const cats=cloneCats(),i=cats.findIndex(c=>c.id==="other");cats.splice(i<0?cats.length:i,0,{id:"bet",name:"Τζόγος",color:"#f97316"});act({op:"set_categories",cats})} // χωρίς αυτή την κατηγορία δεν υπάρχει τι να παρακολουθήσει
   else render()}
@@ -1480,7 +1482,9 @@ async function delRec(){if(await ask("Διαγραφή επανάληψης;","�
 function recFromForm(){keepTyped();openRec(null,{name:form.note,amount:num(form.amount)||"",cat:form.cat||"bills",pay:form.pay||"card",start:form.date,next:form.date})}
 // ---- ειδοποιήσεις (καμπανάκι) ----
 // τα νέα κάθε έκδοσης, η πιο πρόσφατη πρώτη
+const NEWS_ON=false; // κλειστό προς το παρόν, οι ενημερώσεις μπαίνουν μόνες τους. Για να ξαναβγαίνει ειδοποίηση για νέα έκδοση, true
 const NEWS=[
+  {v:"2.1",t:["Πιο ομαλό swipe: η διπλανή σελίδα μπαίνει μαζί με το δάχτυλό σου","Διώχνεις ειδοποιήσεις με ✕, με swipe ή όλες μαζί με το «Καθάρισμα»"]},
   {v:"2.0",t:["Τα μεροκάματα μετράνε ως έσοδο όταν πληρώνεσαι, όλα μαζί, και όχι τη μέρα που δούλεψες. Όρισε σε κάθε δουλειά πότε πληρώνεσαι","Ειδοποιήσεις στο κινητό με κλειστή εφαρμογή, αν τις ανοίξεις από τις Ρυθμίσεις","Προγραμματισμένα έξοδα: γράφεις κάτι που θα πληρώσεις και σου το θυμίζει τη μέρα του","Στους στόχους γράφεις τι έβαλες κάθε φορά. Όταν μαζέψεις έναν, γίνεται έξοδο με ένα πάτημα","Αν παρακολουθείς τον τζόγο: όριο τον μήνα, στόχος ημερών, και πότε και γιατί παίζεις","Οι οδηγίες είναι πια μέσα στην εφαρμογή"]},
   {v:"1.5",t:["Καμπανάκι: πληρωμές, όρια, συνδρομές, ανασκόπηση κάθε 1η του μήνα και τα νέα κάθε έκδοσης","Ορίζεις πότε πληρώνεσαι σε κάθε δουλειά και η εφαρμογή ρωτά αν μπήκαν τα χρήματα","Αμοιβή που αλλάζει από μια ημερομηνία, χωρίς να αλλάζουν οι παλιές μέρες","Η «Δουλειά» ξεκινά με τα σύνολα και δείχνει ποιες πληρωμές εκκρεμούν","Η ετήσια ανασκόπηση δείχνει τι έχεις στ' αλήθεια"]},
   {v:"1.3",t:["Συγχρονισμός κινητού και υπολογιστή με κωδικό ή QR","Το ημερολόγιο ανανεώνεται μόνο του","Επαναλαμβανόμενα έξοδα, swipe, «πίσω» και αναίρεση διαγραφής"]}];
@@ -1503,10 +1507,10 @@ function limits(){const m=today().slice(0,7),g=goals(m),l=[];
 function raiseBetGoal(days){const g=betGoal();act({op:"set_goals",month:"bet",goals:{...g,days}});afterPay();toast(`Νέος στόχος: ${days} μέρες`)}
 // κάθε πηγή επιστρέφει [{id, unread, html()}]. Όσα έχουν id διαβάζονται μόλις ανοίξεις το καμπανάκι. Για νέο είδος φτάνει μία συνάρτηση ακόμα εδώ
 const NOTICES=[
-  ()=>payRows("").filter(r=>payState(r)==="ask").map(r=>{const id=esc(r.id),acc=((S.jobs||{})[r.job]||{}).type==="cash"?"στα μετρητά":"στην κάρτα";return {unread:true,html:()=>`<div class="card note" data-pay="${id}"><b>Πληρώθηκες από ${esc(r.job)};</b><div class="mut">Για ${mName(r.month)}. Διόρθωσε το ποσό αν ήρθε άλλο.</div>
+  ()=>payRows("").filter(r=>payState(r)==="ask").map(r=>{const id=esc(r.id),acc=((S.jobs||{})[r.job]||{}).type==="cash"?"στα μετρητά":"στην κάρτα";return {key:"pay:"+r.id,unread:true,html:()=>`<div class="card note" data-pay="${id}"><b>Πληρώθηκες από ${esc(r.job)};</b><div class="mut">Για ${mName(r.month)}. Διόρθωσε το ποσό αν ήρθε άλλο.</div>
     <input class="amt" type="text" inputmode="decimal" aria-label="Ποσό σε ευρώ" value="${shown(r.expected)}"><div class="row"><button onclick="payNo('${id}')">Όχι ακόμα</button><button class="p" onclick="payYes('${id}',this)">Ναι</button></div>
     <div class="mut">Με το «Ναι» μπαίνει ${acc}. <span class="link" style="cursor:pointer" onclick="openPay('${id}')">Άλλες επιλογές</span></div></div>`}}),
-  ()=>(S.planned||[]).filter(x=>x.date<=today()&&(x.snooze||"")<=today()).map(x=>{const id=esc(x.id);return {unread:true,html:()=>`<div class="card note"><b>Πλήρωσες: ${esc(x.name||cat(x.cat).name)};</b><div class="mut">Το είχες βάλει για ${dmy(x.date)}, ${{card:"με κάρτα",cash:"με μετρητά",iris:"με IRIS"}[x.pay]}.</div>
+  ()=>(S.planned||[]).filter(x=>x.date<=today()&&(x.snooze||"")<=today()).map(x=>{const id=esc(x.id);return {key:`plan:${x.id}:${x.date}`,unread:true,html:()=>`<div class="card note"><b>Πλήρωσες: ${esc(x.name||cat(x.cat).name)};</b><div class="mut">Το είχες βάλει για ${dmy(x.date)}, ${{card:"με κάρτα",cash:"με μετρητά",iris:"με IRIS"}[x.pay]}.</div>
     <input class="amt" type="text" inputmode="decimal" aria-label="Ποσό σε ευρώ" value="${shown(x.amount)}"><div class="row"><button onclick="snoozePlan('${id}')">Θύμισέ μου αύριο</button><button class="p" onclick="payPlan('${id}',num(this.closest('.note').querySelector('input').value))">Ναι</button></div><div class="mut"><span class="link" style="cursor:pointer" onclick="openPlan('${id}')">Αλλαγή ή διαγραφή</span></div></div>`}}),
   ()=>(S.jars||[]).filter(jarDone).map(j=>({id:`jar:${j.id}:${j.target}`,html:()=>`<div class="card note"><b>Τα μάζεψες: ${esc(j.name)}</b><div class="mut">Έχεις ${eur(j.cash+j.card)}. Όταν το αγοράσεις, πάτα εδώ για να μπει στα έξοδα. Αν όχι ακόμα, σε περιμένει στον Κουμπαρά.</div><div class="row" style="margin-top:12px"><button class="p" onclick="buyJar('${esc(j.id)}')">Το αγόρασα</button></div></div>`})),
   ()=>{const m=prevMonth(),y=m.slice(0,4),w=Object.values((S.pay_all||{})[m]||{}).some(v=>v>0);if(!w&&!mexp(m).length)return [];
@@ -1514,12 +1518,19 @@ const NOTICES=[
       <div class="row" style="margin-top:12px">${m.endsWith("-12")?`<button onclick="closeForm();openStory('${y}')">Όλο το ${y}</button>`:""}<button class="p" onclick="closeForm();openStory('${m}')">Δες την</button></div></div>`}}]},
   limits,
   ()=>S.expenses.filter(e=>e.id.startsWith("rec:")&&e.date<=today()&&daysBetween(e.date,today())<=14).reverse().map(e=>({id:e.id,html:()=>`<div class="card note"><div class="row"><b>${esc(e.note)}</b><b>${eur(e.amount)}</b></div><div class="mut">Μπήκε αυτόματα στις ${dmy(e.date)}.</div><div class="row"><button style="color:var(--bad)" onclick="editExp('${esc(e.id)}');delExp()">Διαγραφή</button><button onclick="editExp('${esc(e.id)}')">Άνοιγμα</button></div></div>`})),
-  ()=>NEWS.map(n=>({unread:newer(n.v,localStorage.wt_news),html:()=>`<div class="card note"><b>${newer(n.v,localStorage.wt_news)?'<i class="dot" style="background:#e5804f"></i>':""}Τι νέο έχει η ${n.v}</b><ul>${n.t.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`}))];
-const notices=()=>{const s=seen();return NOTICES.flatMap(f=>f()).map(x=>x.id?{...x,unread:!s[x.id]}:x)};
+  ()=>!NEWS_ON?[]:NEWS.map(n=>({key:"news:"+n.v,unread:newer(n.v,localStorage.wt_news),html:()=>`<div class="card note"><b>${newer(n.v,localStorage.wt_news)?'<i class="dot" style="background:#e5804f"></i>':""}Τι νέο έχει η ${n.v}</b><ul>${n.t.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`}))];
+const notices=()=>{const s=seen(),h=S.hidden||{};return NOTICES.flatMap(f=>f()).map(x=>x.id?{...x,key:x.id,unread:!s[x.id]}:x).filter(x=>!h[x.key])};
 function drawBell(){const n=notices().filter(x=>x.unread).length,b=$("#bell");b.style.display=setPage?"none":"";b.setAttribute("aria-label",n?`Ειδοποιήσεις, ${n} νέες`:"Ειδοποιήσεις");$("#bell i").textContent=n>9?"9+":n||"";$("#bell i").style.display=n?"":"none";
   if(localStorage.wt_push){if(navigator.setAppBadge)(n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{});pushSoon()}}
+const NONOTES=`<div class="empty mut"><b>Τίποτα καινούργιο</b>Θα δεις εδώ πληρωμές, όρια και νέα.</div>`;
+// διώχνει μία ειδοποίηση ή όλες. Όσες ζητούν απάντηση δεν χάνονται: μένουν στις εκκρεμείς πληρωμές και στο «Έχεις να πληρώσεις»
+function hideNotes(el,dir=1){const els=el?[el]:[...document.querySelectorAll("#notes .nw")],ids=els.map(e=>e.dataset.key);if(!ids.length)return;
+  const ask=ids.some(k=>k.startsWith("pay:")),plan=ids.some(k=>k.startsWith("plan:"));
+  els.forEach(e=>{e.style.pointerEvents="none";const h=e.offsetHeight,from=e.style.transform||"none";e.animate([{transform:from,opacity:1,height:h+"px"},{transform:`translateX(${dir*110}%)`,opacity:0,height:h+"px",offset:.6},{transform:`translateX(${dir*110}%)`,opacity:0,height:"0px"}],{duration:300,easing:"ease-out",fill:"forwards"}).onfinish=()=>{e.remove();const n=$("#notes");if(n&&!n.querySelector(".nw")){n.innerHTML=NONOTES;const c=$("#modal .sbar .pill:not(.go)");if(c)c.style.visibility="hidden"}}});
+  act({op:"hide_note",ids,date:today()});
+  toast(ask?"Η πληρωμή μένει στη «Δουλειά»":plan?"Μένει στο «Έχεις να πληρώσεις»":ids.length>1?"Καθάρισαν όλες":"Έφυγε",()=>{act({op:"show_note",ids});if($("#notes"))openBell()})}
 function openBell(){const l=notices();
-  sheet(`<div class="sbar"><span style="width:80px"></span><b>Ειδοποιήσεις</b><button class="pill go" onclick="closeForm()">Τέλος</button></div>`+l.map(x=>x.html()).join(""));
+  sheet(`<div class="sbar">${l.length?`<button class="pill" onclick="hideNotes()">Καθάρισμα</button>`:`<span style="width:80px"></span>`}<b>Ειδοποιήσεις</b><button class="pill go" onclick="closeForm()">Τέλος</button></div><div id="notes">${l.map(x=>`<div class="nw" data-key="${esc(x.key)}">${x.html()}<button class="nx" aria-label="Διώξε την ειδοποίηση" onclick="hideNotes(this.parentNode)">✕</button></div>`).join("")||NONOTES}</div>`);
   localStorage.wt_news=APP_V;localStorage.wt_seen=JSON.stringify(Object.fromEntries(l.filter(x=>x.id).map(x=>[x.id,1])));drawBell()}
 // ---- ειδοποιήσεις στο κινητό: στο cloud πάνε μόνο οι ώρες, τα κείμενα μένουν εδώ για το sw.js ----
 const PUSH_KEY="BP0ns9jY9exkU6dEBf06Xv-hMufRO_ZAIXQz2IYFxfL35czoZdmW17RWA1N4LnnBrFuU5-793SKyJYbheGLTA9s";
@@ -1529,9 +1540,9 @@ function pushPlan(){const out=[],add=(d,t)=>{const at=new Date(d+"T10:00:00").ge
   // πληρωμές: περασμένος και τωρινός μήνας, και με βάρδιες που δεν έγιναν ακόμα
   const rows=payRows(""),coming=new Set(Object.entries((S.work||{}).cal_days||{}).filter(([d])=>d.startsWith(m)).flatMap(([,l])=>l));
   coming.forEach(job=>{if(!rows.some(r=>r.id===job+"|"+m))rows.push({id:job+"|"+m,job,month:m,expected:1})});
-  rows.forEach(r=>{const p=((S.jobs||{})[r.job]||{}).payday,c=(S.paychecks||{})[r.id];if(!p||r.paid||(c&&c.n>=2)||r.month<prevMonth())return;const d=askDay(p,r.month);if(d>=p.since)add(c?c.next:d,"Πληρώθηκες;")});
+  rows.forEach(r=>{const p=((S.jobs||{})[r.job]||{}).payday,c=(S.paychecks||{})[r.id];if(!p||r.paid||(c&&c.n>=2)||r.month<prevMonth()||(S.hidden||{})["pay:"+r.id])return;const d=askDay(p,r.month);if(d>=p.since)add(c?c.next:d,"Πληρώθηκες;")});
   if(S.expenses.length||Object.keys(S.jobs||{}).length)for(let i=1;i<=12;i++){const d=new Date();add(iso(new Date(d.getFullYear(),d.getMonth()+i,1,12)),"Η ανασκόπηση του μήνα σου είναι έτοιμη")}
-  (S.planned||[]).forEach(x=>add(x.snooze>x.date?x.snooze:x.date,"Έχεις να πληρώσεις κάτι"));
+  (S.planned||[]).filter(x=>!(S.hidden||{})[`plan:${x.id}:${x.date}`]).forEach(x=>add(x.snooze>x.date?x.snooze:x.date,"Έχεις να πληρώσεις κάτι"));
   (S.recurring||[]).filter(r=>!r.stopped&&r.next).forEach(r=>{let d=r.next;for(let i=0;i<6&&d;i++){add(d,"Μπαίνει έξοδο από τα επαναλαμβανόμενα");d=WT.nextDue(r.start,r.every,addDays(d,1))}});
   return out.sort((a,b)=>a.at-b.at||a.t.localeCompare(b.t)).slice(0,60)}
 const savePlan=l=>new Promise((ok,no)=>{const r=indexedDB.open("buckme",1);r.onupgradeneeded=()=>r.result.createObjectStore("k");r.onerror=()=>no(r.error);r.onsuccess=()=>{const t=r.result.transaction("k","readwrite");t.objectStore("k").put(l,"plan");t.oncomplete=()=>{r.result.close();ok()};t.onerror=()=>no(t.error)}});
@@ -1572,7 +1583,7 @@ const IC={"home": "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"
 const TABS=[["home",IC.home,"Αρχική"],["exp",IC.exp,"Έξοδα"],["stats",IC.stats,"Στατιστικά"],["work",IC.work,"Δουλειά"],["set",IC.set,"Ρυθμίσεις"]];
 const V={home:viewHome,exp:viewExp,stats:viewStats,work:viewWork,set:viewSet};
 function render(){
-  recMemo=null;
+  recMemo=null;if(swiping){renderLater=true;return}renderLater=false;
   const y=window.scrollY;if(tab!=="set"){CD=null;JD=null;setPage=null}
   $("#title").innerHTML=tab==="home"?'<img class="logo" src="icon.svg?v=3" alt="">BuckMe':TABS.find(t=>t[0]===tab)[2];
   $("#st").textContent=(online?"":"offline · ")+(Q.length?Q.length+" σε αναμονή":"");
@@ -1597,6 +1608,7 @@ function go(k){
   if(k===tab&&!setPage){window.scrollTo({top:0,behavior:"smooth"});drawNav();return} // δεύτερο πάτημα στην ίδια καρτέλα: πάνω πάνω
   tab=k;setPage=null;JD=null;CD=null;window.scrollTo(0,0);render();const to=tabIndex();
   if(from===to)return;
+  if(quiet)return;
   const pill=$("#pill");pill.classList.add("moving");clearTimeout(stretch);stretch=setTimeout(()=>pill.classList.remove("moving"),190);
   $("#app").animate([{opacity:0,transform:`translateX(${to>from?18:-18}px)`},{opacity:1,transform:"none"}],{duration:260,easing:"cubic-bezier(.25,.9,.3,1)"});
 }
@@ -1615,18 +1627,42 @@ addEventListener("popstate",e=>{
   if(histBusy){histBusy=false;return syncHist()}
   const d=(e.state&&e.state.d)||0;for(let g=0;depth()>d&&g<9;g++)stepBack();syncHist()});
 new MutationObserver(syncHist).observe(document.body,{childList:true});
-// ---- swipe δεξιά/αριστερά: αλλάζει καρτέλα. Οι άκρες της οθόνης μένουν για το «πίσω» του κινητού ----
-(()=>{const app=$("#app");let s=null;
-  const drop=()=>{const x=s&&s.on?s.x:0;s=null;app.style.transform="";return x};
-  app.addEventListener("touchstart",e=>{if(e.touches.length>1){drop();return}
-    const t=e.touches[0];s=t.clientX<28||t.clientX>innerWidth-28||e.target.closest("input,select,textarea")?null:{x0:t.clientX,y0:t.clientY,t:Date.now(),x:0,on:false}},{passive:true});
+// ---- swipe δεξιά/αριστερά: η σελίδα ακολουθεί το δάχτυλο και η διπλανή μπαίνει μαζί της. Οι άκρες μένουν για το «πίσω» του κινητού ----
+let quiet=false,swiping=false,renderLater=false; // quiet: η αλλαγή έγινε με το δάχτυλο, δεν χρειάζεται δεύτερη κίνηση. swiping: όσο σέρνεις, η σελίδα δεν ξαναγράφεται από κάτω σου
+(()=>{const app=$("#app"),top=$(".top"),pill=()=>$("#pill").style,EASE="cubic-bezier(.22,.75,.25,1)";let s=null,ending=null,raf=0;
+  const T=x=>`translate3d(${x}px,0,0)`;
+  // ένα στρώμα σε όλη την οθόνη, με τα ίδια περιθώρια με τη σελίδα
+  function layer(id,shift=0){const el=document.createElement("div"),cs=getComputedStyle(document.body);el.className="slide-layer";el.id=id;el.inert=true;el.innerHTML=`<div style="padding:${cs.paddingTop} ${cs.paddingRight} 0 ${cs.paddingLeft};margin-top:${-shift}px"></div>`;return el}
+  // η διπλανή σελίδα, έτοιμη δίπλα στην τωρινή
+  function neighbour(dir){const i=tabIndex();let k="",page=null,html="",title="";
+    if(setPage){if(dir<0)return null;page=parentPage(setPage);k="set";const was=setPage;setPage=page;try{html=viewSet()}finally{setPage=was}title={cats:"Κατηγορίες",jobs:"Δουλειές"}[page]||"Ρυθμίσεις"}
+    else{const t=TABS[i-dir];if(!t)return null;k=t[0];html=V[k]();title=k==="home"?'<img class="logo" src="icon.svg?v=3" alt="">BuckMe':t[2]}
+    const el=layer("peek");el.firstChild.innerHTML=`<div class="top"><h1>${title}</h1>${page?"":$("#bell").outerHTML.replace(/ id="bell"/,' class="bell"').replace(/ onclick="[^"]*"/,"")}</div><div class="pkapp">${html}</div>`;
+    app.after(el);return {el,go:()=>{quiet=true;try{setPage?stepBack():go(k)}finally{quiet=false}}}}
+  function put(x){app.style.transform=top.style.transform=T(x);if(s.n)s.n.el.style.transform=T(x-s.dir*innerWidth);if(!setPage)pill().transform=`translateX(${(tabIndex()-x/innerWidth*(s.n?1:.4))*100}%)`}
+  function settle(commit,v){const c=s,W=innerWidth,moving=[];cancelAnimationFrame(raf);s=null;swiping=false;
+    const ms=Math.max(140,Math.min(300,Math.abs((commit?c.dir*W:0)-c.x)/Math.max(Math.abs(v),.9)));
+    let from=c.x,ghost=null;
+    if(commit){ // η νέα σελίδα γίνεται αμέσως η πραγματική, και η παλιά φεύγει ως εικόνα: το επόμενο swipe δουλεύει και πριν τελειώσει η κίνηση
+      ghost=layer("ghost",scrollY);const h=top.cloneNode(true);h.querySelectorAll("[id]").forEach(e=>{if(e.id==="bell")e.className="bell";e.removeAttribute("id")});const old=document.createElement("div");old.className="pkapp";old.append(...app.childNodes);ghost.firstChild.append(h,old);app.after(ghost);
+      from=c.x-c.dir*W;c.n.go()}
+    for(const e of [app,top]){e.style.transform="";moving.push(e.animate([{transform:T(from)},{transform:"none"}],{duration:ms,easing:EASE}))}
+    if(ghost)moving.push(ghost.animate([{transform:T(c.x)},{transform:T(c.dir*W)}],{duration:ms,easing:EASE,fill:"forwards"}));
+    else if(c.n)moving.push(c.n.el.animate([{transform:T(c.x-c.dir*W)},{transform:T(-c.dir*W)}],{duration:ms,easing:EASE,fill:"forwards"}));
+    if(ghost&&c.n)c.n.el.remove();
+    pill().transition=`transform ${ms}ms ${EASE}`;pill().transform=`translateX(${tabIndex()*100}%)`;
+    ending=()=>{ending=null;moving.forEach(a=>a.cancel());if(ghost)ghost.remove();if(c.n)c.n.el.remove();for(const e of [app,top])e.style.willChange="";pill().transition="";if(renderLater)render()};
+    const mine=ending;moving[0].onfinish=()=>{if(ending===mine)ending()}}
+  app.addEventListener("touchstart",e=>{if(ending)ending();if(s){if(s.on)settle(false,0);s=null;return}if(e.touches.length>1)return;
+    const t=e.touches[0];if(t.clientX<28||t.clientX>innerWidth-28||e.target.closest("input,select,textarea"))return;s={x0:t.clientX,y0:t.clientY,x:0,on:false,h:[[e.timeStamp,t.clientX]]}},{passive:true});
   app.addEventListener("touchmove",e=>{if(!s)return;const t=e.touches[0],dx=t.clientX-s.x0,dy=t.clientY-s.y0;
-    if(!s.on){if(Math.abs(dy)>10&&Math.abs(dy)>=Math.abs(dx)){s=null;return}if(Math.abs(dx)<12)return;s.on=true;clearTimeout(holdTimer)}
-    const i=tabIndex(),can=setPage?dx>0:dx<0?i<TABS.length-1:i>0;s.x=dx;s.can=can;app.style.transform=`translateX(${dx*(can?.6:.15)}px)`},{passive:true});
-  app.addEventListener("touchend",()=>{if(!s)return;const {can,t,on}=s,at=app.style.transform,dx=drop();if(!on)return;
-    if(can&&(Math.abs(dx)>innerWidth*.25||(Math.abs(dx)>45&&Math.abs(dx)/(Date.now()-t)>.45)))setPage?stepBack():go(TABS[tabIndex()+(dx<0?1:-1)][0]);
-    else app.animate([{transform:at},{transform:"none"}],{duration:220,easing:"cubic-bezier(.3,1.2,.5,1)"})});
-  app.addEventListener("touchcancel",drop);
+    if(!s.on){if(Math.abs(dy)>8&&Math.abs(dy)>=Math.abs(dx)*.9){s=null;return}if(Math.abs(dx)<9)return;
+      s.on=swiping=true;s.dir=dx>0?1:-1;s.x0+=s.dir*9;clearTimeout(holdTimer);app.style.willChange=top.style.willChange="transform";pill().transition="none";s.n=neighbour(s.dir)}
+    s.h.push([e.timeStamp,t.clientX]);if(s.h.length>6)s.h.shift();let x=t.clientX-s.x0;x=s.dir>0?Math.max(0,x):Math.min(0,x); // μέχρι να αφήσεις, κινείται μόνο προς τη σελίδα που άνοιξε
+    s.x=s.n?x:x*.22;cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>s&&s.on&&put(s.x))},{passive:true});
+  const up=e=>{if(!s)return;if(!s.on){s=null;return}const h=s.h.filter(p=>e.timeStamp-p[0]<120),a=h[0],b=h[h.length-1],v=h.length>1&&b[0]>a[0]?(b[1]-a[1])/(b[0]-a[0]):0,f=v*s.dir;
+    settle(e.type==="touchend"&&!!s.n&&(f>.3||(Math.abs(s.x)>innerWidth*.4&&f>-.15)),v)};
+  app.addEventListener("touchend",up);app.addEventListener("touchcancel",up);
 })();
 // σύρσιμο της ένδειξης με το δάχτυλο
 (()=>{const nav=$("#nav");let x0=null,drag=false,skip=0;
@@ -1647,7 +1683,7 @@ document.addEventListener("touchstart",()=>{},{passive:true});  // ενεργο�
 (()=>{const m=$("#modal");let d=null;
   m.addEventListener("touchstart",e=>{const sh=e.target.closest(".sheet");if(!sh)return;const y=e.touches[0].clientY,head=y-sh.getBoundingClientRect().top<72;
     if(!head&&(sh.scrollTop>0||e.target.closest("input,select")))return;d={sh,y,t:Date.now(),dy:0,on:false}},{passive:true});
-  m.addEventListener("touchmove",e=>{if(!d)return;const dy=e.touches[0].clientY-d.y;
+  m.addEventListener("touchmove",e=>{if(!d)return;if(noteSwipe){d=null;return}const dy=e.touches[0].clientY-d.y;
     if(!d.on){if(dy>8&&d.sh.scrollTop<=0)d.on=true;else{if(dy<-6)d=null;return}}
     e.preventDefault();d.dy=Math.max(0,dy);d.sh.style.transform=`translateY(${d.dy}px)`},{passive:false});
   const end=()=>{if(!d)return;const {sh,dy,t,on}=d;d=null;if(!on)return;
@@ -1655,6 +1691,16 @@ document.addEventListener("touchstart",()=>{},{passive:true});  // ενεργο�
     else{sh.style.transform="";sh.animate([{transform:`translateY(${dy}px)`},{transform:"none"}],{duration:260,easing:"cubic-bezier(.3,1.3,.5,1)"})}};
   m.addEventListener("touchend",end);m.addEventListener("touchcancel",end);
 })();
+// swipe σε ειδοποίηση, δεξιά ή αριστερά: τη διώχνει. Είναι μέσα στο παράθυρο, οπότε δεν αλλάζει καρτέλα
+let noteSwipe=false;
+(()=>{const m=$("#modal");let s=null;const back=()=>{const e=s&&s.on&&s.el;s=null;noteSwipe=false;if(e){const t=e.style.transform;e.style.transform="";e.animate([{transform:t},{transform:"none"}],{duration:200,easing:"ease-out"})}};
+  m.addEventListener("touchstart",e=>{const el=e.target.closest(".nw");if(!el||e.touches.length>1||e.target.closest("input"))return back();const t=e.touches[0];s={el,x:t.clientX,y:t.clientY,t:Date.now(),dx:0,on:false}},{passive:true});
+  m.addEventListener("touchmove",e=>{if(!s)return;const t=e.touches[0],dx=t.clientX-s.x,dy=t.clientY-s.y;
+    if(!s.on){if(Math.abs(dy)>10&&Math.abs(dy)>=Math.abs(dx)){s=null;return}if(Math.abs(dx)<10)return;s.on=noteSwipe=true}
+    s.dx=dx;s.el.style.transform=`translateX(${dx}px)`;s.el.style.opacity=Math.max(.3,1-Math.abs(dx)/innerWidth)},{passive:true});
+  m.addEventListener("touchend",()=>{if(!s)return;const {el,dx,t,on}=s;if(!on){s=null;return}el.style.opacity="";
+    if(Math.abs(dx)>innerWidth*.3||(Math.abs(dx)>40&&Math.abs(dx)/(Date.now()-t)>.5)){s=null;noteSwipe=false;hideNotes(el,dx<0?-1:1)}else back()});
+  m.addEventListener("touchcancel",back)})();
 function fitSheet(){const v=window.visualViewport,m=$("#modal .modal");if(v&&m){m.style.height=v.height+"px";m.style.top=v.offsetTop+"px"}}
 if(window.visualViewport){visualViewport.addEventListener("resize",()=>{fitSheet();const a=document.activeElement;if(a&&a.closest("#modal"))a.scrollIntoView({block:"nearest"})});visualViewport.addEventListener("scroll",fitSheet)}
 let sheetOpen=false;

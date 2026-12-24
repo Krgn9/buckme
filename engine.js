@@ -357,6 +357,10 @@ const WT = (() => {
         if (!/^\d{4}-\d\d-\d\d$/.test(e.date)) throw new Error("Άκυρη ημερομηνία");
         d.planned = upsert(d.planned, { id: T(e.id, 30), name: T(e.name, 200), amount: Math.max(0, N2(F(e.amount))), cat: T(e.cat || "other", 40), pay: ["card", "cash", "iris"].includes(e.pay) ? e.pay : "card", date: e.date, snooze: T(e.snooze, 10), reimb_job: T(e.reimb_job, 60) }, ["date", "id"]);
       }
+      else if (t === "hide_note" || t === "show_note") { // ειδοποιήσεις που έδιωξες, σε όλες τις συσκευές
+        const h = { ...(d.hidden || {}) }; for (const id of (op.ids || []).slice(0, 200)) if (t === "hide_note") h[T(id, 160)] = T(op.date, 10); else delete h[T(id, 160)];
+        d.hidden = Object.fromEntries(Object.entries(h).sort((a, b) => a[1] < b[1] ? 1 : a[1] > b[1] ? -1 : a[0] < b[0] ? -1 : 1).slice(0, 400));
+      }
       else if (t === "del_plan") d.planned = (d.planned || []).filter(x => x.id !== op.id);
       else if (t === "del_rec") d.recurring = (d.recurring || []).filter(x => x.id !== op.id);
       else if (t === "rec_charge") { // μπαίνει μία φορά: αν σβήσεις τη χρέωση δεν ξαναγράφεται, γιατί το next έχει ήδη προχωρήσει
@@ -384,7 +388,7 @@ const WT = (() => {
   // Όλες οι συσκευές εφαρμόζουν τις ίδιες αλλαγές με την ίδια σειρά, άρα καταλήγουν στα ίδια δεδομένα και δεν χάνεται εγγραφή.
   const emptyDb = () => ({ categories: DEFAULT_CATS.map(([id, name, color]) => ({ id, name, color })), expenses: [], goals: {}, tips: [] });
   const syncState = () => rd("wt_sync", null);
-  const RULES = 6; // αυξάνεται όταν το applyOps μαθαίνει νέα πεδία: οι συσκευές ξαναδιαβάζουν όλο το ιστορικό, γιατί η παλιά έκδοση τα είχε πετάξει
+  const RULES = 7; // αυξάνεται όταν το applyOps μαθαίνει νέα πεδία: οι συσκευές ξαναδιαβάζουν όλο το ιστορικό, γιατί η παλιά έκδοση τα είχε πετάξει
   function enqueue(ops) { const st = syncState(); if (st) { st.pend.push(...ops); wr("wt_sync", st) } }
   function applyAll(d, ops) { for (const op of ops) { try { if (op.op === "restore") d = clone(op.db); else applyOps(d, [op]) } catch (e) { console.warn("sync op", op && op.op, e) } } return d }
   const te = new TextEncoder(), td = new TextDecoder(), A32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
@@ -472,7 +476,7 @@ const WT = (() => {
     const ty = parts(Date.now(), tz).y, payAll = {}; // ο Δεκέμβρης πληρώνεται τον Γενάρη: οι πληρωμές θέλουν πάντα και την προηγούμενη χρονιά
     for (const y of [ty - 1, ty]) { try { Object.assign(payAll, (y === year && work.pay_months ? work : summarize(c, y, text || "", all)).pay_months) } catch (e) {} }
     const J = all.jobs;
-    return { categories: d.categories, expenses: d.expenses, goals: d.goals, work, tips: d.tips || [], assign: all.assign, job_options: options, checkins: d.checkins || [], marks: d.marks || [], money: d.money || [], jars: d.jars || [], transfers: d.transfers || [], sources: d.sources, debts: d.debts || [], quick: d.quick || [], pays: d.pays || [], manual_shifts: all.manual_shifts, recurring: d.recurring || [], planned: d.planned || [], deposits: d.deposits || [], paychecks: d.paychecks || {}, pay_all: payAll,
+    return { categories: d.categories, expenses: d.expenses, goals: d.goals, work, tips: d.tips || [], assign: all.assign, job_options: options, checkins: d.checkins || [], marks: d.marks || [], money: d.money || [], jars: d.jars || [], transfers: d.transfers || [], sources: d.sources, debts: d.debts || [], quick: d.quick || [], pays: d.pays || [], manual_shifts: all.manual_shifts, recurring: d.recurring || [], planned: d.planned || [], deposits: d.deposits || [], hidden: d.hidden || {}, paychecks: d.paychecks || {}, pay_all: payAll,
       reimb_jobs: Object.keys(J).filter(n => J[n].reimburse), jobs: J, ignore_titles: all.ignore_titles, tip_jobs: Object.keys(J).filter(n => J[n].tips) };
   }
   async function api(path, body) {

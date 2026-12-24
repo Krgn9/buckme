@@ -1,6 +1,6 @@
 // Cache της σελίδας ώστε να ανοίγει και χωρίς σύνδεση. Τα δεδομένα μένουν στο localStorage της συσκευής.
-const VERSION = "2.0";
-const C = "wt-v70", FILES = ["./", "index.html", "engine.js?v=2.0", "manifest.json", "icon.svg?v=3", "icon-180.png?v=3", "icon-512.png?v=3"];
+const VERSION = "2.1";
+const C = "wt-v71", FILES = ["./", "index.html", "engine.js?v=2.1", "manifest.json", "icon.svg?v=3", "icon-180.png?v=3", "icon-512.png?v=3"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {
