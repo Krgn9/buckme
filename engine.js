@@ -425,6 +425,8 @@ const WT = (() => {
     const go = () => navigator.locks ? navigator.locks.request("wt_sync", () => round(create)) : round(create);
     return running = go().finally(() => { running = null });
   }
+  // ειδοποιήσεις στο κινητό: στέλνονται μόνο ώρες, όχι κείμενα (cloud/worker.js)
+  async function push(token, body) { const r = await fetch(CLOUD + "/push", { method: "POST", signal: AbortSignal.timeout(20000), headers: { "content-type": "application/json", authorization: "Bearer " + token }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); if (!r.ok || j.ok === false) throw new Error("HTTP " + (j.status || r.status)); return j }
   const keepCopy = () => { try { localStorage.setItem("wt_before_sync", exportAll()) } catch (e) {} };
   const syncedCfg = () => { const c = rd("wt_cfg", {}), o = {}; for (const k of ["ics_url", "all_day_hours", "timezone"]) if (c[k] !== undefined) o[k] = c[k]; return o };
   const everything = () => [{ op: "restore", db: { ...clone(loadData()), cfg: syncedCfg() } }];
@@ -469,5 +471,5 @@ const WT = (() => {
     const { start_date, ...c } = o.cfg || {}; // παλιά αντίγραφα είχαν όριο έναρξης, δεν υπάρχει πια
     wr("wt_db", o.db); wr("wt_cfg", c); enqueue(everything());
   }
-  return { api, applyOps, nextDue, payAt, sync: { state: syncState, run: cloudSync, start: startSync, check: checkCode, join: joinSync, stop: stopSync, wipe: wipeSync, readCode }, cfg, setCfg, setIcs, exportAll, importAll, _t: { norm, parseTitle, expand, parseEvents, parseDt, fromLocal, parts, summarize, applyOps, resolveJob } };
+  return { api, applyOps, nextDue, payAt, push, sync: { state: syncState, run: cloudSync, start: startSync, check: checkCode, join: joinSync, stop: stopSync, wipe: wipeSync, readCode }, cfg, setCfg, setIcs, exportAll, importAll, _t: { norm, parseTitle, expand, parseEvents, parseDt, fromLocal, parts, summarize, applyOps, resolveJob } };
 })();

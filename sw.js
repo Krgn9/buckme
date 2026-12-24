@@ -1,6 +1,6 @@
 // Cache της σελίδας ώστε να ανοίγει και χωρίς σύνδεση. Τα δεδομένα μένουν στο localStorage της συσκευής.
-const VERSION = "1.5";
-const C = "wt-v58", FILES = ["./", "index.html", "engine.js?v=1.5", "manifest.json", "icon.svg?v=3", "icon-180.png?v=3", "icon-512.png?v=3"];
+const VERSION = "1.6";
+const C = "wt-v59", FILES = ["./", "index.html", "engine.js?v=1.6", "manifest.json", "icon.svg?v=3", "icon-180.png?v=3", "icon-512.png?v=3"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {
@@ -9,3 +9,12 @@ self.addEventListener("fetch", e => {
   e.respondWith(fetch(e.request).then(r => { const cp = r.clone(); caches.open(C).then(c => c.put(e.request, cp)); return r; })
     .catch(() => caches.match(e.request)));
 });
+// ---- ειδοποιήσεις: το cloud στέλνει μόνο ένα «ξύπνα», το κείμενο υπάρχει ήδη εδώ (IndexedDB, το γράφει η εφαρμογή) ----
+const plan = () => new Promise(ok => { const r = indexedDB.open("buckme", 1); r.onupgradeneeded = () => r.result.createObjectStore("k"); r.onerror = () => ok([]);
+  r.onsuccess = () => { try { const g = r.result.transaction("k").objectStore("k").get("plan"); g.onsuccess = () => ok(g.result || []); g.onerror = () => ok([]) } catch (e) { ok([]) } } });
+self.addEventListener("push", e => e.waitUntil(plan().then(l => {
+  const now = Date.now(), due = l.filter(x => x.at <= now + 300000 && x.at > now - 86400000), at = Math.max(0, ...due.map(x => x.at)), t = [...new Set(due.filter(x => x.at === at).map(x => x.t))]; // ό,τι ορίστηκε για την πιο πρόσφατη ώρα
+  return self.registration.showNotification("BuckMe", { body: t.join("\n") || "Έχεις μια ειδοποίηση", icon: "icon-192.png?v=3", badge: "icon-192.png?v=3", tag: "buckme", renotify: true });
+})));
+self.addEventListener("notificationclick", e => { e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(cs => { const c = cs.find(x => x.url.startsWith(self.registration.scope)); if (c) { c.postMessage("bell"); return c.focus() } return self.clients.openWindow("./#bell") })) });

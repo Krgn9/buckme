@@ -5,3 +5,5 @@ node_modules/
 .cloudflare/
 cloud/package-lock.json
 .wrangler/
+.dev.vars
+secrets*.json

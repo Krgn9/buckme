@@ -5,7 +5,7 @@ export default defineConfig({
     name: "buckme",
     entrypoint: "./worker.js",
     compatibilityDate: "2026-12-17",
-    env: { LIMIT: bindings.rateLimit({ namespace: "4201", simple: { limit: 120, period: 60 } }) },
-    exports: { SyncBox: exports.durableObject({ storage: "sqlite" }) },
+    env: { VAPID: bindings.secret(), LIMIT: bindings.rateLimit({ namespace: "4201", simple: { limit: 120, period: 60 } }) },
+    exports: { SyncBox: exports.durableObject({ storage: "sqlite" }), PushBox: exports.durableObject({ storage: "sqlite" }) },
   },
 });

@@ -206,7 +206,7 @@ html,body{overflow-x:clip}
 <nav id="nav"></nav>
 <div id="modal"></div>
 <div id="bar"><span></span></div>
-<script src="engine.js?v=1.5"></script>
+<script src="engine.js?v=1.6"></script>
 <script>
 "use strict";
 // ---- παράθυρα της εφαρμογής (στη θέση των alert/confirm/prompt του browser) ----
@@ -1022,6 +1022,8 @@ function viewSet(){
     <div class="li go" onclick="openSet('recs')">${ico("#ec4899",'<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>')}<span class="t">Επαναλαμβανόμενα έξοδα<small>Ενοίκιο, συνδρομές</small></span><span class="v">${(S.recurring||[]).filter(r=>!r.stopped).length||""}</span></div>
     <div class="li go" onclick="openSet('goals')">${ico("#22c55e",'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>')}<span class="t">Στόχοι και όρια</span><span class="v">${goals(month).cap?eur(goals(month).cap):""}</span></div>
     <div class="li go" onclick="openSet('assign')">${ico("#64748b",'<path d="M9 11l3 3 8-8"/><path d="M20 12v7H4V5h11"/>')}<span class="t">Αναθέσεις</span><span class="v">${((S.work&&S.work.pending)||[]).length?((S.work.pending).length+" σε αναμονή"):Object.keys(S.assign||{}).length}</span></div></div>
+  <div class="list"><div class="li"><span class="t">Ειδοποιήσεις στο κινητό<small>${pushState()?"Πληρωμές, συνδρομές και ανασκόπηση, στις 10 το πρωί":"Και με κλειστή εφαρμογή"}</small></span><input type="checkbox" aria-label="Ειδοποιήσεις στο κινητό" ${pushState()?"checked":""} onchange="this.checked?pushOn():pushOff()"></div>
+    ${pushState()?`<div class="li act" onclick="sendPlan(true).catch(()=>say('Δεν στάλθηκε. Έλεγξε τη σύνδεσή σου.'))">Στείλε μου μια δοκιμαστική</div>`:""}</div>
   <div class="list"><div class="li"><span class="t">Παρακολούθηση τζόγου<small>Μέρες χωρίς τζόγο, μετάλλια, προειδοποίηση</small></span><input type="checkbox" ${GB()?"checked":""} onchange="setGamble(this.checked)"></div>
     <div class="li go" onclick="window.open('https://github.com/Krgn9/buckme#readme','_blank','noopener')"><span class="t">Οδηγίες<small>Όλες οι λειτουργίες, βήμα βήμα</small></span></div>
     <div class="li" onclick="checkUpdate()"><span class="t">Έλεγχος ενημέρωσης<small>Έκδοση ${APP_V}</small></span></div></div>
@@ -1082,13 +1084,13 @@ async function leaveSync(){if(await ask("Διακοπή συγχρονισμού
 async function wipeSync(){if(await ask("Διαγραφή από το cloud;","Διαγραφή","Σταματά ο συγχρονισμός σε όλες τις συσκευές. Τα δεδομένα μένουν στην καθεμία."))busySync(async()=>{await WT.sync.wipe();render()})}
 function saveBefore(){saveFile("buckme-prin-"+today()+".json",localStorage.wt_before_sync)}
 // -- έκδοση και ενημέρωση --
-const APP_V="1.5";
+const APP_V="1.6";
 function setGamble(on){localStorage.wt_gamble=on?"1":"0";
   if(on&&!S.categories.some(c=>c.id==="bet")){const cats=cloneCats(),i=cats.findIndex(c=>c.id==="other");cats.splice(i<0?cats.length:i,0,{id:"bet",name:"Τζόγος",color:"#f97316"});act({op:"set_categories",cats})} // χωρίς αυτή την κατηγορία δεν υπάρχει τι να παρακολουθήσει
   else render()}
 async function remoteVer(){return ((await (await fetch("sw.js",{cache:"no-store"})).text()).match(/VERSION = "([^"]+)"/)||[])[1]||""}
-async function applyUpdate(){ // καθαρίζει την cache της εφαρμογής και ξαναφορτώνει. Τα δεδομένα σου (localStorage) δεν πειράζονται
-  try{for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch(e){}
+async function applyUpdate(){ // δεν κάνουμε unregister, γιατί θα έσβηνε και τις ειδοποιήσεις του κινητού. Καθαρίζει την cache της εφαρμογής και ξαναφορτώνει. Τα δεδομένα σου (localStorage) δεν πειράζονται
+  try{for(const r of await navigator.serviceWorker.getRegistrations())await r.update();for(const k of await caches.keys())await caches.delete(k)}catch(e){}
   location.reload()}
 async function checkUpdate(){try{const v=await remoteVer();if(v&&v!==APP_V){if(await ask("Υπάρχει νέα έκδοση ("+v+")","Ενημέρωση","Τα δεδομένα σου δεν χάνονται."))applyUpdate()}else say("Έχεις την τελευταία έκδοση ("+APP_V+").")}catch(e){say("Δεν μπόρεσα να ελέγξω: είσαι εκτός σύνδεσης;")}}
 async function refreshCal(){await sync(true);cloud();const w=S.work||{};say(w.no_ics?"Δεν έχεις βάλει ημερολόγιο":w.ics_error||w.error?"Το ημερολόγιο δεν κατέβηκε":"Το ημερολόγιο ανανεώθηκε",w.ics_error||w.error||"")}
@@ -1333,6 +1335,7 @@ function recFromForm(){keepTyped();openRec(null,{name:form.note,amount:num(form.
 // ---- ειδοποιήσεις (καμπανάκι) ----
 // τα νέα κάθε έκδοσης, η πιο πρόσφατη πρώτη
 const NEWS=[
+  {v:"1.6",t:["Ειδοποιήσεις στο κινητό με κλειστή εφαρμογή, αν τις ανοίξεις από τις Ρυθμίσεις"]},
   {v:"1.5",t:["Καμπανάκι: πληρωμές, όρια, συνδρομές, ανασκόπηση κάθε 1η του μήνα και τα νέα κάθε έκδοσης","Ορίζεις πότε πληρώνεσαι σε κάθε δουλειά και η εφαρμογή ρωτά αν μπήκαν τα χρήματα","Αμοιβή που αλλάζει από μια ημερομηνία, χωρίς να αλλάζουν οι παλιές μέρες","Η «Δουλειά» ξεκινά με τα σύνολα και δείχνει ποιες πληρωμές εκκρεμούν","Η ετήσια ανασκόπηση δείχνει τι έχεις στ' αλήθεια"]},
   {v:"1.3",t:["Συγχρονισμός κινητού και υπολογιστή με κωδικό ή QR","Το ημερολόγιο ανανεώνεται μόνο του","Επαναλαμβανόμενα έξοδα, swipe, «πίσω» και αναίρεση διαγραφής"]}];
 const newer=(a,b)=>{const x=a.split("."),y=b.split(".");for(let i=0;i<3;i++){const d=(+x[i]||0)-(+y[i]||0);if(d)return d>0}return false};
@@ -1358,10 +1361,43 @@ const NOTICES=[
   ()=>S.expenses.filter(e=>e.id.startsWith("rec:")&&e.date<=today()&&daysBetween(e.date,today())<=14).reverse().map(e=>({id:e.id,html:()=>`<div class="card note"><div class="row"><b>${esc(e.note)}</b><b>${eur(e.amount)}</b></div><div class="mut">Μπήκε αυτόματα στις ${dmy(e.date)}.</div><div class="row"><button style="color:var(--bad)" onclick="editExp('${esc(e.id)}');delExp()">Διαγραφή</button><button onclick="editExp('${esc(e.id)}')">Άνοιγμα</button></div></div>`})),
   ()=>NEWS.map(n=>({unread:newer(n.v,localStorage.wt_news),html:()=>`<div class="card note"><b>${newer(n.v,localStorage.wt_news)?'<i class="dot" style="background:#e5804f"></i>':""}Τι νέο έχει η ${n.v}</b><ul>${n.t.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`}))];
 const notices=()=>{const s=seen();return NOTICES.flatMap(f=>f()).map(x=>x.id?{...x,unread:!s[x.id]}:x)};
-function drawBell(){const n=notices().filter(x=>x.unread).length,b=$("#bell");b.style.display=setPage?"none":"";b.setAttribute("aria-label",n?`Ειδοποιήσεις, ${n} νέες`:"Ειδοποιήσεις");$("#bell i").textContent=n>9?"9+":n||"";$("#bell i").style.display=n?"":"none"}
+function drawBell(){const n=notices().filter(x=>x.unread).length,b=$("#bell");b.style.display=setPage?"none":"";b.setAttribute("aria-label",n?`Ειδοποιήσεις, ${n} νέες`:"Ειδοποιήσεις");$("#bell i").textContent=n>9?"9+":n||"";$("#bell i").style.display=n?"":"none";
+  if(localStorage.wt_push){if(navigator.setAppBadge)(n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{});pushSoon()}}
 function openBell(){const l=notices();
   sheet(`<div class="sbar"><span style="width:80px"></span><b>Ειδοποιήσεις</b><button class="pill go" onclick="closeForm()">Τέλος</button></div>`+l.map(x=>x.html()).join(""));
   localStorage.wt_news=APP_V;localStorage.wt_seen=JSON.stringify(Object.fromEntries(l.filter(x=>x.id).map(x=>[x.id,1])));drawBell()}
+// ---- ειδοποιήσεις στο κινητό: στο cloud πάνε μόνο οι ώρες, τα κείμενα μένουν εδώ για το sw.js ----
+const PUSH_KEY="BP0ns9jY9exkU6dEBf06Xv-hMufRO_ZAIXQz2IYFxfL35czoZdmW17RWA1N4LnnBrFuU5-793SKyJYbheGLTA9s";
+const pushState=()=>{try{return JSON.parse(localStorage.wt_push||"null")}catch(e){return null}};
+const pushable=()=>"serviceWorker"in navigator&&"PushManager"in window&&"Notification"in window;
+function pushPlan(){const out=[],add=(d,t)=>{const at=new Date(d+"T10:00:00").getTime();if(at>Date.now()+60000)out.push({at,t})},m=today().slice(0,7);
+  // πληρωμές: περασμένος και τωρινός μήνας, και με βάρδιες που δεν έγιναν ακόμα
+  const rows=payRows(""),coming=new Set(Object.entries((S.work||{}).cal_days||{}).filter(([d])=>d.startsWith(m)).flatMap(([,l])=>l));
+  coming.forEach(job=>{if(!rows.some(r=>r.id===job+"|"+m))rows.push({id:job+"|"+m,job,month:m,expected:1})});
+  rows.forEach(r=>{const p=((S.jobs||{})[r.job]||{}).payday,c=(S.paychecks||{})[r.id];if(!p||r.paid||(c&&c.n>=2)||r.month<prevMonth())return;const d=askDay(p,r.month);if(d>=p.since)add(c?c.next:d,"Πληρώθηκες;")});
+  if(S.expenses.length||Object.keys(S.jobs||{}).length)for(let i=1;i<=12;i++){const d=new Date();add(iso(new Date(d.getFullYear(),d.getMonth()+i,1,12)),"Η ανασκόπηση του μήνα σου είναι έτοιμη")}
+  (S.recurring||[]).filter(r=>!r.stopped&&r.next).forEach(r=>{let d=r.next;for(let i=0;i<6&&d;i++){add(d,"Μπαίνει έξοδο από τα επαναλαμβανόμενα");d=WT.nextDue(r.start,r.every,addDays(d,1))}});
+  return out.sort((a,b)=>a.at-b.at||a.t.localeCompare(b.t)).slice(0,60)}
+const savePlan=l=>new Promise((ok,no)=>{const r=indexedDB.open("buckme",1);r.onupgradeneeded=()=>r.result.createObjectStore("k");r.onerror=()=>no(r.error);r.onsuccess=()=>{const t=r.result.transaction("k","readwrite");t.objectStore("k").put(l,"plan");t.oncomplete=()=>{r.result.close();ok()};t.onerror=()=>no(t.error)}});
+let pushTimer=0;
+function pushSoon(){clearTimeout(pushTimer);pushTimer=setTimeout(()=>sendPlan().catch(()=>{}),3000)}
+async function sendPlan(test){const st=pushState();if(!st)return;
+  const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+  if(!sub){if(Notification.permission!=="granted")return;sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:PUSH_KEY})}
+  const l=pushPlan(),times=[...new Set(l.map(x=>x.at))],key=sub.endpoint+times.join();
+  await savePlan(test?[...l,{at:Date.now(),t:"Οι ειδοποιήσεις δουλεύουν ✓"}]:l);
+  if(!test&&key===st.sent)return;
+  await WT.push(st.token,{endpoint:sub.endpoint,times,...(test?{test:true}:{})});
+  if(pushState())localStorage.wt_push=JSON.stringify({...st,sent:key})}
+async function pushOn(){
+  if(!pushable()){render();const ios=/iphone|ipad/i.test(navigator.userAgent);return dlg(ios?"Στο Safari: Κοινοποίηση, «Προσθήκη στην οθόνη Αφετηρίας». Μετά άνοιξε το BuckMe από το εικονίδιο και δοκίμασε ξανά. Θέλει iOS 16.4 ή νεότερο.":"Δοκίμασε με Chrome.",{title:ios?"Πρώτα βάλε το BuckMe στην αρχική οθόνη":"Αυτός ο browser δεν στέλνει ειδοποιήσεις"})}
+  const p=await Notification.requestPermission();
+  if(p!=="granted"){render();return dlg("Άνοιξέ τες από τις ρυθμίσεις του κινητού ή του browser για το BuckMe και δοκίμασε ξανά.",{title:"Οι ειδοποιήσεις είναι κλειστές"})}
+  localStorage.wt_push=JSON.stringify({token:[...crypto.getRandomValues(new Uint8Array(32))].map(x=>x.toString(16).padStart(2,"0")).join("")});
+  try{await sendPlan(true);render()}catch(e){await pushOff();dlg("Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.",{title:"Δεν άνοιξαν οι ειδοποιήσεις"})}}
+async function pushOff(){const st=pushState();localStorage.removeItem("wt_push");render();
+  try{if(navigator.clearAppBadge)navigator.clearAppBadge();const reg=await navigator.serviceWorker.getRegistration(),sub=reg&&await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe();if(st)await WT.push(st.token,{wipe:true})}catch(e){}}
+if("serviceWorker"in navigator)navigator.serviceWorker.addEventListener("message",e=>{if(e.data==="bell")openBell()});
 // ---- πότε πληρώνεσαι: η ερώτηση βγαίνει στη μέση του διαστήματος ----
 const PAYDAY={"":"Δεν θέλω ερώτηση",w1:"Πρώτη βδομάδα του επόμενου μήνα",w2:"Δεύτερη βδομάδα του επόμενου μήνα",mid:"Μέσα του επόμενου μήνα",w3:"Τρίτη βδομάδα του επόμενου μήνα",end:"Τέλος του επόμενου μήνα",same:"Τέλος του ίδιου μήνα",day:"Συγκεκριμένη μέρα του επόμενου"};
 function askDay(p,month){const [y,m]=month.split("-").map(Number),next=p.k==="same"?0:1,last=new Date(y,m+next,0).getDate(),d={w1:3,w2:10,mid:15,w3:18,end:last,same:last,day:p.day||1}[p.k];return iso(new Date(y,m-1+next,Math.min(d,last),12))}
@@ -1470,5 +1506,5 @@ new MutationObserver(()=>{const sh=document.querySelector("#modal .sheet");
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
 async function checkVersion(){try{const v=await remoteVer();if(v&&v!==APP_V&&!$("#modal").firstChild&&Q.length===0&&sessionStorage.wt_upd!==v){sessionStorage.wt_upd=v;applyUpdate()}}catch(e){}} // αυτόματη αναβάθμιση όταν βγει νέα έκδοση
 checkVersion();document.addEventListener("visibilitychange",()=>!document.hidden&&checkVersion());
-render();sync().then(cloud).then(()=>{runRecs();lastYear()});
+render();sync().then(cloud).then(()=>{runRecs();lastYear();if(location.hash==="#bell"){history.replaceState(history.state,"",location.pathname);openBell()}});
 </script></body></html>
