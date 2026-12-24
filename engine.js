@@ -331,12 +331,22 @@ const WT = (() => {
   }
   const upsert = (list, x, sortKeys) => { const r = [...(list || []).filter(y => y.id !== x.id), x]; return sortKeys ? r.sort(byKey(...sortKeys)) : r };
   const splitJob = v => { const i = v.indexOf("|"); return i < 0 ? [v, "", ""] : [v.slice(0, i), "|", v.slice(i + 1)] };
+  // ό,τι σβήνεται μένει στο d.trash για το ιστορικό συναλλαγών, και φεύγει από εκεί όταν ξαναγραφτεί (επαναφορά ή αναίρεση)
+  const TRASH = { expense: "expenses", tip: "tips", money: "money", pay: "pays", transfer: "transfers", dep: "deposits", debt: "debts" };
+  const bin = (d, k, e, at, jar) => { d.trash = [{ k, at: T(at, 16), e, ...(jar ? { jar } : {}) }, ...(d.trash || []).filter(x => x.k !== k || x.e.id !== e.id)].slice(0, 500) }; // shortcut: οι 500 τελευταίες διαγραφές, αν δεν φτάνουν θέλει δικό του χώρο
+  function keepTrash(d, op, live) { // live: τα έξοδα και τα tips του applyOps, που γράφονται στο d μόνο στο τέλος
+    const [, act, k] = /^(put|del)_([a-z]+)$/.exec(op.op) || [], list = Object.hasOwn(TRASH, k || "") && TRASH[k]; if (!list) return;
+    if (act === "put") { const id = String(op.e.id); if ((d.trash || []).some(x => x.k === k && x.e.id === id)) d.trash = d.trash.filter(x => x.k !== k || x.e.id !== id); return }
+    const old = live && live[k] ? live[k][op.id] : (d[list] || []).find(x => x.id === op.id);
+    if (old && !op.undo) bin(d, k, old, op.at);
+  }
   function applyOps(d, ops) {
     const ex = {}; d.expenses.forEach(e => ex[e.id] = e);
     const tips = {}; (d.tips = d.tips || []).forEach(e => tips[e.id] = e);
     const acc = v => v === "cash" || v === "card" ? v : "";
     for (const op of ops) {
       const t = op.op, e = op.e;
+      keepTrash(d, op, { expense: ex, tip: tips });
       if (t === "put_expense") ex[e.id] = { id: T(e.id, 40), date: T(e.date, 10), amount: N2(e.amount), cat: T(e.cat || "other", 40), note: T(e.note, 200), pay: ["card", "cash", "iris"].includes(e.pay) ? e.pay : "", time: T(e.time, 5), reimb_job: T(e.reimb_job, 60), ...(e.why ? { why: T(e.why, 20) } : {}) };
       else if (t === "del_expense") delete ex[op.id];
       else if (t === "put_tip") tips[e.id] = { id: T(e.id, 40), date: T(e.date, 10), job: T(e.job, 60), amount: N2(e.amount) };
@@ -351,6 +361,7 @@ const WT = (() => {
         for (const m of d.manual_shifts || []) { const [job, sep, shop] = splitJob(vren[m.job] ?? m.job); m.job = (ren[job] ?? job) + sep + shop }
         for (const m of d.pays || []) { m.job = ren[m.job] ?? m.job; m.id = m.job + "|" + m.month }
         for (const [id, v] of Object.entries(d.paychecks || {})) { const [job, , month] = splitJob(id); if (ren[job]) { delete d.paychecks[id]; d.paychecks[ren[job] + "|" + month] = v } }
+        for (const { k, e: x } of d.trash || []) { if (x.job) x.job = ren[x.job] ?? x.job; if (k === "pay") x.id = x.job + "|" + x.month; if (x.reimb_job) x.reimb_job = ren[x.reimb_job] ?? x.reimb_job }
         Object.values(ex).forEach(x => { if (x.reimb_job) x.reimb_job = ren[x.reimb_job] ?? x.reimb_job });
       }
       else if (t === "put_manual_shift") { const day = T(e.date, 10); if (!/^\d{4}-\d\d-\d\d$/.test(day)) throw new Error("Άκυρη ημερομηνία"); d.manual_shifts = upsert(d.manual_shifts, { id: T(e.id, 40), date: day, job: T(e.job, 100), hours: Math.min(24, Math.max(0, F(e.hours))), note: T(e.note, 200) }, ["date", "id"]) }
@@ -361,7 +372,7 @@ const WT = (() => {
       else if (t === "put_money") { const m = { id: T(e.id, 40), date: T(e.date, 10), acc: e.acc === "card" ? "card" : "cash", amount: N2(e.amount), kind: ["set", "in", "out", "borrow", "repay", "income"].includes(e.kind) ? e.kind : "in", note: T(e.note, 200) }; if (m.kind === "income") m.src = T(e.src, 40); d.money = upsert(d.money, m, ["date", "id"]) }
       else if (t === "del_money") d.money = (d.money || []).filter(x => x.id !== op.id);
       else if (t === "put_jar") { const j = { id: T(e.id, 40), name: T(e.name, 60), target: Math.max(0, N2(F(e.target))), cash: Math.max(0, N2(F(e.cash))), card: Math.max(0, N2(F(e.card))), emergency: !!e.emergency, taken: T(e.taken, 10) }; const old = (d.jars || []).some(x => x.id === j.id); d.jars = (d.jars || []).map(x => x.id === j.id ? j : x).concat(old ? [] : [j]) }
-      else if (t === "del_jar") { d.jars = (d.jars || []).filter(x => x.id !== op.id); if (!op.bought) d.deposits = (d.deposits || []).filter(x => x.jar !== op.id) } // αν αγοράστηκε, το ότι τα είχες μαζέψει μένει στο ιστορικό
+      else if (t === "del_jar") { const j = (d.jars || []).find(x => x.id === op.id); if (j && !op.bought) (d.deposits || []).filter(x => x.jar === j.id).forEach(x => bin(d, "dep", x, op.at, j.name)); d.jars = (d.jars || []).filter(x => x.id !== op.id); if (!op.bought) d.deposits = (d.deposits || []).filter(x => x.jar !== op.id) } // αν αγοράστηκε, το ότι τα είχες μαζέψει μένει στο ιστορικό
       else if (t === "put_dep" || t === "del_dep") { // κάθε προσθήκη ή ανάληψη αλλάζει το υπόλοιπο του στόχου κατά τη διαφορά, ώστε δύο συσκευές να μη σβήνουν η μία την άλλη
         const id = t === "put_dep" ? T(e.id, 40) : op.id, old = (d.deposits || []).find(x => x.id === id);
         const n = t === "put_dep" ? { id, jar: T(e.jar, 40), date: T(e.date, 10), acc: e.acc === "card" ? "card" : "cash", amount: N2(F(e.amount)) } : null;
@@ -422,7 +433,7 @@ const WT = (() => {
   // Όλες οι συσκευές εφαρμόζουν τις ίδιες αλλαγές με την ίδια σειρά, άρα καταλήγουν στα ίδια δεδομένα και δεν χάνεται εγγραφή.
   const emptyDb = () => ({ categories: DEFAULT_CATS.map(([id, name, color]) => ({ id, name, color })), expenses: [], goals: {}, tips: [] });
   const syncState = () => rd("wt_sync", null);
-  const RULES = 9; // αυξάνεται όταν το applyOps μαθαίνει νέα πεδία: οι συσκευές ξαναδιαβάζουν όλο το ιστορικό, γιατί η παλιά έκδοση τα είχε πετάξει
+  const RULES = 10; // αυξάνεται όταν το applyOps μαθαίνει νέα πεδία: οι συσκευές ξαναδιαβάζουν όλο το ιστορικό, γιατί η παλιά έκδοση τα είχε πετάξει
   function enqueue(ops) { const st = syncState(); if (st) { st.pend.push(...ops); wr("wt_sync", st) } }
   function applyAll(d, ops) { for (const op of ops) { try { if (op.op === "restore") d = clone(op.db); else applyOps(d, [op]) } catch (e) { console.warn("sync op", op && op.op, e) } } return d }
   const te = new TextEncoder(), td = new TextDecoder(), A32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
@@ -510,7 +521,7 @@ const WT = (() => {
     const ty = parts(Date.now(), tz).y, payAll = {}; // ο Δεκέμβρης πληρώνεται τον Γενάρη: οι πληρωμές θέλουν πάντα και την προηγούμενη χρονιά
     for (const y of [ty - 1, ty]) { try { Object.assign(payAll, (y === year && work.pay_months ? work : summarize(c, y, text || "", all)).pay_months) } catch (e) {} }
     const J = all.jobs;
-    return { categories: d.categories, expenses: d.expenses, goals: d.goals, work, tips: d.tips || [], assign: all.assign, job_options: options, checkins: d.checkins || [], marks: d.marks || [], money: d.money || [], jars: d.jars || [], transfers: d.transfers || [], sources: d.sources, debts: d.debts || [], quick: d.quick || [], pays: d.pays || [], manual_shifts: all.manual_shifts, recurring: d.recurring || [], planned: [...(d.planned || []), ...calPlans(d, text, tz)].sort(byKey("date", "id")), cal_words: d.cal_words || [], deposits: d.deposits || [], hidden: d.hidden || {}, paychecks: d.paychecks || {}, pay_all: payAll,
+    return { categories: d.categories, expenses: d.expenses, goals: d.goals, work, tips: d.tips || [], assign: all.assign, job_options: options, checkins: d.checkins || [], marks: d.marks || [], money: d.money || [], jars: d.jars || [], transfers: d.transfers || [], sources: d.sources, debts: d.debts || [], quick: d.quick || [], pays: d.pays || [], manual_shifts: all.manual_shifts, recurring: d.recurring || [], planned: [...(d.planned || []), ...calPlans(d, text, tz)].sort(byKey("date", "id")), cal_words: d.cal_words || [], deposits: d.deposits || [], hidden: d.hidden || {}, trash: d.trash || [], paychecks: d.paychecks || {}, pay_all: payAll,
       reimb_jobs: Object.keys(J).filter(n => J[n].reimburse), jobs: J, ignore_titles: all.ignore_titles, tip_jobs: Object.keys(J).filter(n => J[n].tips) };
   }
   async function api(path, body) {
@@ -525,5 +536,5 @@ const WT = (() => {
     const { start_date, ...c } = o.cfg || {}; // παλιά αντίγραφα είχαν όριο έναρξης, δεν υπάρχει πια
     wr("wt_db", o.db); wr("wt_cfg", c); enqueue(everything());
   }
-  return { api, applyOps, nextDue, payAt, push, sync: { state: syncState, run: cloudSync, start: startSync, check: checkCode, join: joinSync, stop: stopSync, wipe: wipeSync, readCode }, cfg, setCfg, setIcs, exportAll, importAll, _t: { norm, parseTitle, expand, parseEvents, parseDt, fromLocal, parts, summarize, applyOps, resolveJob, calPlans } };
+  return { api, applyOps, keepTrash, nextDue, payAt, push, sync: { state: syncState, run: cloudSync, start: startSync, check: checkCode, join: joinSync, stop: stopSync, wipe: wipeSync, readCode }, cfg, setCfg, setIcs, exportAll, importAll, _t: { norm, parseTitle, expand, parseEvents, parseDt, fromLocal, parts, summarize, applyOps, resolveJob, calPlans } };
 })();

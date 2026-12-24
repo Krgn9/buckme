@@ -174,7 +174,7 @@ body{padding-top:calc(max(var(--sat),6px) + 8px)}
 .day.today{border-color:var(--ac)}
 input[type=checkbox]:checked{background:var(--ac)}
 .seg i,.seg.four button.on,.paybar .chip.on{background:var(--ac)}.seg button.on,.paybar .chip.on{color:#fff}
-.sheet .cats .chip{background:#3a3a3c}.sheet .cats .chip.on:not([data-cat]):not(.sub){background:var(--ac);color:#fff}
+.sheet .cats .chip{background:#3a3a3c}.sheet .cats .chip.on:not([data-cat]){background:var(--ac)!important;color:#fff}
 /* τίποτα δεν ξεπερνά το πλάτος της οθόνης, ούτε στις κινήσεις: αλλιώς το Android μικραίνει τη σελίδα και η μπάρα τρέμει */
 html,body{overflow-x:clip}
 #app{touch-action:pan-y pinch-zoom}
@@ -215,7 +215,7 @@ body{padding-top:calc(max(var(--sat),6px) + 8px + var(--edge))}#bar{padding-top:
 <nav id="nav"></nav>
 <div id="modal"></div>
 <div id="bar"><span></span></div>
-<script src="engine.js?v=2.3"></script>
+<script src="engine.js?v=2.4"></script>
 <script>
 "use strict";
 // ---- παράθυρα της εφαρμογής (στη θέση των alert/confirm/prompt του browser) ----
@@ -262,7 +262,7 @@ const goals=m=>Object.assign({},S.goals.default||{},S.goals[m]||{});
 
 // ---- τοπική εφαρμογή ενεργειών (δουλεύει και offline) + συγχρονισμός ----
 function applyLocal(op){
-  recMemo=null;
+  recMemo=null;WT.keepTrash(S,op);
   if(op.op==="put_expense"){const i=S.expenses.findIndex(e=>e.id===op.e.id);i<0?S.expenses.push(op.e):S.expenses[i]=op.e}
   else if(op.op==="put_tip"){const i=S.tips.findIndex(e=>e.id===op.e.id);i<0?S.tips.push(op.e):S.tips[i]=op.e}
   else if(op.op==="del_tip")S.tips=S.tips.filter(e=>e.id!==op.id);
@@ -292,7 +292,7 @@ function applyLocal(op){
   else if(op.op==="del_mark")S.marks=(S.marks||[]).filter(m=>m.date!==op.date);
 }
 let cloudTimer;
-function act(op){applyLocal(op);Q.push(op);save();render();sync();clearTimeout(cloudTimer);cloudTimer=setTimeout(cloud,1500)}
+function act(op){if(/^del_/.test(op.op))op.at=today()+"T"+new Date().toTimeString().slice(0,5);applyLocal(op);Q.push(op);save();render();sync();clearTimeout(cloudTimer);cloudTimer=setTimeout(cloud,1500)}
 const api=WT.api; // τοπικός «server» (engine.js)
 async function sync(refresh){
   if(busy){if(!refresh)return;while(busy)await new Promise(r=>setTimeout(r,30))} // μια ανανέωση που ζήτησες δεν χάνεται
@@ -739,9 +739,17 @@ function quickSave(i){
 }
 let toastTimer;
 function toast(text,undo){
-  let t=$("#toast");if(!t){t=document.createElement("div");t.id="toast";document.body.appendChild(t)}
+  $("#toast")?.remove();const t=document.createElement("div");t.id="toast";document.body.appendChild(t);const hideIn=ms=>{clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.remove(),ms)};
   t.innerHTML=`<span style="padding:8px 0"></span>${undo?"<button>Αναίρεση</button>":""}`;t.firstChild.textContent=text;
-  if(undo)t.lastChild.onclick=()=>{undo();t.remove()};clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.remove(),5000);
+  if(undo)t.lastChild.onclick=()=>{undo();t.remove()};hideIn(5000);
+  // swipe προς τα κάτω: φεύγει αμέσως, χωρίς να περιμένεις
+  let y=null,dy=0,at=0;
+  t.addEventListener("touchstart",e=>{y=e.touches[0].clientY;dy=0;at=Date.now();clearTimeout(toastTimer)},{passive:true});
+  t.addEventListener("touchmove",e=>{if(y===null)return;const m=e.touches[0].clientY-y;if(!dy&&m<6)return;e.preventDefault();dy=Math.max(1,m);t.style.transform=`translateY(${dy}px)`},{passive:false});
+  const end=e=>{if(y===null)return;y=null;const from=`translateY(${dy}px)`;
+    if(e.type==="touchend"&&(dy>30||(dy>12&&dy/(Date.now()-at)>.4))){t.animate([{transform:from},{transform:"translateY(100vh)"}],{duration:260,easing:"ease-in",fill:"forwards"}).onfinish=()=>t.remove();return}
+    t.style.transform="";if(dy)t.animate([{transform:from},{transform:"none"}],{duration:200,easing:"ease-out"});hideIn(3000)};
+  t.addEventListener("touchend",end);t.addEventListener("touchcancel",end);
   t.animate([{opacity:0,transform:"translateY(12px)"},{opacity:1,transform:"none"}],{duration:220,easing:"ease-out"});
 }
 function openQuick(){
@@ -1102,6 +1110,7 @@ function viewSet(){
   const p=setPage||"";
   if(p==="goals")return goalsPage();
   if(p==="history")return historyPage();
+  if(p==="tx")return txPage();
   if(p==="assign")return back(null,"Ρυθμίσεις")+(assignCards()||`<div class="list"><div class="li"><span class="t mut">Καμία καταχώρηση δεν περιμένει.</span></div></div>`);
   if(p==="cats")return catsPage();
   if(p.startsWith("cat:"))return catPage(p.slice(4));
@@ -1114,6 +1123,7 @@ function viewSet(){
   if(p.startsWith("job:"))return jobPage(+p.slice(4));
   return `<div class="list">
     <div class="li go" onclick="openSet('history')">${ico("#bf5af2",'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>')}<span class="t">Ιστορικό και ανασκόπηση<small>Κάθε μήνας, βραβεία, Wrapped</small></span></div>
+    <div class="li go" onclick="txShown=80;openSet('tx')">${ico("#0ea5e9",'<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/>')}<span class="t">Ιστορικό συναλλαγών<small>Όλες, και όσες διέγραψες</small></span></div>
     <div class="li go" onclick="openSet('cats')">${ico("#8b5cf6",'<circle cx="7" cy="7" r="3"/><circle cx="17" cy="7" r="3"/><circle cx="7" cy="17" r="3"/><circle cx="17" cy="17" r="3"/>')}<span class="t">Κατηγορίες</span><span class="v">${gens().length}</span></div>
     <div class="li go" onclick="openSet('cal')">${ico("#0A84FF",'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>')}<span class="t">Ημερολόγιο<small>${(WT.cfg().ics_url?"Σύνδεσμος":"Αρχείο .ics")}, ώρες</small></span></div>
     <div class="li go" onclick="openSet('jobs')">${ico("#f97316",'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3"/>')}<span class="t">Δουλειές</span><span class="v">${Object.keys(S.jobs||{}).length}</span></div>
@@ -1129,6 +1139,30 @@ function viewSet(){
   <div class="list"><div class="li go" onclick="openSet('sync')">${ico("#0A84FF",'<path d="M20 11a8 8 0 0 0-14-5L4 8M4 4v4h4M4 13a8 8 0 0 0 14 5l2-2M20 20v-4h-4"/>')}<span class="t">Συγχρονισμός<small>Κινητό και υπολογιστής</small></span><span class="v">${WT.sync.state()?"Ανοιχτός":"Κλειστός"}</span></div>
     <div class="li" onclick="refreshCal()"><span class="t">Ανανέωση ημερολογίου<small>Ανανεώνεται και μόνο του όταν ανοίγεις την εφαρμογή</small></span></div></div>`;
 }
+// -- ιστορικό συναλλαγών: όλες οι κινήσεις μαζί, και όσες διαγράφηκαν με επαναφορά --
+let txDel=false,txShown=80;
+const TX={
+  expense:e=>({name:e.note||cat(e.cat).name,sub:cat(e.cat).name,color:cat(e.cat).color,amount:-e.amount,open:()=>editExp(e.id)}),
+  tip:e=>({name:"Tips",sub:e.job,color:"var(--ok)",amount:e.amount}),
+  money:e=>({name:e.note||(e.kind==="income"?e.src||"Έσοδο":{set:"Διόρθωση υπολοίπου",in:"Πήρα",out:"Έβγαλα",borrow:"Δανείστηκα",repay:"Ξεπλήρωσα"}[e.kind]),sub:accName(e.acc),color:e.kind==="income"?"var(--ok)":"var(--mut)",amount:e.amount,open:()=>e.kind==="income"?openIncome(e.id):delMoney(e.id)}),
+  pay:e=>({name:"Πληρωμή · "+e.job,sub:"για "+mName(e.month),color:"var(--ok)",amount:e.amount,open:()=>openPay(e.id)}),
+  transfer:e=>({name:`${accName(e.src)} → ${accName(e.src==="cash"?"card":"cash")}`,sub:"Μεταφορά",color:"var(--ac)",amount:e.amount,plain:true,open:()=>openMove(e.id)}),
+  dep:(e,jar)=>({name:(e.amount<0?"Από στόχο":"Σε στόχο")+" · "+(jar||(jarOf(e.jar)||{}).name||"έκλεισε"),sub:accName(e.acc),color:"var(--ac)",amount:Math.abs(e.amount),plain:true,open:()=>openDep(e.id)}),
+  debt:e=>({name:"Χρέος · "+e.who,sub:"έχεις δώσει "+eur(repaid(e)),color:"var(--warn)",amount:e.total,plain:true,open:()=>openDebt(e.id)})};
+const TXL={expense:"expenses",tip:"tips",money:"money",pay:"pays",transfer:"transfers",dep:"deposits",debt:"debts"};
+function openTx(el){const {k,id}=el.dataset,e=(S[TXL[k]]||[]).find(x=>x.id===id),o=e&&TX[k](e).open;if(o)o()}
+function restoreTx(el){const {k,id}=el.dataset,x=(S.trash||[]).find(x=>x.k===k&&x.e.id===id);if(!x)return;const e=x.e,j=k==="dep"&&jarOf(e.jar);
+  if(k==="dep"&&!j)return say("Ο στόχος έχει διαγραφεί");if(j&&j[e.acc]+e.amount<-.005)return say("Ο στόχος δεν έχει πια τόσα χρήματα");
+  act({op:"put_"+k,e});toast("Επανήλθε",()=>act({op:"del_"+k,id}))}
+function txRow(x){const {k,e,del}=x,r=TX[k](e,x.jar),gone=k==="dep"&&del&&!jarOf(e.jar),d=`data-k="${k}" data-id="${esc(e.id)}"`;
+  return `<div class="li${del?"":" tx"}" ${del||!r.open?"":`${d} onclick="openTx(this)"`}><i class="dot" style="background:${r.color};margin:0;flex:none"></i><span class="t" style="overflow-wrap:anywhere;min-width:0">${del?`<s class="mut">${esc(r.name)}</s>`:esc(r.name)}<small>${dmy(e.date)} · ${esc(r.sub)}</small>${del?`<small>Διαγράφηκε${x.at?` ${dmy(x.at.slice(0,10))}, ${x.at.slice(11)}`:""}${gone?" μαζί με τον στόχο":""}</small>`:""}</span><span style="text-align:right;white-space:nowrap"><b class="${del?"mut":r.plain?"":r.amount<0?"":"pos"}">${r.plain?"":r.amount<0?"−":"+"}${eur(Math.abs(r.amount))}</b>${del&&!gone?`<br><button class="link" style="min-height:44px;padding:0 0 0 12px" ${d} onclick="restoreTx(this)">Επαναφορά</button>`:""}</span></div>`}
+function txPage(){
+  const bin=(S.trash||[]).map(x=>({...x,del:true})),l=txDel?bin:[...Object.entries(TXL).flatMap(([k,n])=>(S[n]||[]).map(e=>({k,e}))),...bin].map((x,i)=>[x,x.e.date+(x.e.time||""),i]).sort((a,b)=>a[1]<b[1]?1:a[1]>b[1]?-1:b[2]-a[2]).map(x=>x[0]);
+  let out="",m="";for(const x of l.slice(0,txShown)){const n=txDel?"all":x.e.date.slice(0,7);if(n!==m){out+=(m?"</div>":"")+(txDel?"":`<div class="cap">${mName(n)}</div>`)+`<div class="list">`;m=n}out+=txRow(x)}if(m)out+="</div>";
+  return back(null,"Ρυθμίσεις")+`<div class="seg two"><i style="transform:translateX(${txDel?100:0}%)"></i>${[["Όλες",false],["Διαγραμμένες"+(bin.length?` (${bin.length})`:""),true]].map(([t,v])=>`<button class="${txDel===v?"on":""}" onclick="txDel=${v};txShown=80;render()">${t}</button>`).join("")}</div>`+
+    (out||`<div class="list"><div class="li"><span class="t mut">${txDel?"Δεν έχεις διαγράψει κάτι.":"Δεν υπάρχουν συναλλαγές ακόμα."}</span></div></div>`)+
+    (l.length>txShown?`<div class="list"><div class="li act" onclick="txShown+=80;render()">Δείξε παλιότερες</div></div>`:"")+
+    `<div class="hint">Με την «Επαναφορά» η συναλλαγή γυρνά όπως ήταν, και το υπόλοιπό σου αλλάζει ανάλογα. Κρατιούνται οι 500 τελευταίες διαγραφές.</div>`}
 // -- συγχρονισμός συσκευών --
 let cloudErr="";
 // περιμένει να γραφτούν τοπικά όσα έκανες μόλις τώρα
@@ -1187,7 +1221,7 @@ const GUIDE=[
   ["Ξεκίνα από εδώ",["<b>Ρυθμίσεις → Δουλειές → Νέα δουλειά.</b> Βάλε όνομα, πώς πληρώνεσαι και ποσό.","Στις <b>Λέξεις στο ημερολόγιο</b> γράψε λέξεις από τους τίτλους των βαρδιών σου, με κόμμα. Δεν πειράζουν τόνοι, κεφαλαία ή greeklish.","<b>Ρυθμίσεις → Ημερολόγιο.</b> Βάλε τον σύνδεσμο του ημερολογίου σου. Αν δεν έχεις, γράφεις τις μέρες με το χέρι στη «Δουλειά».","Στην <b>Αρχική</b> πάτα το «Σύνολο» και γράψε πόσα μετρητά και πόσα στην κάρτα έχεις τώρα."]],
   ["Ημερολόγιο σε iPhone",["Εφαρμογή <b>Ημερολόγιο → Ημερολόγια</b> (κάτω).","Πάτα το <b>ⓘ</b> δίπλα στο ημερολόγιο με τις βάρδιες. Πρέπει να είναι στο iCloud.","Άνοιξε το <b>Δημόσιο ημερολόγιο</b> και πάτα <b>Κοινή χρήση συνδέσμου → Αντιγραφή</b>.","Εδώ: <b>Ρυθμίσεις → Ημερολόγιο → Σύνδεσμος</b>, επικόλληση και Αποθήκευση. Μετά ανανεώνεται μόνο του."]],
   ["Ημερολόγιο σε Android",["Οι βάρδιες πρέπει να είναι στο <b>Google Ημερολόγιο</b>.","Άνοιξε το <b>calendar.google.com</b> σε υπολογιστή, ή στο Chrome με «Ιστότοπος για υπολογιστές».","<b>Ρυθμίσεις</b>, διάλεξε το ημερολόγιό σου, και στο «Ενσωμάτωση ημερολογίου» αντίγραψε τη <b>Μυστική διεύθυνση σε μορφή iCal</b>.","Εδώ: <b>Ρυθμίσεις → Ημερολόγιο → Σύνδεσμος</b>, επικόλληση και Αποθήκευση. Μην δίνεις τον σύνδεσμο πουθενά."]],
-  ["Έξοδα και έσοδα",["Το <b>＋</b> γράφει έξοδο, έσοδο ή μεταφορά από κάρτα σε μετρητά.","Πάτα ένα έξοδο για να το αλλάξεις ή να το σβήσεις. Μετά τη διαγραφή έχεις 5 δευτερόλεπτα για <b>Αναίρεση</b>.","Αγόρασες κάτι συχνά; Κάν' το <b>γρήγορο κουμπί</b> στην Αρχική.","Για μεταφορικά που θα σου δώσουν πίσω, άνοιξε το <b>Επιστρέφεται από τη δουλειά</b>."]],
+  ["Έξοδα και έσοδα",["Το <b>＋</b> γράφει έξοδο, έσοδο ή μεταφορά από κάρτα σε μετρητά.","Πάτα ένα έξοδο για να το αλλάξεις ή να το σβήσεις. Μετά τη διαγραφή έχεις 5 δευτερόλεπτα για <b>Αναίρεση</b>. Αν σε ενοχλεί η μπάρα, σύρε τη προς τα κάτω.","<b>Ρυθμίσεις → Ιστορικό συναλλαγών:</b> όλες οι κινήσεις μαζί. Όσες διέγραψες είναι κι αυτές εκεί, με <b>Επαναφορά</b>.","Αγόρασες κάτι συχνά; Κάν' το <b>γρήγορο κουμπί</b> στην Αρχική.","Για μεταφορικά που θα σου δώσουν πίσω, άνοιξε το <b>Επιστρέφεται από τη δουλειά</b>."]],
   ["Κάτι που θα πληρώσεις αργότερα",["Γράψε το έξοδο με μελλοντική ημερομηνία, ή πάτα <b>Να το πληρώσω άλλη μέρα</b>.","Φαίνεται στην Αρχική, στο «Έχεις να πληρώσεις», και δεν μετράει στα έξοδα.","Τη μέρα του σε ρωτά το καμπανάκι αν το πλήρωσες.","<b>Από το ημερολόγιο:</b> στις Ρυθμίσεις → Δουλειές, στις λέξεις, βάλε π.χ. «κούρεμα» και διάλεξε <b>Γίνεται έξοδο</b>. Τη μέρα του ραντεβού σε ρωτά πόσο πλήρωσες. Αν το μετακινήσεις ή το σβήσεις στο ημερολόγιο, ακολουθεί."]],
   ["Ενοίκιο και συνδρομές",["<b>Ρυθμίσεις → Επαναλαμβανόμενα έξοδα.</b> Βάζεις ποσό, κάθε πότε και ποια μέρα, και μπαίνει μόνο του.","Ακύρωσες τη συνδρομή και μπήκε χρέωση; Πάτα την και διάλεξε <b>Διαγραφή και διακοπή</b>."]],
   ["Δουλειά και πληρωμές",["Η «Δουλειά» δείχνει έσοδα, ώρες και μέρες, συνολικά και ανά δουλειά.","<b>Τι είναι αυτά;</b> Βάρδιες που δεν αναγνωρίστηκαν. Λες μία φορά σε ποια δουλειά ανήκουν.","<b>Προσθήκη μέρας δουλειάς</b> για μεροκάματο με το χέρι.","<b>Η μέρα που δούλεψες δεν είναι έσοδο.</b> Τα μεροκάματα μαζεύονται, και μπαίνουν όλα μαζί σε κάρτα ή μετρητά όταν πεις ότι πληρώθηκες. Στο ημερολόγιο οι μέρες δουλειάς έχουν μια μωβ τελεία.","Στη σελίδα της δουλειάς ορίζεις <b>πότε πληρώνεσαι</b>, και σε ρωτά αν μπήκαν τα χρήματα. Εκεί βάζεις και <b>αλλαγή αμοιβής</b> από μια ημερομηνία, χωρίς να αλλάξουν οι παλιές μέρες.","<b>Βάρδια 1 ώρας που πληρώνεται σαν 4ωρο;</b> Στη σελίδα της δουλειάς, στο «Πληρώνονται τουλάχιστον κάποιες ώρες», βάλε τη λέξη του ημερολογίου (π.χ. transfer) και τις ώρες."]],
@@ -1201,7 +1235,7 @@ const GUIDE=[
 const GUIDE_BET=["Παρακολούθηση τζόγου",["Εμφανίζεται μόνο σε όποιον την ανοίξει από τις <b>Ρυθμίσεις</b>.","Τα πονταρίσματα γράφονται ως έξοδο στην κατηγορία «Τζόγος», και όσα πήρες πίσω ως έσοδο «Κέρδη από τζόγο».","Στο <b>Όριο, στόχος και στοιχεία</b> βάζεις όριο τον μήνα και στόχο 7, 30 ή 90 ημερών. Εκεί βλέπεις πότε και γιατί παίζεις πιο πολύ, και πόσα χάθηκαν."]];
 function guidePage(){return back(null,"Ρυθμίσεις")+`<div class="list guide">${[...GUIDE,...(GB()?[GUIDE_BET]:[])].map(([t,l],i)=>`<details ${i?"":"open"}><summary>${t}</summary><ul>${l.map(x=>`<li>${x}</li>`).join("")}</ul></details>`).join("")}</div>`}
 // -- έκδοση και ενημέρωση --
-const APP_V="2.3";
+const APP_V="2.4";
 function setGamble(on){localStorage.wt_gamble=on?"1":"0";
   if(on&&!S.categories.some(c=>c.id==="bet")){const cats=cloneCats(),i=cats.findIndex(c=>c.id==="other");cats.splice(i<0?cats.length:i,0,{id:"bet",name:"Τζόγος",color:"#f97316"});act({op:"set_categories",cats})} // χωρίς αυτή την κατηγορία δεν υπάρχει τι να παρακολουθήσει
   else render()}
@@ -1389,14 +1423,14 @@ let SUGG=[];
 function pastNotes(filter){const by={};S.expenses.filter(e=>e.note&&e.id!==(form&&form.id)&&filter(e)).forEach(e=>{const k=plain(e.note.trim()),x=by[k]||(by[k]={note:e.note.trim(),n:0,date:"",amount:0,cat:e.cat});
   x.n++;if(e.date>=x.date){x.date=e.date;x.amount=e.amount;x.cat=e.cat}});return Object.values(by).sort((a,b)=>b.n-a.n||b.date.localeCompare(a.date))}
 function drawSugg(){const el=$("#sugg");if(!el)return;if(!form.cat){el.innerHTML="";return}
-  const sub=rawCat(form.cat).parent,root=rootOf(form.cat);
+  const sub=rawCat(form.cat).parent,root=rootOf(form.cat),now=plain($("#f_note").value.trim());
   SUGG=pastNotes(e=>sub?e.cat===form.cat:rootOf(e.cat)===root).slice(0,8);
-  el.innerHTML=SUGG.length?`<label>Πρόσφατα</label><div class="chips">${SUGG.map((x,i)=>`<span class="chip sub" onclick="useSugg(${i})">${esc(x.note)}</span>`).join("")}</div>`:""}
-function useSugg(i){const x=SUGG[i];$("#f_note").value=x.note;form.picked=true;if(rawCat(x.cat).parent){form.cat=x.cat;mark()}lastHint(x)}
+  el.innerHTML=SUGG.length?`<label>Πρόσφατα</label><div class="chips">${SUGG.map((x,i)=>`<span class="chip sub ${plain(x.note)===now?"on":""}" onclick="useSugg(${i})">${esc(x.note)}</span>`).join("")}</div>`:""}
+function useSugg(i){const x=SUGG[i];$("#f_note").value=x.note;form.picked=true;if(rawCat(x.cat).parent)form.cat=x.cat;mark();lastHint(x)}
 function lastHint(x){$("#f_hint").textContent=x?`Τελευταία φορά: ${eur(x.amount)}`:"";if(x&&!$("#f_amt").value)$("#f_amt").placeholder=shown(x.amount)}
 function pickPay(p){form.pay=p;mark()}
 function noteTyped(v){const t=plain(v.trim()),old=t&&pastNotes(e=>plain(e.note.trim())===t)[0];lastHint(old);
-  if(form.picked)return;const has=id=>S.categories.some(c=>c.id===id)?id:"";
+  if(form.picked)return drawSugg();const has=id=>S.categories.some(c=>c.id===id)?id:"";
   const sub=S.categories.find(c=>c.parent&&t.includes(plain(c.name)));
   form.cat=old?old.cat:sub?sub.id:hasWord(v,["σινεμ","ταινια","ταινι"])?has("cinema")||has("fun"):hasToken(v,["bar","club","μπαρ"])?has("bar")||has("fun"):hasWord(v,["θεατρ"])?has("fun"):"";mark()}
 function drawForm(isEdit){
@@ -1432,7 +1466,7 @@ function saveExp(sure){const a=num($("#f_amt").value);if(!(a>0))return say("Βά
   if(plan||(!editing&&!jar&&d>today())){act({op:"put_plan",e:{id:plan||uid(),name:e.note,amount:a,cat:e.cat||"other",pay:e.pay,date:d,snooze:"",reimb_job:e.reimb_job||""}});closeForm();return toast(`Θα σου το θυμίσω στις ${dmy(d)}`)}
   if(jar){const j=jarOf(jar);if(d>today())return say("Διάλεξε σημερινή ή προηγούμενη μέρα");
     act({op:"put_expense",e:{...e,cat:e.cat||"other",amount:a,date:d}});if(j)act({op:"del_jar",id:jar,bought:true});closeForm(); // τα λεφτά φεύγουν μία φορά: από το υπόλοιπο, και ο κουμπαράς παύει να τα κρατά
-    return toast(`${e.note||"Μπήκε"}: μπήκε στα έξοδα`,()=>{act({op:"del_expense",id:e.id});if(j)act({op:"put_jar",e:j})})}
+    return toast(`${e.note||"Μπήκε"}: μπήκε στα έξοδα`,()=>{act({op:"del_expense",id:e.id,undo:!!j});if(j)act({op:"put_jar",e:j})})}
   act({op:"put_expense",e:{...e,cat:e.cat||"other",amount:a,date:e.date||today()}});closeForm()}
 // ---- προγραμματισμένα έξοδα: σου τα θυμίζει, και μπαίνουν όταν πεις ότι πληρώθηκαν ----
 const inDays=d=>{const n=daysBetween(today(),d);return n<0?"εκκρεμεί από "+dmy(d):n===0?"σήμερα":n===1?"αύριο":`σε ${n} μέρες · ${dmy(d)}`};
@@ -1446,7 +1480,7 @@ function payPlan(id,amount){const x=(S.planned||[]).find(p=>p.id===id);if(!x)ret
   const fromForm=form&&form.plan===id&&$("#f_amt");if(fromForm){keepTyped();amount=num(form.amount)}const a=amount??x.amount;if(!(a>0))return say("Βάλε ποσό");const f=fromForm?form:{note:x.name,cat:x.cat,pay:x.pay,reimb_job:x.reimb_job};
   // ίδιο id σε όλες τις συσκευές: αν το επιβεβαιώσεις και στις δύο, μπαίνει μία φορά
   const e={id:"plan:"+id,date:today(),amount:a,cat:f.cat||"other",note:f.note,pay:f.pay,reimb_job:f.reimb_job||"",time:new Date().toTimeString().slice(0,5)};
-  act({op:"put_expense",e});planGone(x);fromForm?closeForm():afterPay();toast(`Μπήκε στα έξοδα: ${eur(a)}`,()=>{act({op:"del_expense",id:e.id});planBack(x)})}
+  act({op:"put_expense",e});planGone(x);fromForm?closeForm():afterPay();toast(`Μπήκε στα έξοδα: ${eur(a)}`,()=>{act({op:"del_expense",id:e.id,undo:true});planBack(x)})}
 function snoozePlan(id){const x=S.planned.find(p=>p.id===id);const snooze=addDays(today(),1);act(x.cal?{op:"cal_set",id,v:{snooze}}:{op:"put_plan",e:{...x,snooze}});afterPay();toast("Θα σου το ξαναθυμίσω αύριο")}
 async function delPlan(id){const x=(S.planned||[]).find(p=>p.id===id);if(await ask("Διαγραφή προγραμματισμένου;","Διαγραφή",x.cal?"Το ραντεβού μένει στο ημερολόγιό σου.":"")){planGone(x);closeForm();toast("Διαγράφηκε",()=>planBack(x))}}
 // ---- ο στόχος που συμπληρώθηκε γίνεται έξοδο ----
@@ -1505,7 +1539,7 @@ function recFromForm(){keepTyped();openRec(null,{name:form.note,amount:num(form.
 // τα νέα κάθε έκδοσης, η πιο πρόσφατη πρώτη
 const NEWS_ON=false; // κλειστό προς το παρόν, οι ενημερώσεις μπαίνουν μόνες τους. Για να ξαναβγαίνει ειδοποίηση για νέα έκδοση, true
 const NEWS=[
-  {v:"2.3",t:["Βάρδιες που πληρώνονται σαν περισσότερες ώρες, π.χ. transfer 1 ώρας σαν 4ωρο: στη σελίδα της δουλειάς"]},
+  {v:"2.4",t:["Ιστορικό συναλλαγών στις Ρυθμίσεις: όλες οι κινήσεις, και επαναφορά όσων διέγραψες","Η μπάρα «Αναίρεση» φεύγει με swipe προς τα κάτω","Φαίνεται καθαρά ποια υποκατηγορία ή πρόσφατο διάλεξες","Βάρδιες που πληρώνονται σαν περισσότερες ώρες, π.χ. transfer 1 ώρας σαν 4ωρο: στη σελίδα της δουλειάς"]},
   {v:"2.2",t:["Ραντεβού από το ημερολόγιο γίνονται έξοδο, π.χ. κούρεμα: Ρυθμίσεις, Δουλειές, λέξεις ημερολογίου","Ο αριθμός στο εικονίδιο και πιο καθαρές ειδοποιήσεις στο κινητό"]},
   {v:"2.1",t:["Πιο ομαλό swipe: η διπλανή σελίδα μπαίνει μαζί με το δάχτυλό σου","Διώχνεις ειδοποιήσεις με ✕, με swipe ή όλες μαζί με το «Καθάρισμα»","Από το καμπανάκι ανοίγεις και τις ειδοποιήσεις στο κινητό"]},
   {v:"2.0",t:["Τα μεροκάματα μετράνε ως έσοδο όταν πληρώνεσαι, όλα μαζί, και όχι τη μέρα που δούλεψες. Όρισε σε κάθε δουλειά πότε πληρώνεσαι","Ειδοποιήσεις στο κινητό με κλειστή εφαρμογή, αν τις ανοίξεις από τις Ρυθμίσεις","Προγραμματισμένα έξοδα: γράφεις κάτι που θα πληρώσεις και σου το θυμίζει τη μέρα του","Στους στόχους γράφεις τι έβαλες κάθε φορά. Όταν μαζέψεις έναν, γίνεται έξοδο με ένα πάτημα","Αν παρακολουθείς τον τζόγο: όριο τον μήνα, στόχος ημερών, και πότε και γιατί παίζεις","Οι οδηγίες είναι πια μέσα στην εφαρμογή"]},
