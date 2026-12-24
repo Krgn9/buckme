@@ -183,7 +183,7 @@ input[type=checkbox]:checked{background:var(--ac)}
 <nav id="nav"></nav>
 <div id="modal"></div>
 <div id="bar"><span></span></div>
-<script src="engine.js"></script>
+<script src="engine.js?v=1.1"></script>
 <script>
 "use strict";
 const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -696,7 +696,8 @@ function streaks(){
   [...all].sort().forEach(d=>{run=prev&&addDays(prev,1)===d?run+1:1;prev=d;best=Math.max(best,run)});
   return {cur,best,all};
 }
-const isBet=e=>rootOf(e.cat)==="bet";
+const GB=()=>localStorage.wt_gamble==="1"; // προαιρετικά: παρακολούθηση τζόγου (Ρυθμίσεις)
+const isBet=e=>GB()&&rootOf(e.cat)==="bet";
 const betIn=k=>sum(S.expenses.filter(e=>isBet(e)&&e.date.startsWith(k)));
 const firstDay=()=>[...logged()].sort()[0]||today();
 const daysBetween=(a,b)=>Math.round((new Date(b+"T12:00")-new Date(a+"T12:00"))/864e5);
@@ -724,7 +725,7 @@ function monthMedals(k){
     out.push({name:m.name,bad:m.bad,icon:m.icon,rank:i+1,value:m.fmt(v),
       text:i===0?`Αυτός ο μήνας ήταν ${m.first}`:i>0?`${i+1}η θέση ανάμεσα στους μήνες σου.`:!done?"Ο μήνας δεν τελείωσε ακόμα.":!enough?"Χρειάζονται δύο τελειωμένοι μήνες για σύγκριση.":"Εκτός τριάδας."})}
   const bet=betIn(k),st=freeStreak(k);
-  out.splice(4,0,{name:"Χωρίς τζόγο",icon:"shield",rank:!done||!has?0:bet===0?1:st>=21?2:st>=10?3:0,value:bet===0?`${st} μέρες καθαρές`:`${st} μέρες στη σειρά`,text:bet===0?"Ούτε ένα ευρώ στον τζόγο. Μπράβο!":"Χρυσό με μηδέν τζόγο, ασημένιο με 21 καθαρές μέρες στη σειρά, χάλκινο με 10."});
+  if(GB())out.splice(4,0,{name:"Χωρίς τζόγο",icon:"shield",rank:!done||!has?0:bet===0?1:st>=21?2:st>=10?3:0,value:bet===0?`${st} μέρες καθαρές`:`${st} μέρες στη σειρά`,text:bet===0?"Ούτε ένα ευρώ στον τζόγο. Μπράβο!":"Χρυσό με μηδέν τζόγο, ασημένιο με 21 καθαρές μέρες στη σειρά, χάλκινο με 10."});
   const g=goals(k),cap=+g.cap||0;
   const spent=sum(mexp(k)),over=gens().some(c=>{const lim=c.id==="bet"?+(g.cats||{}).bet||0:+(g.cats||{})[c.id]||0;return (lim||c.id==="bet")&&sum(mexp(k).filter(e=>rootOf(e.cat)===c.id))>lim});
   const left=cap?(cap-spent)/cap:0;
@@ -740,7 +741,7 @@ function streakCard(){
   const {cur,best,all}=streaks(),days=[6,5,4,3,2,1,0].map(i=>addDays(today(),-i)),free=betFree();
   return `<div class="card"><div class="streak"><span class="flame">${ic("flame",30,"#FF9F0A")}</span><div style="flex:1"><div><span class="n">${cur}</span> <span class="mut">${cur===1?"μέρα":"μέρες"} σερί καταγραφής</span></div><div class="mut">καλύτερο: ${best}</div></div></div>
   <div class="week">${days.map(d=>`<div class="${d===today()?"now":""}" onclick="event.stopPropagation();openDay('${d}')"><i class="${all.has(d)?"on":""}">${all.has(d)?"✓":""}</i>${DN[(new Date(d+"T12:00").getDay()+6)%7]}</div>`).join("")}</div>
-  <div class="betfree">${ic("shield",18,"#30D158")}<span>Μέρες χωρίς τζόγο: <b>${free}</b></span></div></div>`;
+  ${GB()?`<div class="betfree">${ic("shield",18,"#30D158")}<span>Μέρες χωρίς τζόγο: <b>${free}</b></span></div>`:""}</div>`;
 }
 // ---- achievements: Common / Rare / Legendary (με ποσοστά, όχι μόνο ποσά) ----
 const prevM=k=>addDays(k+"-01",-1).slice(0,7);
@@ -766,7 +767,7 @@ const ACH=[
  {r:2,n:"Self Control",i:"shield",live:1,t:"Δεν αγόρασες τίποτα για 5 συνεχόμενες μέρες.",ok:s=>s.noSpendRun>=5},
  {r:2,n:"Perfect Tracker",i:"log",t:"Κατέγραψες τουλάχιστον το 90% των ημερών του μήνα.",ok:s=>pct(s.logged,s.days.length)>=.9},
  {r:2,n:"Budget Master",i:"target",t:"Έμεινες μέσα στο όριο εξόδων του μήνα.",ok:s=>withinBudget(s.k)},
- {r:2,n:"Clean Mind",i:"shield",t:"Ούτε ένα ευρώ στον τζόγο όλο τον μήνα.",ok:s=>s.ex.length>0&&!s.bet},
+ {r:2,n:"Clean Mind",i:"shield",t:"Ούτε ένα ευρώ στον τζόγο όλο τον μήνα.",ok:s=>GB()&&s.ex.length>0&&!s.bet},
  {r:2,n:"Money Glitch",i:"bank",t:"Έσοδα τουλάχιστον διπλάσια από τα έξοδα.",ok:s=>s.out>0&&s.inc>=2*s.out},
  {r:2,n:"The Resurrection",i:"flame",t:"Από αρνητικό μήνα σε θετικό τον επόμενο.",ok:s=>{const p=stats(prevM(s.k));return p.k>=RECAP_FROM&&p.ex.length>0&&p.net<0&&s.net>0}},
  {r:2,n:"Untouched Salary",i:"bank",live:1,t:"7 μέρες χωρίς κανένα έξοδο αφού πήρες χρήματα.",ok:s=>afterIncome(s,7,d=>d.every(x=>s.marks.has(x)&&!s.ex.some(e=>e.date===x)))},
@@ -777,7 +778,7 @@ const ACH=[
  {r:3,n:"The Final Penny",i:"log",t:"Έκλεισες μήνα με ακριβώς 0,00 € διαφορά.",ok:s=>s.out>0&&Math.abs(s.net)<.005},
  {bad:1,n:"Money Burner",i:"flame",t:"Ξόδεψες πάνω από το 90% των εσόδων (ή πέρασες το όριο).",ok:s=>s.out>0&&(s.cap?s.out>s.cap:s.incAll>0&&pct(s.out,s.incAll)>.9)},
  {bad:1,n:"Red Alert",i:"warn",t:"Οι κόκκινες μέρες ήταν πιο πολλές από τις πράσινες.",ok:s=>s.red>=5&&s.red>s.green},
- {bad:1,n:"Risk Taker",i:"skull",live:1,t:"Έδωσες χρήματα στον τζόγο. Δεν υπάρχει καλή πλευρά εδώ.",ok:s=>s.bet>0},
+ {bad:1,n:"Risk Taker",i:"skull",live:1,t:"Έδωσες χρήματα στον τζόγο. Δεν υπάρχει καλή πλευρά εδώ.",ok:s=>GB()&&s.bet>0},
  {bad:1,n:"Big Spender",i:"warn",live:1,t:"Μία αγορά πάνω από το 30% των εσόδων ή του ορίου.",ok:s=>s.base>0&&pct(s.big,s.base)>=.3},
  {bad:1,n:"Food Delivery CEO",i:"warn",live:1,t:"Πάνω από το 15% των εξόδων σε φαγητό / delivery (από 4 παραγγελίες και πάνω).",ok:s=>s.ex.filter(delivery).length>=4&&pct(sum(s.ex.filter(delivery)),s.out)>.15},
  {bad:1,n:"Ghost Money",i:"skull",t:"Πάνω από το 40% των εξόδων χωρίς να ξέρεις τι ήταν.",ok:s=>s.out>0&&pct(sum(s.noNote),s.out)>.4},
@@ -819,7 +820,7 @@ function monthlyPopup(){
   sheet(`<div class="sbar"><span style="width:80px"></span><b>Ανασκόπηση μήνα</b><button class="pill go" onclick="closeForm()">Εντάξει</button></div>
   <div class="cap">${mName(prev)}</div><div class="list"><div class="li"><span class="t">Έσοδα</span><b class="pos">${eur(t.inc)}</b></div><div class="li"><span class="t">Έξοδα</span><b class="neg">${eur(t.out)}</b></div><div class="li"><span class="t">Καθαρό</span><b class="${netClass(t.inc-t.out)}">${eur(t.inc-t.out)}</b></div>
   ${topId?`<div class="li"><span class="t">Πιο πολλά σε</span><b>${esc(cat(topId).name)} · ${eur(by[topId])}</b></div>`:""}
-  <div class="li"><span class="t">Τζόγος</span><b class="${bet?"neg":"pos"}">${bet?eur(bet):"Καθαρός μήνας, μπράβο!"}</b></div></div>
+  ${GB()?`<div class="li"><span class="t">Τζόγος</span><b class="${bet?"neg":"pos"}">${bet?eur(bet):"Καθαρός μήνας, μπράβο!"}</b></div>`:""}</div>
   ${got.length?grid(got.map(a=>achView(a,1,prev))):`<div class="mut" style="text-align:center">Κανένα μετάλλιο αυτόν τον μήνα.</div>`}`);
 }
 // πριν γραφτεί έξοδο τζόγου
@@ -967,8 +968,18 @@ function viewSet(){
     <div class="li go" onclick="openWallet('set')">${ico("#14b8a6",'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M16 12h2M3 10h18"/>')}<span class="t">Υπόλοιπο τώρα<small>Μετρητά και κάρτα</small></span><span class="v">${eur(wallet().total)}</span></div>
     <div class="li go" onclick="openSet('goals')">${ico("#22c55e",'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>')}<span class="t">Στόχοι και όρια</span><span class="v">${goals(month).cap?eur(goals(month).cap):""}</span></div>
     <div class="li go" onclick="openSet('assign')">${ico("#64748b",'<path d="M9 11l3 3 8-8"/><path d="M20 12v7H4V5h11"/>')}<span class="t">Αναθέσεις</span><span class="v">${((S.work&&S.work.pending)||[]).length?((S.work.pending).length+" σε αναμονή"):Object.keys(S.assign||{}).length}</span></div></div>
+  <div class="list"><div class="li"><span class="t">Παρακολούθηση τζόγου<small>Μέρες χωρίς τζόγο, μετάλλια, προειδοποίηση</small></span><input type="checkbox" ${GB()?"checked":""} onchange="setGamble(this.checked)"></div>
+    <div class="li" onclick="checkUpdate()"><span class="t">Έλεγχος ενημέρωσης<small>Έκδοση ${APP_V}</small></span></div></div>
   <div class="list"><div class="li" onclick="sync(true)">${ico("#0A84FF",'<path d="M20 11a8 8 0 0 0-14-5L4 8M4 4v4h4M4 13a8 8 0 0 0 14 5l2-2M20 20v-4h-4"/>')}<span class="t">Συγχρονισμός<small>${online?"Συνδεδεμένο":"Εκτός σύνδεσης"}${Q.length?` · ${Q.length} σε αναμονή`:""}</small></span></div></div>`;
 }
+// -- έκδοση και ενημέρωση --
+const APP_V="1.1";
+const setGamble=on=>{localStorage.wt_gamble=on?"1":"0";render()};
+async function remoteVer(){return ((await (await fetch("sw.js",{cache:"no-store"})).text()).match(/VERSION = "([^"]+)"/)||[])[1]||""}
+async function applyUpdate(){ // καθαρίζει την cache της εφαρμογής και ξαναφορτώνει. Τα δεδομένα σου (localStorage) δεν πειράζονται
+  try{for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch(e){}
+  location.reload()}
+async function checkUpdate(){try{const v=await remoteVer();if(v&&v!==APP_V){if(confirm("Υπάρχει νέα έκδοση ("+v+"). Ενημέρωση τώρα; Τα δεδομένα σου δεν χάνονται."))applyUpdate()}else alert("Έχεις την τελευταία έκδοση ("+APP_V+").")}catch(e){alert("Δεν μπόρεσα να ελέγξω: είσαι εκτός σύνδεσης;")}}
 // -- ημερολόγιο και αντίγραφο ασφαλείας --
 function calPage(){const c=WT.cfg(),f=(l,id,v,ph,t)=>`<div class="li field"><label>${l}</label><input id="${id}" type="${t||"text"}" autocapitalize="off" autocorrect="off" placeholder="${ph||""}" value="${esc(v)}"></div>`;
   return back(null,"Ρυθμίσεις")+`<div class="cap">Ημερολόγιο Apple (iCal)</div><div class="list">${f("Σύνδεσμος","c_url",c.ics_url,"webcal://…","url")}${f("Proxy (προαιρετικά)","c_px",c.ics_proxy,"https://…/?url=")}</div>
@@ -1144,7 +1155,7 @@ function drawForm(isEdit){
 }
 function closeForm(){$("#modal").innerHTML=""}
 function saveExp(sure){const a=num($("#f_amt").value);if(!(a>0))return alert("Βάλε ποσό");keepTyped();
-  if(!sure&&!form.editing&&form.cat&&rootOf(form.cat)==="bet")return betWarn(()=>saveExp(true));
+  if(!sure&&!form.editing&&form.cat&&GB()&&rootOf(form.cat)==="bet")return betWarn(()=>saveExp(true));
   const {picked,editing,sub,...e}=form;
   act({op:"put_expense",e:{...e,cat:e.cat||"other",amount:a,date:e.date||today()}});closeForm()}
 function delExp(){if(confirm("Διαγραφή εξόδου;")){act({op:"del_expense",id:form.id});closeForm()}}
@@ -1208,9 +1219,7 @@ let sheetOpen=false;
 new MutationObserver(()=>{const sh=document.querySelector("#modal .sheet");
   if(sh&&!sheetOpen)sh.animate([{transform:"translateY(100%)"},{transform:"none"}],{duration:380,easing:"cubic-bezier(.22,1.12,.36,1)"});sheetOpen=!!sh}).observe($("#modal"),{childList:true});
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
-let appVer="";
-async function checkVersion(){try{const v=((await (await fetch("sw.js",{cache:"no-store"})).text()).match(/wt-v\d+/)||[""])[0];
-  if(!appVer)appVer=v;else if(v&&v!==appVer&&!$("#modal").firstChild)location.reload()}catch(e){}}
+async function checkVersion(){try{const v=await remoteVer();if(v&&v!==APP_V&&!$("#modal").firstChild&&Q.length===0&&sessionStorage.wt_upd!==v){sessionStorage.wt_upd=v;applyUpdate()}}catch(e){}} // αυτόματη αναβάθμιση όταν βγει νέα έκδοση
 checkVersion();document.addEventListener("visibilitychange",()=>!document.hidden&&checkVersion());
 render();sync().then(()=>setTimeout(monthlyPopup,2400));
 </script></body></html>
