@@ -1,6 +1,6 @@
 <!doctype html><html lang="el"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#7a3f99"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#000000"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png?v=3"><link rel="icon" href="icon-192.png?v=3">
 <title>BuckMe</title><meta name="apple-mobile-web-app-title" content="BuckMe">
@@ -18,9 +18,9 @@ h1{font-size:32px;margin:18px 0 10px}h2{font-size:13px;letter-spacing:.08em;text
 button,input,select{font:inherit;color:var(--tx);background:var(--card2);border:0;border-radius:12px;padding:11px 14px}
 input,select{width:100%}button.p{background:var(--ac);font-weight:600}button.d{background:#5a2226;color:#ff9a9d}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.chip{padding:8px 12px;border-radius:99px;background:var(--card2);border:2px solid transparent}.chip.on{border-color:#fff}
-nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:696px;margin:auto;display:flex;background:#1c1c1ecc;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-radius:32px;padding:6px;border:1px solid #fff2}
+nav{position:fixed;left:12px;right:12px;bottom:calc(10px + var(--sab));max-width:696px;margin:auto;display:flex;background:#1c1c1ecc;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-radius:32px;padding:6px;border:1px solid #fff2}
 nav button{flex:1;background:none;border-radius:26px;color:var(--mut);font-size:11px;padding:8px 2px}nav button b{display:block;height:26px;margin-bottom:2px}nav button svg{display:block;margin:auto}nav button.on{background:#000a;color:var(--ac)}
-.fab{position:fixed;right:20px;bottom:calc(96px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;background:var(--ac);font-size:30px;padding:0;box-shadow:0 4px 16px #0008}
+.fab{position:fixed;right:20px;bottom:calc(96px + var(--sab));width:58px;height:58px;border-radius:50%;background:var(--ac);font-size:30px;padding:0;box-shadow:0 4px 16px #0008}
 .modal{position:fixed;inset:0;background:#000b;display:flex;align-items:flex-end;justify-content:center;z-index:9}.sheet{background:var(--card);border-radius:24px 24px 0 0;padding:18px;width:100%;max-width:720px;max-height:92vh;overflow:auto}
 .donut{width:160px;height:160px;border-radius:50%;margin:8px auto;position:relative}.donut::after{content:"";position:absolute;inset:34px;background:var(--card);border-radius:50%}
 .bars{display:flex;align-items:flex-end;gap:5px;height:120px;margin-top:10px}.bars div{flex:1;text-align:center;font-size:10px;color:var(--mut)}.bars i{display:block;background:var(--ac);border-radius:5px 5px 0 0;margin-bottom:3px}
@@ -28,9 +28,10 @@ nav button{flex:1;background:none;border-radius:26px;color:var(--mut);font-size:
 label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
 .logo{width:36px;height:36px;border-radius:9px;vertical-align:-6px;margin-right:10px}
 html{min-height:calc(100% + env(safe-area-inset-top));background:#000}
-body{min-height:100vh;min-height:100dvh;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+body{min-height:100vh;min-height:100svh;padding-bottom:calc(96px + var(--sab))}
 h1{font-size:30px;margin:8px 0 8px}
-:root{--navb:max(calc(env(safe-area-inset-bottom) - 14px),6px)}
+/* στο Chrome του Android το safe-area αλλάζει καθώς σκρολάρεις: παίρνουμε τη μέγιστη τιμή του, για να μην κουνιέται η μπάρα */
+:root{--sab:env(safe-area-max-inset-bottom,env(safe-area-inset-bottom,0px));--navb:max(calc(var(--sab) - 14px),6px)}
 nav{bottom:var(--navb)}
 .fab{bottom:calc(var(--navb) + 78px)}
 .empty{text-align:center;padding:26px 12px}.empty b{display:block;font-size:16px;margin-bottom:4px}
@@ -42,13 +43,13 @@ nav{bottom:var(--navb)}
 .ttl{text-align:center;flex:1;font-size:19px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0 12px}.stats div{text-align:center}.stats b{display:block;font-size:19px;white-space:nowrap}.stats span{font-size:11px;color:var(--mut)}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:0 -8px}.cal>span{text-align:center;font-size:12px;color:var(--mut)}
-.day{position:relative;background:#1c1c1e;border-radius:12px;height:clamp(58px,calc((100dvh - 390px)/6),72px);display:flex;align-items:center;justify-content:center;border:2px solid transparent}
+.day{position:relative;background:#1c1c1e;border-radius:12px;height:clamp(58px,calc((100svh - 390px)/6),72px);display:flex;align-items:center;justify-content:center;border:2px solid transparent}
 .day span{position:absolute;top:2px;left:5px;font-size:11px;color:var(--mut)}.day b{font-size:14px;margin-top:8px;white-space:nowrap;letter-spacing:-.03em}.day.has span{color:#ffffffb0}
 .day.today{border-color:#4f8cff}.day.future{background:#111113}.day.future span{color:#5a5a60}
 .wk{display:grid;grid-template-columns:46px 1fr 78px;align-items:center;gap:10px;background:var(--card);border-radius:14px;padding:10px 12px;margin-bottom:6px;min-height:56px;border:2px solid transparent}.wk.today{border-color:var(--ac)}.wk small{display:block;color:var(--mut);font-size:11px}.wk b{text-align:right;font-size:15px}.wk .bar{margin:0;height:10px}
 .months{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.months div{background:var(--card);border-radius:16px;min-height:84px;padding:10px;display:flex;flex-direction:column;justify-content:space-between;border:2px solid transparent;font-size:13px}.months div.today{border-color:var(--ac)}.months b{font-size:15px}
 .paytag{display:inline-block;font-size:10px;font-weight:700;border:1px solid #fff3;border-radius:6px;padding:0 5px;margin-left:6px;color:var(--mut)}
-.sheet{min-height:70vh;padding-bottom:calc(18px + env(safe-area-inset-bottom))}#f_amt{font-size:34px;font-weight:700;text-align:center;padding:12px}
+.sheet{min-height:70vh;padding-bottom:calc(18px + var(--sab))}#f_amt{font-size:34px;font-weight:700;text-align:center;padding:12px}
 .chips .chip{min-height:44px;display:flex;align-items:center;cursor:pointer}
 .save{width:100%;margin-top:14px;padding:16px;font-size:18px}
 .subline{padding-left:20px;font-size:13px;color:var(--mut)}.chip.sub{min-height:38px;font-size:14px}
@@ -146,7 +147,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;width:
 #toast{position:fixed;left:14px;right:14px;bottom:calc(var(--navb) + 76px);max-width:696px;margin:auto;z-index:8;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#2c2c2ef5;border-radius:18px;padding:8px 8px 8px 16px;box-shadow:0 8px 28px #000a}#toast button{background:none;color:var(--ac);font-weight:600}
 .quick button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .minis{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.minis span{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#7a8290}.minis span.r2{background:#2f8cff}.minis span.r3{background:#d9a21b}.minis span.bad{background:#a3242a}
-#story{position:fixed;inset:0;z-index:40;color:#fff;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 10px) 18px calc(env(safe-area-inset-bottom) + 18px);touch-action:none;-webkit-user-select:none;user-select:none;text-align:center}
+#story{position:fixed;inset:0;z-index:40;color:#fff;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 10px) 18px calc(var(--sab) + 18px);touch-action:none;-webkit-user-select:none;user-select:none;text-align:center}
 #story .prog{display:flex;gap:4px}#story .prog i{flex:1;height:3px;border-radius:9px;background:#ffffff45}#story .prog i.on{background:#fff}
 #story .x{align-self:flex-end;background:#0004;border-radius:50%;width:40px;padding:0;margin-top:10px}
 #story .slide{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;overflow:hidden}#story p{font-size:20px;margin:8px 0;opacity:.92}
@@ -174,18 +175,51 @@ body{padding-top:calc(max(var(--sat),6px) + 8px)}
 input[type=checkbox]:checked{background:var(--ac)}
 .seg i,.seg.four button.on,.paybar .chip.on{background:var(--ac)}.seg button.on,.paybar .chip.on{color:#fff}
 .sheet .cats .chip{background:#3a3a3c}.sheet .cats .chip.on:not([data-cat]):not(.sub){background:var(--ac);color:#fff}
+/* τίποτα δεν ξεπερνά το πλάτος της οθόνης, ούτε στις κινήσεις: αλλιώς το Android μικραίνει τη σελίδα και η μπάρα τρέμει */
+html,body{overflow-x:clip}
+#app{touch-action:pan-y pinch-zoom}
+/* το θόλωμα είναι βαρύ στα Android: εκεί μπαίνει σκέτο χρώμα, στο iPhone μένει όπως ήταν */
+@media (pointer:coarse){@supports not (-webkit-touch-callout:none){nav,#bar,.modal,.sheet{backdrop-filter:none!important}nav{background:#222225}#bar{background:#000e}.modal{background:#000b}.sheet{background:#1c1c1e}}}
+#dlg{position:fixed;inset:0;z-index:60;background:#0008;display:flex;align-items:center;justify-content:center;padding:24px;animation:fadein .16s}
+#dlg.typing{align-items:flex-start;padding-top:22vh}
+#dlg .ab{width:290px;max-width:100%;max-height:80vh;overflow:auto;background:#2a2a2d;border-radius:22px;text-align:center;padding-top:20px;box-shadow:0 20px 60px #000c;animation:pop .22s cubic-bezier(.3,1.3,.5,1)}
+#dlg h3{font-size:17px;font-weight:600;margin:0 20px 4px}#dlg p{font-size:14px;line-height:1.4;margin:4px 20px;color:#ebebf5cc;white-space:pre-line}
+#dlg input{width:calc(100% - 40px);margin:12px 20px 0;font-size:16px;background:#1c1c1e;border:.5px solid var(--sep)}
+#dlg .medal{pointer-events:none;margin-bottom:8px}#dlg .medal b,#dlg .medal small{display:none}#dlg .coin{width:120px;height:120px}#dlg .coin svg{width:50px;height:50px}
+#dlg .abb{display:flex;margin-top:18px;border-top:.5px solid #545458}#dlg .abb.col{flex-direction:column}
+#dlg .abb button{flex:1;background:none;border-radius:0;min-height:48px;font-size:17px;color:#c07cf0;padding:12px 8px}#dlg .abb button+button{border-left:.5px solid #545458}#dlg .abb.col button+button{border-left:0;border-top:.5px solid #545458}
+#dlg .abb .ok{font-weight:600}#dlg .abb .red{color:var(--bad)}
+@keyframes fadein{from{opacity:0}}@keyframes pop{from{opacity:0;transform:scale(1.12)}}
 </style></head><body>
 <div id="splash"><img src="icon-512.png?v=3" alt=""><span>BuckMe</span></div>
-<script>setTimeout(function(){var s=document.getElementById("splash");s.style.opacity=0;setTimeout(function(){s.remove();document.querySelector('meta[name="theme-color"]').content="#000000"},320)},2000)</script>
+<script>if(sessionStorage.wt_open)document.getElementById("splash").remove();else setTimeout(function(){sessionStorage.wt_open=1;var s=document.getElementById("splash");s.style.opacity=0;setTimeout(function(){s.remove()},320)},2000)</script>
 <div class="top"><h1 id="title"></h1><span class="st" id="st"></span></div>
 <div id="app"></div>
 <button class="fab" id="fab">＋</button>
 <nav id="nav"></nav>
 <div id="modal"></div>
 <div id="bar"><span></span></div>
-<script src="engine.js?v=1.1"></script>
+<script src="engine.js?v=1.2"></script>
 <script>
 "use strict";
+// ---- παράθυρα της εφαρμογής (στη θέση των alert/confirm/prompt του browser) ----
+let dlgDone=null;
+function dlg(text,{title="",head="",input=false,buttons=[["ok","Εντάξει"]]}={}){
+  closeDlg();
+  return new Promise(res=>{
+    const w=document.createElement("div");w.id="dlg";w.className=input?"typing":"";w.setAttribute("role","alertdialog");w.setAttribute("aria-modal","true");w.setAttribute("aria-label",title||text);
+    w.innerHTML=`<div class="ab">${head}${title?`<h3>${esc(title)}</h3>`:""}${text?`<p>${esc(text)}</p>`:""}${input?`<input autocomplete="off">`:""}<div class="abb ${buttons.length>2?"col":""}">${buttons.map(([k,l,c],i)=>`<button data-k="${k}" class="${c||(i===buttons.length-1?"ok":"")}">${esc(l)}</button>`).join("")}</div></div>`;
+    const inp=w.querySelector("input"),back=document.activeElement;
+    dlgDone=k=>{dlgDone=null;w.remove();if(back&&back.isConnected&&!input&&back.tagName==="BUTTON")back.focus({preventScroll:true});res(input?(k==="ok"?inp.value.trim():""):k)};
+    w.onclick=e=>{const b=e.target.closest("button");if(b)dlgDone(b.dataset.k)};
+    w.onkeydown=e=>{if(e.key==="Escape")closeDlg();else if(e.key==="Enter"&&inp){e.preventDefault();dlgDone("ok")}};
+    document.body.appendChild(w);(inp||w.querySelector(".ok")||w.querySelector("button")).focus({preventScroll:true});
+  })}
+function closeDlg(){if(dlgDone)dlgDone("")}
+const say=(text,title)=>{dlg(title?text:"",{title:title||text})};
+const ask=async(text,yes="Διαγραφή",note="")=>await dlg(note,{title:text,buttons:[["","Ακύρωση"],["ok",yes,yes==="Διαγραφή"?"red":""]]})==="ok";
+const askText=title=>dlg("",{title,input:true,buttons:[["","Ακύρωση"],["ok","Προσθήκη"]]});
+function medalInfo(el){const [title,...rest]=el.dataset.t.split("\n");dlg(rest.join("\n"),{title,head:el.outerHTML.replace(/ onclick="[^"]*"/,"")})}
 const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const eur=n=>(+n||0).toLocaleString("el-GR",{minimumFractionDigits:2,maximumFractionDigits:2})+" €";
 const hr=n=>(+n||0).toLocaleString("el-GR",{maximumFractionDigits:1})+" ω";
@@ -195,7 +229,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 let S=JSON.parse(localStorage.wt_state||'{"categories":[],"expenses":[],"goals":{},"work":{},"tips":[],"tip_jobs":[]}');S.tips=S.tips||[];S.tip_jobs=S.tip_jobs||[];
 let Q=JSON.parse(localStorage.wt_queue||"[]");
-let tab="home", month=today().slice(0,7), online=true, busy=false;
+let tab=["exp","stats","work","set"].includes(sessionStorage.wt_tab)?sessionStorage.wt_tab:"home", month=today().slice(0,7), online=true, busy=false;
 function workFor(y){
   if(S.work&&S.work.year===+y&&!S.work.error)return S.work;
   try{return JSON.parse(localStorage["wt_work_"+y]||"null")}catch(e){return null}}
@@ -238,6 +272,7 @@ function applyLocal(op){
   else if(op.op==="del_pay")S.pays=(S.pays||[]).filter(x=>x.id!==op.id);
   else if(op.op==="put_manual_shift")S.manual_shifts=[...(S.manual_shifts||[]).filter(x=>x.id!==op.e.id),op.e];
   else if(op.op==="del_manual_shift")S.manual_shifts=(S.manual_shifts||[]).filter(x=>x.id!==op.id);
+  else if(/^(put_rec|del_rec|rec_charge)$/.test(op.op))WT.applyOps(S,[op]);
   else if(op.op==="put_mark")S.marks=[...(S.marks||[]).filter(m=>m.date!==op.date),{date:op.date}];
   else if(op.op==="del_mark")S.marks=(S.marks||[]).filter(m=>m.date!==op.date);
 }
@@ -255,7 +290,7 @@ async function sync(refresh){
   }catch(e){online=false}
   busy=false;save();render();if(Q.length&&online)sync();
 }
-addEventListener("online",()=>sync());document.addEventListener("visibilitychange",()=>!document.hidden&&sync());
+addEventListener("online",()=>sync());document.addEventListener("visibilitychange",()=>!document.hidden&&sync().then(runRecs));
 
 // ---- υπολογισμοί ----
 const num=v=>{let t=String(v??"").replace(/[\s€]/g,"");if(t.includes(","))t=t.replace(/\./g,"").replace(",",".");return /^\d*\.?\d+$|^\d+\.$/.test(t)?parseFloat(t):NaN};
@@ -299,7 +334,7 @@ function saveWallet(){
       if(diff||!(S.money||[]).length)act({op:"put_money",e:{id:uid(),date:today(),acc,amount:diff,kind:"set",note:""}})}}
   else{const a=num($("#w_amt").value);if(!(a>0))return;act({op:"put_money",e:{id:uid(),date:today(),acc:$("#w_acc").value,amount:walletMode==="out"?-a:a,kind:walletMode,note:$("#w_note").value}})}
   closeForm()}
-function delMoney(id){if(confirm("Διαγραφή αυτής της κίνησης;")){act({op:"del_money",id});closeForm()}}
+async function delMoney(id){if(await ask("Διαγραφή αυτής της κίνησης;")){act({op:"del_money",id});closeForm()}}
 // -- πληρωμές: τι υπολογίστηκε και τι ήρθε --
 const lastOf=k=>monthDates(k).pop();
 const yearDiff=(y,job)=>(S.pays||[]).filter(x=>x.month.startsWith(y+"-")&&(!job||x.job===job)).reduce((a,x)=>a+x.amount-x.expected,0);
@@ -337,7 +372,7 @@ function payCheck(expected){const a=num($("#p_amt").value),el=$("#p_diff");$("#s
   if(isNaN(a)){el.textContent="—";el.className="";return}const d=Math.round((a-expected)*100)/100;el.textContent=d?signed(d)+" €":"Σωστά ✓";el.className=d<0?"neg":"pos"}
 function savePay(id){const r=payRows().find(x=>x.id===id),a=num($("#p_amt").value);if(!r||isNaN(a))return;
   act({op:"put_pay",e:{id,job:r.job,month:r.month,expected:r.expected,amount:a,acc:$("#p_acc").value,date:$("#p_date").value||today(),wallet:$("#p_wallet").checked,note:$("#p_note").value}});closeForm()}
-function delPay(id){if(confirm("Να ακυρωθεί η επιβεβαίωση αυτής της πληρωμής;")){act({op:"del_pay",id});closeForm()}}
+async function delPay(id){if(await ask("Να ακυρωθεί η επιβεβαίωση αυτής της πληρωμής;","Ναι")){act({op:"del_pay",id});closeForm()}}
 // -- χρωστάω --
 const repaid=q=>(q.pays||[]).reduce((a,x)=>a+x.amount,0), owes=q=>Math.max(0,Math.round((q.total-repaid(q))*100)/100);
 const debtTotal=()=>(S.debts||[]).reduce((a,q)=>a+owes(q),0);
@@ -380,11 +415,11 @@ const debtOf=id=>(S.debts||[]).find(x=>x.id===id);
 function addRepay(id,amount,acc){const q=debtOf(id);act({op:"put_debt",e:{...q,pays:[...(q.pays||[]),{id:uid(),date:today(),amount:Math.round(amount*100)/100,acc}]}})}
 function saveDebt(id){const q=debtOf(id),a=signedNum($("#d_amt").value),diff=debtMode==="sum"?a-repaid(q):a;if(isNaN(diff)||!diff)return closeForm();
   addRepay(id,diff,$("#d_acc").value);closeForm()}
-function clearDebt(id){const acc=$("#d_acc").value;if(!confirm("Το ξεπλήρωσες όλο;"))return;addRepay(id,owes(debtOf(id)),acc);closeForm()}
-function dropPay(id,pid){if(!confirm("Να σβηστεί αυτή η επιστροφή;"))return;const q=debtOf(id);act({op:"put_debt",e:{...q,pays:q.pays.filter(x=>x.id!==pid)}});openDebt(id)}
+async function clearDebt(id){const acc=$("#d_acc").value;if(!await ask("Το ξεπλήρωσες όλο;","Ναι"))return;addRepay(id,owes(debtOf(id)),acc);closeForm()}
+async function dropPay(id,pid){if(!await ask("Να σβηστεί αυτή η επιστροφή;"))return;const q=debtOf(id);act({op:"put_debt",e:{...q,pays:q.pays.filter(x=>x.id!==pid)}});openDebt(id)}
 function setDebtName(id,v){const who=v.trim();if(who){act({op:"put_debt",e:{...debtOf(id),who}});openDebt(id,debtMode)}}
 function setDebtTotal(id,v){const a=num(v);if(a>0){act({op:"put_debt",e:{...debtOf(id),total:a}});openDebt(id,debtMode)}}
-function delDebt(id){if(confirm("Διαγραφή αυτού του χρέους και των επιστροφών του;")){act({op:"del_debt",id});closeForm()}}
+async function delDebt(id){if(await ask("Διαγραφή αυτού του χρέους και των επιστροφών του;")){act({op:"del_debt",id});closeForm()}}
 // -- έσοδα και μεταφορές --
 const SOURCES=["Δώρο","Οικογένεια","Μπόνους δουλειάς","Έκτακτη δουλειά","Επιστροφή χρημάτων","Άλλο"];
 const sources=()=>S.sources&&S.sources.length?S.sources:SOURCES;
@@ -405,10 +440,10 @@ function drawIncome(isEdit){
   ${isEdit?`<div class="list"><div class="li act red" onclick="delIncome()">Διαγραφή εσόδου</div></div>`:""}`);
 }
 function keepIncome(){inc.amount=$("#i_amt").value;inc.note=$("#i_note").value;inc.date=$("#i_date").value||inc.date}
-function addSource(isEdit){const n=(prompt("Όνομα νέας κατηγορίας εσόδων")||"").trim();if(!n)return;keepIncome();
+async function addSource(isEdit){const n=await askText("Νέα κατηγορία εσόδων");if(!n)return;keepIncome();
   const list=sources().slice();if(!list.some(x=>plain(x)===plain(n)))list.push(n);inc.src=list.find(x=>plain(x)===plain(n));act({op:"set_sources",list});drawIncome(isEdit)}
-function saveIncome(){keepIncome();const a=num(inc.amount);if(!(a>0))return alert("Βάλε ποσό");act({op:"put_money",e:{...inc,amount:a,note:inc.note.trim()}});closeForm()}
-function delIncome(){if(confirm("Διαγραφή εσόδου;")){act({op:"del_money",id:inc.id});closeForm()}}
+function saveIncome(){keepIncome();const a=num(inc.amount);if(!(a>0))return say("Βάλε ποσό");act({op:"put_money",e:{...inc,amount:a,note:inc.note.trim()}});closeForm()}
+async function delIncome(){if(await ask("Διαγραφή εσόδου;")){act({op:"del_money",id:inc.id});closeForm()}}
 let move=null;
 function openMove(id,date){const old=id&&(S.transfers||[]).find(x=>x.id===id);
   move=old?{...old,to:""}:{id:uid(),date:date||today(),amount:"",src:"cash",to:"",debt:""};drawMove(!!old)}
@@ -422,12 +457,12 @@ function drawMove(isEdit){
   ${isEdit?`<div class="list"><div class="li act red" onclick="delMove()">Διαγραφή μεταφοράς</div></div>`:""}`);
 }
 function keepMove(){move.amount=$("#v_amt").value;move.date=$("#v_date").value||move.date}
-function saveMove(){keepMove();const a=num(move.amount);if(!(a>0))return alert("Βάλε ποσό");
-  if(move.debt){const q=debtOf(move.debt);if(a>owes(q)+.001&&!confirm(`Χρωστάς μόνο ${eur(owes(q))}. Να καταχωρηθεί ${eur(a)};`))return;
+async function saveMove(){keepMove();const a=num(move.amount);if(!(a>0))return say("Βάλε ποσό");
+  if(move.debt){const q=debtOf(move.debt);if(a>owes(q)+.001&&!await ask(`Χρωστάς μόνο ${eur(owes(q))}. Να καταχωρηθεί ${eur(a)};`,"Καταχώρηση"))return;
     act({op:"put_debt",e:{...q,pays:[...(q.pays||[]),{id:uid(),date:move.date,amount:a,acc:move.src}]}})}
   else act({op:"put_transfer",e:{id:move.id,date:move.date,amount:a,src:move.src}});
   closeForm()}
-function delMove(){if(confirm("Διαγραφή μεταφοράς;")){act({op:"del_transfer",id:move.id});closeForm()}}
+async function delMove(){if(await ask("Διαγραφή μεταφοράς;")){act({op:"del_transfer",id:move.id});closeForm()}}
 // γραμμές για έσοδα και μεταφορές, δίπλα στα έξοδα
 const incRow=m=>`<div class="row last" onclick="openIncome('${esc(m.id)}')"><span><i class="dot" style="background:var(--ok)"></i>${esc(m.note||m.src||"Έσοδο")}<span class="paytag">${accName(m.acc)}</span><br><span class="mut">${esc(m.src||"Έσοδο")} · ${m.date.split("-").reverse().join("/")}</span></span><b class="pos">+${eur(m.amount)}</b></div>`;
 const moveRow=x=>`<div class="row last" onclick="openMove('${esc(x.id)}')"><span><i class="dot" style="background:var(--ac)"></i>${accName(x.src)} → ${accName(x.src==="cash"?"card":"cash")}<br><span class="mut">Μεταφορά · ${x.date.split("-").reverse().join("/")}</span></span><b>${eur(x.amount)}</b></div>`;
@@ -443,7 +478,7 @@ const jarOf=id=>(S.jars||[]).find(j=>j.id===id);
 function newJar(){sheet(sheetBar("Νέος στόχος","saveNewJar()",true)+`<div class="list"><div class="li field"><label>Τι θέλω</label><input id="j_name" placeholder="π.χ. κινητό"></div>
   <div class="li field"><label>Πόσα χρειάζομαι</label><input id="j_target" type="text" inputmode="decimal" placeholder="0"></div>
   <div class="li"><span class="t">Αποθεματικό έκτακτης ανάγκης</span><input type="checkbox" id="j_em"></div></div>`)}
-function saveNewJar(){const name=$("#j_name").value.trim();if(!name)return alert("Γράψε τι θέλεις");
+function saveNewJar(){const name=$("#j_name").value.trim();if(!name)return say("Γράψε τι θέλεις");
   act({op:"put_jar",e:{id:uid(),name,target:num($("#j_target").value)||0,cash:0,card:0,emergency:$("#j_em").checked,taken:""}});closeForm()}
 let jarMode="add";
 function openJar(id,mode){const j=jarOf(id);if(!j)return;jarMode=mode||"add";
@@ -453,10 +488,10 @@ function openJar(id,mode){const j=jarOf(id);if(!j)return;jarMode=mode||"add";
   <div class="list"><div class="li field"><label>Στόχος (€)</label><input id="j_tg" type="text" inputmode="decimal" value="${shown(j.target||"")}" onchange="setTarget('${esc(id)}',this.value)"></div><div class="li act red" onclick="delJar('${esc(id)}')">Διαγραφή στόχου</div></div>`);
 }
 function saveJar(id){const j={...jarOf(id)},a=num($("#j_amt").value),acc=$("#j_acc").value;if(!(a>0))return;
-  if(jarMode==="take"){if(a>j[acc]+.001)return alert("Δεν έχεις τόσα εκεί");j[acc]=Math.round((j[acc]-a)*100)/100;j.taken=today()}else j[acc]=Math.round((j[acc]+a)*100)/100;
+  if(jarMode==="take"){if(a>j[acc]+.001)return say("Δεν έχεις τόσα εκεί");j[acc]=Math.round((j[acc]-a)*100)/100;j.taken=today()}else j[acc]=Math.round((j[acc]+a)*100)/100;
   act({op:"put_jar",e:j});closeForm()}
 function setTarget(id,v){act({op:"put_jar",e:{...jarOf(id),target:num(v)||0}})}
-function delJar(id){if(confirm("Διαγραφή του στόχου; Τα χρήματα μένουν στο υπόλοιπό σου.")){act({op:"del_jar",id});closeForm()}}
+async function delJar(id){if(await ask("Διαγραφή του στόχου;","Διαγραφή","Τα χρήματα μένουν στο υπόλοιπό σου.")){act({op:"del_jar",id});closeForm()}}
 
 // ---- ιστορικό και «Ανασκόπηση» τύπου Wrapped ----
 const histMonths=()=>{const set=new Set([...dataMonths(),...(S.money||[]).map(m=>m.date.slice(0,7)),...(S.manual_shifts||[]).map(m=>m.date.slice(0,7))]);
@@ -549,8 +584,8 @@ function monthBar(){return `<div class="row"><button onclick="shiftMonth(-1)">�
 function viewHome(){
   const d=new Date(today()+"T12:00"),np=((S.work&&S.work.pending)||[]).length;
   return `<div class="hdate">${d.toLocaleDateString("el-GR",{weekday:"long",day:"numeric",month:"long"})}</div>`+
-    (np?`<div class="card" style="border:1px solid var(--warn)" onclick="tab='work';render()"><b>${np===1?"1 καταχώρηση περιμένει":np+" καταχωρήσεις περιμένουν"}</b><div class="mut">Πάτα για να πεις τι είναι.</div></div>`:"")+
-    `<div onclick="statsView='medals';go('stats')">${streakCard()}</div>`+walletCard()+debtCard()+quickCard()+medalsLink()+lastExpenses(S.expenses);
+    (np?`<div class="card" style="border:1px solid var(--warn)" onclick="go('work')"><b>${np===1?"1 καταχώρηση περιμένει":np+" καταχωρήσεις περιμένουν"}</b><div class="mut">Πάτα για να πεις τι είναι.</div></div>`:"")+
+    backupCard()+`<div onclick="statsView='medals';go('stats')">${streakCard()}</div>`+walletCard()+debtCard()+quickCard()+medalsLink()+lastExpenses(S.expenses);
 }
 // ---- γρήγορη καταχώρηση: ένα πάτημα για ό,τι παίρνεις συχνά ----
 const qKey=n=>plain(n.trim());
@@ -600,12 +635,12 @@ function openQuick(){
 function quickOk(){$("#s_save").disabled=!$("#q_name").value.trim()}
 function saveQuick(){const name=$("#q_name").value.trim();if(!name)return;
   act({op:"put_quick",e:{id:uid(),name,amount:0,cat:$("#q_cat").value,pay:$("#q_pay").value,hidden:false}});closeForm()}
-function dropQuick(i){const q=QL[i];if(!confirm(`Να φύγει το κουμπί «${q.name}»; Τα έξοδα μένουν.`))return;
+async function dropQuick(i){const q=QL[i];if(!await ask(`Να φύγει το κουμπί «${q.name}»;`,"Διαγραφή","Τα έξοδα μένουν."))return;
   act(q.auto?{op:"put_quick",e:{id:q.id,name:q.name,amount:q.amount,cat:q.cat,pay:q.pay,hidden:true}}:{op:"del_quick",id:q.id});openQuick()}
 function saveAsQuick(){
   const name=$("#f_note").value.trim();
-  if(!name)return alert("Γράψε πρώτα τι ήταν");
-  if(form.cat&&rootOf(form.cat)==="bet")return alert("Ο τζόγος δεν γίνεται γρήγορο κουμπί.");
+  if(!name)return say("Γράψε πρώτα τι ήταν");
+  if(form.cat&&rootOf(form.cat)==="bet")return say("Ο τζόγος δεν γίνεται γρήγορο κουμπί.");
   const old=(S.quick||[]).find(q=>qKey(q.name)===qKey(name));
   act({op:"put_quick",e:{id:old?old.id:uid(),name,amount:0,cat:form.cat||"other",pay:form.pay||"cash",hidden:false}});
   $("#f_qrow").innerHTML=`<div class="li act" style="color:var(--ok)">✓ Μπήκε στα γρήγορα</div>`;
@@ -735,7 +770,7 @@ function monthMedals(k){
   if(bet>0)out.push({name:"Έχασες στον τζόγο",shame:true,icon:"skull",rank:0,value:eur(bet),text:"Ο τζόγος δεν δίνει ποτέ μετάλλιο. Μόνο ένας μήνας χωρίς τζόγο αξίζει χρυσό."});
   return out;
 }
-const medalView=(m,sub)=>`<div class="medal ${m.shame?"shame":m.rank?"":"off"}" onclick="alert(this.dataset.t)" data-t="${esc(m.name+(m.rank?" · "+METAL[m.rank][3]:"")+"\n"+m.text+"\n"+m.value)}">${medalArt(m.icon,m.rank,m.bad)}<b>${m.name}</b><small>${sub??(m.rank?METAL[m.rank][3]:m.value)}</small></div>`;
+const medalView=(m,sub)=>`<div class="medal ${m.shame?"shame":m.rank?"":"off"}" onclick="medalInfo(this)" data-t="${esc(m.name+(m.rank?" · "+METAL[m.rank][3]:"")+"\n"+m.text+"\n"+m.value)}">${medalArt(m.icon,m.rank,m.bad)}<b>${m.name}</b><small>${sub??(m.rank?METAL[m.rank][3]:m.value)}</small></div>`;
 const grid=list=>`<div class="medals">${list.join("")}</div>`;
 function streakCard(){
   const {cur,best,all}=streaks(),days=[6,5,4,3,2,1,0].map(i=>addDays(today(),-i)),free=betFree();
@@ -799,7 +834,7 @@ function progress(n){const s=stats(today().slice(0,7)),p=v=>Math.max(0,Math.roun
     "Perfect Tracker":()=>p(pct(s.logged,s.days.length))+" από 90%","Money Keeper":()=>p(pct(s.net,s.inc))+" από 10%","Golden Month":()=>p(pct(s.net,s.inc))+" από 40%",
     "Budget Master":()=>s.cap?p(pct(s.out,s.cap))+" του ορίου":"βάλε όριο","Clean Mind":()=>s.bet?"χάθηκε":"ως τώρα ✓","God Mode":()=>"6 μήνες","Money Glitch":()=>s.out?(Math.round(s.inc/s.out*10)/10).toString().replace(".",",")+"× από 2×":"0× από 2×"}[n]||(()=>""))()}
 function achView(a,times,when){const [rar,metal]=a.bad?["Κακό",0]:RAR[a.r],got=times>0;
-  return `<div class="medal ${a.bad?"":"r"+a.r} ${got?(a.bad?"shame":""):"off"}" onclick="alert(this.dataset.t)" data-t="${esc(a.n+" · "+rar+"\n"+a.t+(got?"\nΤο πήρες "+times+(times===1?" φορά":" φορές")+" (τελευταία "+mName(when)+")":""))}">${a.bad?medalArt(a.i,0,true):medalArt(a.i,got?metal:0,false)}<b>${esc(a.n)}</b><small>${got?"×"+times:rar}${!got&&!a.bad&&today()>=RECAP_FROM&&progress(a.n)?`<br>${progress(a.n)}`:""}</small></div>`}
+  return `<div class="medal ${a.bad?"":"r"+a.r} ${got?(a.bad?"shame":""):"off"}" onclick="medalInfo(this)" data-t="${esc(a.n+" · "+rar+"\n"+a.t+(got?"\nΤο πήρες "+times+(times===1?" φορά":" φορές")+" (τελευταία "+mName(when)+")":""))}">${a.bad?medalArt(a.i,0,true):medalArt(a.i,got?metal:0,false)}<b>${esc(a.n)}</b><small>${got?"×"+times:rar}${!got&&!a.bad&&today()>=RECAP_FROM&&progress(a.n)?`<br>${progress(a.n)}`:""}</small></div>`}
 function viewAch(){
   const now=today().slice(0,7),months=dataMonths(),count={},when={};
   months.forEach(k=>earnedIn(k).forEach(a=>{count[a.n]=(count[a.n]||0)+1;when[a.n]=k}));
@@ -888,6 +923,7 @@ function viewWork(){
   const w=S.work;if(!w||w.error)return `<div class="card err">${esc(w&&w.error||"Δεν υπάρχουν δεδομένα δουλειάς (offline;)")}</div>`;
   const y=w.year,tips=(S.tips||[]).filter(x=>x.date.startsWith(y+"-")),tt=tips.reduce((a,x)=>a+x.amount,0),t=w.total;
   let h=w.no_ics?`<div class="card" onclick="openSet('cal')"><b>Σύνδεσε το ημερολόγιό σου</b><div class="mut">Ρυθμίσεις → Ημερολόγιο: βάλε τον σύνδεσμο iCal ή φόρτωσε ένα αρχείο .ics. Χωρίς αυτό μετράνε μόνο οι μέρες που βάζεις με το χέρι.</div></div>`:"";
+  if(w.ics_error)h+=`<div class="card" onclick="openSet('cal')"><b style="color:var(--warn)">Το ημερολόγιο δεν κατέβηκε</b><div class="mut">${esc(w.ics_error)} Μέχρι τότε μετράνε οι μέρες που βάζεις με το χέρι.</div></div>`;
   h+=w.start_date&&y<+w.start_date.slice(0,4)?`<div class="card mut">Η καταγραφή δουλειάς ξεκινά ${w.start_date.split("-").reverse().join("/")}.</div>`:"";
   h+=assignCards();
   h+=`<button class="p big-btn" onclick="openManual()">＋ Προσθήκη μέρας δουλειάς</button>`;
@@ -925,9 +961,9 @@ function openTip(){tipForm={id:uid(),date:today(),job:(S.tip_jobs||[])[0]||"",am
 function drawTip(){sheet(sheetBar("Tips","saveTip()")+`<div class="list">${amountRow("t_amt","")}
   <div class="li field"><label>Δουλειά</label><select id="t_job">${(S.tip_jobs||[]).map(j=>`<option ${j===tipForm.job?"selected":""}>${esc(j)}</option>`).join("")}</select></div>
   <div class="li field"><label>Πότε τα πήρες</label><input id="t_date" type="date" value="${tipForm.date}"></div></div>`)}
-function saveTip(){const a=num($("#t_amt").value);if(!(a>0))return alert("Βάλε ποσό");act({op:"put_tip",e:{...tipForm,job:$("#t_job").value,amount:a,date:$("#t_date").value||today()}});closeForm()}
+function saveTip(){const a=num($("#t_amt").value);if(!(a>0))return say("Βάλε ποσό");act({op:"put_tip",e:{...tipForm,job:$("#t_job").value,amount:a,date:$("#t_date").value||today()}});closeForm()}
 // -- μέρα δουλειάς με το χέρι --
-function openManual(){const o=S.job_options||[];sheet(sheetBar("Μέρα δουλειάς","saveManual()",true)+`<div class="list">
+function openManual(){const o=S.job_options||[];if(!o.length)return ask("Φτιάξε πρώτα μια δουλειά","Νέα δουλειά","Όνομα και πόσο πληρώνεσαι. Μετά προσθέτεις μέρες με το χέρι.").then(y=>{if(y)addJob()});sheet(sheetBar("Μέρα δουλειάς","saveManual()",true)+`<div class="list">
   <div class="li field"><label>Ημερομηνία</label><input id="m_date" type="date" value="${today()}" onchange="manualCheck()"></div>
   <div class="li field"><label>Δουλειά</label><select id="m_job" onchange="manualCheck()">${o.map(v=>`<option value="${esc(v)}">${esc(v.replace("|"," · "))}</option>`).join("")}</select></div>
   <div class="li field" id="m_hrow"><label>Ώρες</label><input id="m_hours" type="text" inputmode="decimal" value="8"></div>
@@ -935,13 +971,17 @@ function openManual(){const o=S.job_options||[];sheet(sheetBar("Μέρα δου�
 function manualCheck(){const name=$("#m_job").value.split("|")[0],j=(S.jobs||{})[name]||{},cal=((S.work||{}).cal_days||{})[$("#m_date").value]||[];
   $("#m_hrow").style.display=j.pay==="monthly"?"none":"";
   $("#m_warn").textContent=cal.includes(name)?"Προσοχή: υπάρχει ήδη στο ημερολόγιο αυτή τη μέρα.":""}
-function saveManual(){const job=$("#m_job").value;if(!job)return alert("Διάλεξε δουλειά");
+async function saveManual(){const job=$("#m_job").value;if(!job)return say("Διάλεξε δουλειά");
   const monthly=((S.jobs||{})[job.split("|")[0]]||{}).pay==="monthly",h=monthly?0:num($("#m_hours").value);
-  if(!monthly&&!(h>0&&h<=24))return alert("Βάλε ώρες");
-  if($("#m_warn").textContent&&!confirm("Υπάρχει ήδη στο ημερολόγιο. Να προστεθεί κι αυτή;"))return;
+  if(!monthly&&!(h>0&&h<=24))return say("Βάλε ώρες");
+  if($("#m_warn").textContent&&!await ask("Υπάρχει ήδη στο ημερολόγιο. Να προστεθεί κι αυτή;","Προσθήκη"))return;
   act({op:"put_manual_shift",e:{id:uid(),date:$("#m_date").value||today(),job,hours:h,note:$("#m_note").value}});closeForm()}
-function delManual(id){if(confirm("Διαγραφή αυτής της μέρας δουλειάς;"))act({op:"del_manual_shift",id})}
-function delTip(id){if(confirm("Διαγραφή αυτών των tips;"))act({op:"del_tip",id})}
+async function delManual(id){if(await ask("Διαγραφή αυτής της μέρας δουλειάς;"))act({op:"del_manual_shift",id})}
+// υπενθύμιση αντιγράφου: μία φορά τον μήνα, αφού υπάρχουν αρκετά δεδομένα για να αξίζει
+function backupCard(){const last=localStorage.wt_bk;
+  if(S.expenses.length+(S.manual_shifts||[]).length<5||(localStorage.wt_bk_later||"")>today()||(last&&daysBetween(last,today())<30))return "";
+  return `<div class="card"><b>Κράτα ένα αντίγραφο</b><div class="mut" style="margin:4px 0 12px">Τα δεδομένα σου υπάρχουν μόνο σε αυτή τη συσκευή. ${last?`Τελευταίο αντίγραφο: ${last.split("-").reverse().join("/")}.`:"Δεν έχεις κρατήσει ακόμα αντίγραφο."}</div><div class="row"><button onclick="localStorage.wt_bk_later=addDays(today(),7);render()">Αργότερα</button><button class="p" onclick="exportBackup()">Αποθήκευση</button></div></div>`}
+async function delTip(id){if(await ask("Διαγραφή αυτών των tips;"))act({op:"del_tip",id})}
 // ---- ρυθμίσεις ----
 let setPage=null, JD=null, CD=null;  // πρόχειρα, για να μη χάνεται ό,τι γράφεις αν γίνει συγχρονισμός
 const split=t=>t.split(",").map(x=>x.trim()).filter(Boolean);
@@ -958,6 +998,7 @@ function viewSet(){
   if(p==="cats")return catsPage();
   if(p.startsWith("cat:"))return catPage(p.slice(4));
   if(p==="cal")return calPage();
+  if(p==="recs")return recsPage();
   if(p==="jobs")return jobsPage();
   if(p.startsWith("job:"))return jobPage(+p.slice(4));
   return `<div class="list">
@@ -966,6 +1007,7 @@ function viewSet(){
     <div class="li go" onclick="openSet('cal')">${ico("#0A84FF",'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>')}<span class="t">Ημερολόγιο<small>${(WT.cfg().ics_url?"Σύνδεσμος":"Αρχείο .ics")}, ώρες, έναρξη</small></span></div>
     <div class="li go" onclick="openSet('jobs')">${ico("#f97316",'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3"/>')}<span class="t">Δουλειές</span><span class="v">${Object.keys(S.jobs||{}).length}</span></div>
     <div class="li go" onclick="openWallet('set')">${ico("#14b8a6",'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M16 12h2M3 10h18"/>')}<span class="t">Υπόλοιπο τώρα<small>Μετρητά και κάρτα</small></span><span class="v">${eur(wallet().total)}</span></div>
+    <div class="li go" onclick="openSet('recs')">${ico("#ec4899",'<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>')}<span class="t">Επαναλαμβανόμενα έξοδα<small>Ενοίκιο, συνδρομές</small></span><span class="v">${(S.recurring||[]).filter(r=>!r.stopped).length||""}</span></div>
     <div class="li go" onclick="openSet('goals')">${ico("#22c55e",'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>')}<span class="t">Στόχοι και όρια</span><span class="v">${goals(month).cap?eur(goals(month).cap):""}</span></div>
     <div class="li go" onclick="openSet('assign')">${ico("#64748b",'<path d="M9 11l3 3 8-8"/><path d="M20 12v7H4V5h11"/>')}<span class="t">Αναθέσεις</span><span class="v">${((S.work&&S.work.pending)||[]).length?((S.work.pending).length+" σε αναμονή"):Object.keys(S.assign||{}).length}</span></div></div>
   <div class="list"><div class="li"><span class="t">Παρακολούθηση τζόγου<small>Μέρες χωρίς τζόγο, μετάλλια, προειδοποίηση</small></span><input type="checkbox" ${GB()?"checked":""} onchange="setGamble(this.checked)"></div>
@@ -973,13 +1015,13 @@ function viewSet(){
   <div class="list"><div class="li" onclick="sync(true)">${ico("#0A84FF",'<path d="M20 11a8 8 0 0 0-14-5L4 8M4 4v4h4M4 13a8 8 0 0 0 14 5l2-2M20 20v-4h-4"/>')}<span class="t">Συγχρονισμός<small>${online?"Συνδεδεμένο":"Εκτός σύνδεσης"}${Q.length?` · ${Q.length} σε αναμονή`:""}</small></span></div></div>`;
 }
 // -- έκδοση και ενημέρωση --
-const APP_V="1.1";
+const APP_V="1.2";
 const setGamble=on=>{localStorage.wt_gamble=on?"1":"0";render()};
 async function remoteVer(){return ((await (await fetch("sw.js",{cache:"no-store"})).text()).match(/VERSION = "([^"]+)"/)||[])[1]||""}
 async function applyUpdate(){ // καθαρίζει την cache της εφαρμογής και ξαναφορτώνει. Τα δεδομένα σου (localStorage) δεν πειράζονται
   try{for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch(e){}
   location.reload()}
-async function checkUpdate(){try{const v=await remoteVer();if(v&&v!==APP_V){if(confirm("Υπάρχει νέα έκδοση ("+v+"). Ενημέρωση τώρα; Τα δεδομένα σου δεν χάνονται."))applyUpdate()}else alert("Έχεις την τελευταία έκδοση ("+APP_V+").")}catch(e){alert("Δεν μπόρεσα να ελέγξω: είσαι εκτός σύνδεσης;")}}
+async function checkUpdate(){try{const v=await remoteVer();if(v&&v!==APP_V){if(await ask("Υπάρχει νέα έκδοση ("+v+")","Ενημέρωση","Τα δεδομένα σου δεν χάνονται."))applyUpdate()}else say("Έχεις την τελευταία έκδοση ("+APP_V+").")}catch(e){say("Δεν μπόρεσα να ελέγξω: είσαι εκτός σύνδεσης;")}}
 // -- ημερολόγιο και αντίγραφο ασφαλείας --
 function calPage(){const c=WT.cfg(),f=(l,id,v,ph,t)=>`<div class="li field"><label>${l}</label><input id="${id}" type="${t||"text"}" autocapitalize="off" autocorrect="off" placeholder="${ph||""}" value="${esc(v)}"></div>`;
   return back(null,"Ρυθμίσεις")+`<div class="cap">Ημερολόγιο Apple (iCal)</div><div class="list">${f("Σύνδεσμος","c_url",c.ics_url,"webcal://…","url")}${f("Proxy (προαιρετικά)","c_px",c.ics_proxy,"https://…/?url=")}</div>
@@ -990,10 +1032,14 @@ function calPage(){const c=WT.cfg(),f=(l,id,v,ph,t)=>`<div class="li field"><lab
   <div class="cap">Αντίγραφο ασφαλείας</div><div class="list"><div class="li act" onclick="exportBackup()">Κατέβασμα αντιγράφου</div><label class="li act" for="b_file">Επαναφορά από αντίγραφο</label><input id="b_file" type="file" accept=".json,application/json" hidden onchange="importBackup(this)"></div>
   <div class="hint">Τα δεδομένα μένουν μόνο σε αυτή τη συσκευή. Κατέβασε αντίγραφο πού και πού, ειδικά πριν καθαρίσεις τα δεδομένα του browser.</div>`}
 function saveCal(){WT.setCfg({ics_url:$("#c_url").value.trim(),ics_proxy:$("#c_px").value.trim(),all_day_hours:num($("#c_ad").value)||8,start_date:$("#c_sd").value,timezone:$("#c_tz").value.trim()||Intl.DateTimeFormat().resolvedOptions().timeZone});openSet(null);sync(true)}
-const readFile=(inp,fn)=>{const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{fn(String(r.result))}catch(e){alert(e.message)}};r.readAsText(f)};
+const readFile=(inp,fn)=>{const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=async()=>{try{await fn(String(r.result))}catch(e){say(e.message)}};r.readAsText(f)};
 function importIcs(inp){readFile(inp,t=>{if(!t.includes("BEGIN:VCALENDAR"))throw new Error("Δεν είναι αρχείο ημερολογίου .ics");WT.setIcs(t);WT.setCfg({ics_url:""});openSet(null);sync(true)})}
-function exportBackup(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([WT.exportAll()],{type:"application/json"}));a.download="buckme-"+today()+".json";a.click()}
-function importBackup(inp){readFile(inp,t=>{if(!confirm("Η επαναφορά αντικαθιστά ΟΛΑ τα τωρινά δεδομένα. Συνέχεια;"))return;WT.importAll(t);Q=[];localStorage.removeItem("wt_state");localStorage.removeItem("wt_queue");location.reload()})}
+async function exportBackup(){
+  const name="buckme-"+today()+".json",f=new File([WT.exportAll()],name,{type:"application/json"});
+  if(matchMedia("(pointer:coarse)").matches&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(e){return}} // στο iPhone: «Αποθήκευση στα Αρχεία»
+  else{const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=name;a.click()}
+  localStorage.wt_bk=today();render()}
+function importBackup(inp){readFile(inp,async t=>{if(!await ask("Επαναφορά από αντίγραφο;","Επαναφορά","Αντικαθιστά ΟΛΑ τα τωρινά δεδομένα."))return;WT.importAll(t);localStorage.wt_bk=today();Q=[];localStorage.removeItem("wt_state");localStorage.removeItem("wt_queue");location.reload()})}
 // -- στόχοι --
 function goalsPage(){
   const g=goals(month),row=(l,attr,v)=>`<div class="li field"><label>${l}</label><input ${attr} type="text" inputmode="decimal" placeholder="—" value="${v?shown(v):""}"></div>`;
@@ -1024,12 +1070,12 @@ function catPage(id){
   ${g.id==="other"?"":`<div class="list"><div class="li act red" onclick="delCat('${i}')">Διαγραφή κατηγορίας</div></div>`}`;
 }
 function setColor(id,color){CD.find(c=>c.id===id).color=color;saveCats()}
-function addCat(parent){const n=(prompt(parent?"Όνομα υποκατηγορίας":"Όνομα νέας κατηγορίας")||"").trim();if(!n)return;
+async function addCat(parent){const n=await askText(parent?"Νέα υποκατηγορία":"Νέα κατηγορία");if(!n)return;
   CD=CD||cloneCats();const c={id:uid(),name:n,color:parent?CD.find(x=>x.id===parent).color:SWATCH[CD.filter(x=>!x.parent).length%SWATCH.length]};
   if(parent)c.parent=parent;CD.push(c);saveCats();if(!parent)openSet("cat:"+c.id)}
-function delCat(id){const c=CD.find(x=>x.id===id),gone=[id,...CD.filter(x=>x.parent===id).map(x=>x.id)],to=c.parent||"other",hit=S.expenses.filter(e=>gone.includes(e.cat));
+async function delCat(id){const c=CD.find(x=>x.id===id),gone=[id,...CD.filter(x=>x.parent===id).map(x=>x.id)],to=c.parent||"other",hit=S.expenses.filter(e=>gone.includes(e.cat));
   const dest=(CD.find(x=>x.id===to)||{name:"Άλλο"}).name;
-  if(!confirm(`Διαγραφή «${c.name}»;`+(hit.length?` Τα ${hit.length} έξοδα θα πάνε στο «${dest}».`:"")))return;
+  if(!await ask(`Διαγραφή «${c.name}»;`,"Διαγραφή",hit.length?`Τα ${hit.length} έξοδα θα πάνε στο «${dest}».`:""))return;
   CD=CD.filter(x=>!gone.includes(x.id));if(!c.parent)setPage="cats";hit.forEach(e=>act({op:"put_expense",e:{...e,cat:to}}));saveCats()}
 // -- δουλειές --
 function draft(){
@@ -1063,13 +1109,13 @@ function jobPage(i){
   ${j.old===null?"":`<div class="list"><div class="li act red" onclick="delJob(${i})">Διαγραφή δουλειάς</div></div>`}`;
 }
 function addJob(){JD=JD||draft();JD.list.push({old:null,name:"",pay:"hourly",value:"",type:"ensima",tips:false,words:"",venues:[]});const i=JD.list.length-1,d=JD;openSet("job:"+i);JD=d}
-function delJob(i){if(!confirm("Διαγραφή αυτής της δουλειάς;"))return;JD.list.splice(i,1);if(saveJobs())openSet("jobs")}
+async function delJob(i){if(!await ask("Διαγραφή αυτής της δουλειάς;"))return;JD=JD||draft();JD.list.splice(i,1);if(saveJobs())openSet("jobs")}
 function saveJobs(){
   const jobs={},renames={},venue_renames={};
   for(const j of JD.list){
     const name=j.name.replace(/\|/g," ").trim();
-    if(!name){if(j.old===null&&setPage==="jobs")continue;alert("Κάθε δουλειά θέλει όνομα");return false}
-    if(jobs[name]){alert("Υπάρχει δύο φορές το όνομα "+name);return false}
+    if(!name){if(j.old===null&&setPage==="jobs")continue;say("Κάθε δουλειά θέλει όνομα");return false}
+    if(jobs[name]){say("Υπάρχει δύο φορές το όνομα "+name);return false}
     const o={pay:j.pay,type:j.type,tips:j.tips,match:split(j.words)};
     o.reimburse=!!j.reimburse;o[j.pay==="hourly"?"rate":"amount"]=num(j.value)||0;
     if(j.pay==="flat_scaled")o.base_hours=j.base_hours||8;
@@ -1110,9 +1156,9 @@ function drawSubs(){const el=$("#subs");if(!el)return;if(!form.cat){el.innerHTML
 function pickCat(id){if(!form.cat||rootOf(form.cat)!==id)form.cat=id;form.picked=true;mark()}
 function pickSub(id){form.cat=id;form.picked=true;mark()}
 const cloneCats=()=>S.categories.map(c=>({...c}));
-function addSubHere(){const n=(prompt("Όνομα υποκατηγορίας (π.χ. Σινεμά)")||"").trim();if(!n)return;
+async function addSubHere(){const n=await askText("Νέα υποκατηγορία");if(!n)return;
   const g=rootOf(form.cat),c={id:uid(),name:n,color:cat(g).color,parent:g};form.cat=c.id;form.picked=true;keepTyped();act({op:"set_categories",cats:[...cloneCats(),c]});mark()}
-function newCat(){const n=(prompt("Όνομα νέας γενικής κατηγορίας")||"").trim();if(!n)return;
+async function newCat(){const n=await askText("Νέα κατηγορία");if(!n)return;
   const c={id:uid(),name:n,color:SWATCH[gens().length%SWATCH.length]};form.cat=c.id;form.picked=true;keepTyped();act({op:"set_categories",cats:[...cloneCats(),c]});drawForm(form.editing)}
 function keepTyped(){form.amount=$("#f_amt").value;form.note=$("#f_note").value;form.date=$("#f_date").value;form.time=$("#f_time").value;
   form.reimb_job=$("#f_reimb").checked?$("#f_rjob").value:""}
@@ -1148,17 +1194,65 @@ function drawForm(isEdit){
   <div class="cap">Κατηγορία</div><div class="list cats"><div class="chips">${gens().map(c=>`<span class="chip" data-cat="${esc(c.id)}" style="background:${c.color}33" onclick="pickCat('${esc(c.id)}')"><i class="dot" style="background:${c.color}"></i>${esc(c.name)}</span>`).join("")}<span class="chip" onclick="newCat()">＋ Κατηγορία</span></div><div id="subs"></div><div id="sugg"></div></div>
   <div class="list"><div class="li"><span class="t">Επιστρέφεται από τη δουλειά<small>Μεταφορικά που θα σου δώσουν</small></span><input type="checkbox" id="f_reimb" ${form.reimb_job?"checked":""} onchange="$('#f_rrow').style.display=this.checked?'':'none'"></div>
     <div class="li field" id="f_rrow" style="${form.reimb_job?"":"display:none"}"><label>Δουλειά</label><select id="f_rjob">${jobs.map(j=>`<option ${j===form.reimb_job?"selected":""}>${esc(j)}</option>`).join("")}</select></div></div>
-  <div class="list" id="f_qrow"><div class="li act" onclick="saveAsQuick()">⚡ Αποθήκευση ως γρήγορο κουμπί</div></div>
+  <div class="list" id="f_qrow"><div class="li act" onclick="saveAsQuick()">⚡ Αποθήκευση ως γρήγορο κουμπί</div>${isEdit?"":`<div class="li act" onclick="recFromForm()">Να επαναλαμβάνεται αυτόματα</div>`}</div>
   ${isEdit?`<div class="list"><div class="li act red" onclick="delExp()">Διαγραφή εξόδου</div></div>`:day.length||form.date>today()?"":(S.marks||[]).some(m=>m.date===form.date)?`<div class="list"><div class="li act" onclick="act({op:'del_mark',date:'${form.date}'});closeForm()">✓ Καμία δαπάνη (αναίρεση)</div></div>`:`<div class="list"><div class="li act" onclick="act({op:'put_mark',date:'${form.date}'});closeForm()">Καμία δαπάνη αυτή τη μέρα</div></div>`}`);
   mark();
   if(!isEdit&&!extra&&!more)$("#f_amt").focus({preventScroll:true});
 }
 function closeForm(){$("#modal").innerHTML=""}
-function saveExp(sure){const a=num($("#f_amt").value);if(!(a>0))return alert("Βάλε ποσό");keepTyped();
+function saveExp(sure){const a=num($("#f_amt").value);if(!(a>0))return say("Βάλε ποσό");keepTyped();
   if(!sure&&!form.editing&&form.cat&&GB()&&rootOf(form.cat)==="bet")return betWarn(()=>saveExp(true));
   const {picked,editing,sub,...e}=form;
   act({op:"put_expense",e:{...e,cat:e.cat||"other",amount:a,date:e.date||today()}});closeForm()}
-function delExp(){if(confirm("Διαγραφή εξόδου;")){act({op:"del_expense",id:form.id});closeForm()}}
+async function delExp(){
+  const e=S.expenses.find(x=>x.id===form.id);if(!e)return closeForm();
+  const r=recOf(e);let k;
+  if(r&&!r.stopped)k=await dlg("Μπήκε αυτόματα από τα επαναλαμβανόμενα.",{title:"Διαγραφή εξόδου;",buttons:[["one","Μόνο αυτή η χρέωση","red"],["stop","Διαγραφή και διακοπή","red"],["","Ακύρωση"]]});
+  else k=await ask("Διαγραφή εξόδου;")?"one":"";
+  if(!k)return;
+  act({op:"del_expense",id:e.id});if(k==="stop")act({op:"put_rec",e:{...r,stopped:true}});closeForm();
+  toast(k==="stop"?"Διαγράφηκε και σταμάτησε":"Το έξοδο διαγράφηκε",()=>{act({op:"put_expense",e});if(k==="stop")act({op:"put_rec",e:r})})}
+// ---- επαναλαμβανόμενα έξοδα (ενοίκιο, συνδρομές): μπαίνουν μόνα τους τη μέρα που ορίζεις ----
+const EVERY={week:"Κάθε εβδομάδα",month:"Κάθε μήνα",year:"Κάθε χρόνο"},dmy=d=>d.split("-").reverse().join("/");
+const recOf=e=>e.id.startsWith("rec:")?(S.recurring||[]).find(r=>r.id===e.id.split(":")[1]):null;
+function runRecs(){ // ό,τι έληξε από την τελευταία φορά που άνοιξες
+  const done=[];
+  for(const {id} of S.recurring||[])for(let g=0;g<400;g++){const r=S.recurring.find(x=>x.id===id);if(r.stopped||!r.next||r.next>today())break;
+    const op={op:"rec_charge",id,date:r.next};applyLocal(op);Q.push(op);done.push({n:r.name,a:r.amount,id:`rec:${id}:${op.date}`})}
+  if(!done.length)return;
+  save();render();sync();
+  toast(done.length===1?`Μπήκε αυτόματα: ${done[0].n} · ${eur(done[0].a)}`:`Μπήκαν αυτόματα ${done.length} έξοδα`,()=>done.forEach(x=>act({op:"del_expense",id:x.id})));
+}
+function recsPage(){const l=(S.recurring||[]).slice().sort((a,b)=>a.stopped-b.stopped||a.next.localeCompare(b.next)),on=l.filter(r=>!r.stopped),perMonth=on.reduce((s,r)=>s+r.amount*({week:52/12,month:1,year:1/12})[r.every],0);
+  return back(null,"Ρυθμίσεις")+(on.length?`<div class="card"><div class="mut">Κάθε μήνα περίπου</div><div class="big">${eur(perMonth)}</div></div>`:"")+
+  (l.length?`<div class="list">${l.map(r=>`<div class="li go" onclick="openRec('${esc(r.id)}')"><i class="dot" style="background:${cat(r.cat).color};margin:0"></i><span class="t">${esc(r.name)}<small>${r.stopped?"Σταμάτησε":EVERY[r.every]+" · επόμενη "+dmy(r.next)}</small></span><span class="v">${eur(r.amount)}</span></div>`).join("")}</div>`:"")+
+  `<div class="list"><div class="li act" onclick="openRec()">Νέο επαναλαμβανόμενο έξοδο</div></div>
+  <div class="hint">Ενοίκιο, συνδρομές, δόσεις. Το έξοδο μπαίνει μόνο του τη μέρα που ορίζεις. Αν η εφαρμογή ήταν κλειστή, μπαίνει με τη σωστή ημερομηνία μόλις την ανοίξεις.</div>`}
+let rec=null;
+function openRec(id,pre){const old=(S.recurring||[]).find(r=>r.id===id);
+  rec=old?{...old}:{id:uid(),name:"",amount:"",cat:S.categories.some(c=>c.id==="bills")?"bills":"other",pay:"card",every:"month",start:today(),next:today(),last:"",stopped:false,...pre};
+  const past=old?S.expenses.filter(e=>e.id.startsWith(`rec:${id}:`)).reverse():[];
+  sheet(sheetBar(old?"Επανάληψη":"Νέα επανάληψη","saveRec()",num(rec.amount)>0)+`<div class="list">
+    <div class="li field"><label>Τι είναι;</label><input id="r_name" autocomplete="off" placeholder="π.χ. ενοίκιο" value="${esc(rec.name)}"></div>${amountRow("r_amt",rec.amount)}
+    <div class="li field"><label>Πληρωμή</label><select id="r_pay">${Object.entries(PAY).map(([k,l])=>`<option value="${k}" ${k===rec.pay?"selected":""}>${l}</option>`).join("")}</select></div>
+    <div class="li field"><label>Κατηγορία</label><select id="r_cat">${gens().flatMap(g=>[g,...kids(g.id)]).map(c=>`<option value="${esc(c.id)}" ${c.id===rec.cat?"selected":""}>${c.parent?"— ":""}${esc(c.name)}</option>`).join("")}</select></div></div>
+  <div class="cap">Πότε μπαίνει</div><div class="list">
+    <div class="li field"><label>Επανάληψη</label><select id="r_every" onchange="recHint()">${Object.entries(EVERY).map(([k,l])=>`<option value="${k}" ${k===rec.every?"selected":""}>${l}</option>`).join("")}</select></div>
+    <div class="li field"><label>Επόμενη χρέωση</label><input id="r_next" type="date" value="${rec.next}" onchange="recHint()"></div></div>
+  <div class="hint" id="r_hint"></div>
+  ${past.length?`<div class="cap">Χρεώσεις που μπήκαν</div><div class="list">${past.slice(0,12).map(e=>`<div class="li go" onclick="editExp('${esc(e.id)}')"><span class="t">${dmy(e.date)}</span><span class="v">${eur(e.amount)}</span></div>`).join("")}</div>`:""}
+  ${old?`<div class="list"><div class="li act" onclick="toggleRec()">${old.stopped?"Συνέχιση":"Διακοπή (ακυρώθηκε)"}</div><div class="li act red" onclick="delRec()">Διαγραφή</div></div><div class="hint">Τα έξοδα που έχουν ήδη μπει μένουν, εκτός αν τα σβήσεις από πάνω.</div>`:""}`);
+  recHint()}
+// η πρώτη χρέωση από σήμερα και μετά, ποτέ ξανά για μέρα που έχει ήδη μπει
+function recNext(){const d=$("#r_next").value||today(),every=$("#r_every").value,start=d===rec.next&&every===rec.every?rec.start:d,min=rec.last&&rec.last>=today()?addDays(rec.last,1):today();
+  return {every,start,next:WT.nextDue(start,every,min)}}
+function recHint(){const {every,next}=recNext(),d=new Date(next+"T12:00"),dd=+$("#r_next").value.slice(8)||d.getDate();
+  $("#r_hint").textContent=(every==="week"?`Κάθε ${d.toLocaleDateString("el-GR",{weekday:"long"})}`:every==="year"?`Κάθε χρόνο, ${d.toLocaleDateString("el-GR",{day:"numeric",month:"long"})}`:`Κάθε μήνα στις ${dd}${dd>28?" (ή την τελευταία μέρα του μήνα)":""}`)+`. ${next===today()?"Η πρώτη μπαίνει σήμερα.":"Επόμενη: "+dmy(next)+"."}`}
+function saveRec(){const name=$("#r_name").value.trim(),amount=num($("#r_amt").value);if(!name)return say("Γράψε τι είναι");if(!(amount>0))return say("Βάλε ποσό");
+  act({op:"put_rec",e:{...rec,name,amount,pay:$("#r_pay").value,cat:$("#r_cat").value,...recNext()}});closeForm();runRecs()}
+function toggleRec(){act({op:"put_rec",e:{...rec,stopped:!rec.stopped,next:rec.stopped?recNext().next:rec.next}});closeForm();runRecs()}
+async function delRec(){if(await ask("Διαγραφή επανάληψης;","Διαγραφή","Τα έξοδα που έχουν ήδη μπει μένουν.")){act({op:"del_rec",id:rec.id});closeForm()}}
+function recFromForm(){keepTyped();openRec(null,{name:form.note,amount:num(form.amount)||"",cat:form.cat||"bills",pay:form.pay||"card",start:form.date,next:form.date})}
 // ---- κέλυφος ----
 const IC={"home": "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 11.5 12 4l9 7.5\"/><path d=\"M5.5 10v10h13V10\"/><path d=\"M10 20v-6h4v6\"/></svg>", "exp": "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 3h12v18l-3-2-3 2-3-2-3 2z\"/><path d=\"M9 8h6M9 12h6\"/></svg>", "stats": "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"4\" y=\"12\" width=\"4\" height=\"8\" rx=\"1\"/><rect x=\"10\" y=\"7\" width=\"4\" height=\"13\" rx=\"1\"/><rect x=\"16\" y=\"3\" width=\"4\" height=\"17\" rx=\"1\"/></svg>", "work": "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"7\" width=\"18\" height=\"13\" rx=\"2\"/><path d=\"M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18\"/></svg>", "set": "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z\"/></svg>"};
 const TABS=[["home",IC.home,"Αρχική"],["exp",IC.exp,"Έξοδα"],["stats",IC.stats,"Στατιστικά"],["work",IC.work,"Δουλειά"],["set",IC.set,"Ρυθμίσεις"]];
@@ -1169,8 +1263,9 @@ function render(){
   $("#st").textContent=(online?"":"offline · ")+(Q.length?Q.length+" σε αναμονή":"");
   $("#app").innerHTML=V[tab]();
   drawNav();
-  if(tab==="set"&&setPage){const k=setPage.split(":")[0];$("#title").textContent={cats:"Κατηγορίες",cat:(CD&&(CD.find(c=>c.id===setPage.slice(4))||{}).name)||"Κατηγορία",jobs:"Δουλειές",job:"Δουλειά",goals:"Στόχοι",assign:"Αναθέσεις",history:"Ιστορικό"}[k]||"Ρυθμίσεις";$("#bar span").textContent=$("#title").textContent}
+  if(tab==="set"&&setPage){const k=setPage.split(":")[0];$("#title").textContent={cats:"Κατηγορίες",cat:(CD&&(CD.find(c=>c.id===setPage.slice(4))||{}).name)||"Κατηγορία",jobs:"Δουλειές",job:"Δουλειά",goals:"Στόχοι",assign:"Αναθέσεις",history:"Ιστορικό",cal:"Ημερολόγιο",recs:"Επαναλαμβανόμενα"}[k]||"Ρυθμίσεις";$("#bar span").textContent=$("#title").textContent}
   $("#fab").style.display=(tab==="exp"||tab==="home")?"":"none";window.scrollTo(0,y);
+  sessionStorage.wt_tab=tab;syncHist();
 }
 $("#fab").onclick=()=>openForm();
 const tabIndex=()=>TABS.findIndex(t=>t[0]===tab);
@@ -1183,21 +1278,53 @@ function drawNav(){
 }
 let stretch;
 function go(k){
-  const from=tabIndex();tab=k;setPage=null;JD=null;CD=null;render();window.scrollTo(0,0);const to=tabIndex();
+  const from=tabIndex();
+  if(k===tab&&!setPage){window.scrollTo({top:0,behavior:"smooth"});drawNav();return} // δεύτερο πάτημα στην ίδια καρτέλα: πάνω πάνω
+  tab=k;setPage=null;JD=null;CD=null;window.scrollTo(0,0);render();const to=tabIndex();
   if(from===to)return;
   const pill=$("#pill");pill.classList.add("moving");clearTimeout(stretch);stretch=setTimeout(()=>pill.classList.remove("moving"),190);
   $("#app").animate([{opacity:0,transform:`translateX(${to>from?18:-18}px)`},{opacity:1,transform:"none"}],{duration:260,easing:"cubic-bezier(.25,.9,.3,1)"});
 }
+// ---- «πίσω» του κινητού: παράθυρο, υποσελίδα, Ρυθμίσεις, Αρχική και μόνο μετά έξοδος ----
+// κάθε επίπεδο που ανοίγει έχει τη δική του εγγραφή στο ιστορικό του browser
+const parentPage=p=>p.startsWith("cat:")?"cats":p.startsWith("job:")?"jobs":null;
+const depth=()=>(tab!=="home")+(setPage?(parentPage(setPage)?2:1):0)+!!$("#modal").firstChild+!!$("#story")+!!$("#warn")+!!$("#dlg");
+let histTimer=0,histBusy=false;
+function syncHist(){clearTimeout(histTimer);histTimer=setTimeout(()=>{if(histBusy)return;
+  let cur=(history.state&&history.state.d)||0;const d=depth();
+  if(d<cur){histBusy=true;history.go(d-cur)}else while(cur<d)history.pushState({d:++cur},"")},0)}
+function stepBack(){
+  if($("#dlg"))closeDlg();else if($("#warn"))$("#warn").remove();else if($("#story"))closeStory();else if($("#modal").firstChild)closeForm();
+  else if(setPage)openSet(parentPage(setPage));else go("home")}
+addEventListener("popstate",e=>{
+  if(histBusy){histBusy=false;return syncHist()}
+  const d=(e.state&&e.state.d)||0;for(let g=0;depth()>d&&g<9;g++)stepBack();syncHist()});
+new MutationObserver(syncHist).observe(document.body,{childList:true});
+// ---- swipe δεξιά/αριστερά: αλλάζει καρτέλα. Οι άκρες της οθόνης μένουν για το «πίσω» του κινητού ----
+(()=>{const app=$("#app");let s=null;
+  const drop=()=>{const x=s&&s.on?s.x:0;s=null;app.style.transform="";return x};
+  app.addEventListener("touchstart",e=>{if(e.touches.length>1){drop();return}
+    const t=e.touches[0];s=t.clientX<28||t.clientX>innerWidth-28||e.target.closest("input,select,textarea")?null:{x0:t.clientX,y0:t.clientY,t:Date.now(),x:0,on:false}},{passive:true});
+  app.addEventListener("touchmove",e=>{if(!s)return;const t=e.touches[0],dx=t.clientX-s.x0,dy=t.clientY-s.y0;
+    if(!s.on){if(Math.abs(dy)>10&&Math.abs(dy)>=Math.abs(dx)){s=null;return}if(Math.abs(dx)<12)return;s.on=true;clearTimeout(holdTimer)}
+    const i=tabIndex(),can=setPage?dx>0:dx<0?i<TABS.length-1:i>0;s.x=dx;s.can=can;app.style.transform=`translateX(${dx*(can?.6:.15)}px)`},{passive:true});
+  app.addEventListener("touchend",()=>{if(!s)return;const {can,t,on}=s,at=app.style.transform,dx=drop();if(!on)return;
+    if(can&&(Math.abs(dx)>innerWidth*.25||(Math.abs(dx)>45&&Math.abs(dx)/(Date.now()-t)>.45)))setPage?stepBack():go(TABS[tabIndex()+(dx<0?1:-1)][0]);
+    else app.animate([{transform:at},{transform:"none"}],{duration:220,easing:"cubic-bezier(.3,1.2,.5,1)"})});
+  app.addEventListener("touchcancel",drop);
+})();
 // σύρσιμο της ένδειξης με το δάχτυλο
-(()=>{const nav=$("#nav");let x0=null,drag=false,skip=false;
+(()=>{const nav=$("#nav");let x0=null,drag=false,skip=0;
   const at=x=>{const r=nav.getBoundingClientRect(),w=(r.width-12)/TABS.length;return Math.max(0,Math.min(TABS.length-1,(x-r.left-6)/w-.5))};
-  nav.addEventListener("pointerdown",e=>{x0=e.clientX;drag=false;skip=false});
+  nav.addEventListener("pointerdown",e=>{x0=e.clientX;drag=false});
   nav.addEventListener("pointermove",e=>{if(x0===null)return;
-    if(!drag&&Math.abs(e.clientX-x0)>8){drag=true;nav.setPointerCapture(e.pointerId);$("#pill").classList.add("drag","moving")}
+    if(!drag&&Math.abs(e.clientX-x0)>14){drag=true;nav.setPointerCapture(e.pointerId);$("#pill").classList.add("drag","moving")}
     if(drag){const i=at(e.clientX);$("#pill").style.transform=`translateX(${i*100}%)`;nav.querySelectorAll("button").forEach((b,n)=>b.classList.toggle("on",n===Math.round(i)))}});
-  const end=e=>{if(drag){const k=TABS[Math.round(at(e.clientX))][0];$("#pill").classList.remove("drag","moving");skip=true;if(k===tab)drawNav();else go(k)}x0=null;drag=false};
+  // αλλάζει μόλις σηκωθεί το δάχτυλο: το click του Android χάνεται καμιά φορά αμέσως μετά από swipe
+  const end=e=>{const b=e.target.closest("button"),r=nav.getBoundingClientRect(),k=drag?TABS[Math.round(at(e.clientX))][0]:x0!==null&&b&&e.type==="pointerup"&&e.clientY>r.top-12?b.dataset.k:"";
+    $("#pill").classList.remove("drag","moving");x0=null;drag=false;if(k){skip=Date.now();go(k)}};
   nav.addEventListener("pointerup",end);nav.addEventListener("pointercancel",end);
-  nav.addEventListener("click",e=>{if(skip){e.stopPropagation();e.preventDefault();skip=false}},true);
+  nav.addEventListener("click",e=>{if(Date.now()-skip<500){e.stopPropagation();e.preventDefault()}},true);
 })();
 addEventListener("scroll",()=>$("#bar").classList.toggle("show",scrollY>52),{passive:true});
 document.addEventListener("touchstart",()=>{},{passive:true});  // ενεργοποιεί το «πάτημα» στο iPhone
@@ -1217,9 +1344,9 @@ function fitSheet(){const v=window.visualViewport,m=$("#modal .modal");if(v&&m){
 if(window.visualViewport){visualViewport.addEventListener("resize",()=>{fitSheet();const a=document.activeElement;if(a&&a.closest("#modal"))a.scrollIntoView({block:"nearest"})});visualViewport.addEventListener("scroll",fitSheet)}
 let sheetOpen=false;
 new MutationObserver(()=>{const sh=document.querySelector("#modal .sheet");
-  if(sh&&!sheetOpen)sh.animate([{transform:"translateY(100%)"},{transform:"none"}],{duration:380,easing:"cubic-bezier(.22,1.12,.36,1)"});sheetOpen=!!sh}).observe($("#modal"),{childList:true});
+  if(sh&&!sheetOpen)sh.animate([{transform:"translateY(100%)"},{transform:"none"}],{duration:380,easing:"cubic-bezier(.22,1.12,.36,1)"});sheetOpen=!!sh;syncHist()}).observe($("#modal"),{childList:true});
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
 async function checkVersion(){try{const v=await remoteVer();if(v&&v!==APP_V&&!$("#modal").firstChild&&Q.length===0&&sessionStorage.wt_upd!==v){sessionStorage.wt_upd=v;applyUpdate()}}catch(e){}} // αυτόματη αναβάθμιση όταν βγει νέα έκδοση
 checkVersion();document.addEventListener("visibilitychange",()=>!document.hidden&&checkVersion());
-render();sync().then(()=>setTimeout(monthlyPopup,2400));
+render();sync().then(()=>{runRecs();setTimeout(monthlyPopup,2400)});
 </script></body></html>

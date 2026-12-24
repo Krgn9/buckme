@@ -263,6 +263,17 @@ const WT = (() => {
     return { year, updated: `${dateStr(pn)}T${p2(pn.H)}:${p2(pn.M)}:${p2(pn.S)}`, jobs, months, total: tot, places, start_date: c.start_date || null, pending, day_earn: dayEarn, pay_months: payMonths, cal_days: cal };
   }
 
+  // ---------- επαναλαμβανόμενα έξοδα ----------
+  function dueAt(start, every, n) { // η n-οστή χρέωση· στις 31 ενός μικρότερου μήνα γίνεται η τελευταία του
+    if (every === "week") return addDays(start, 7 * n);
+    const [y, m, d] = start.split("-").map(Number), mm = m - 1 + (every === "year" ? 12 : 1) * n, yy = y + Math.floor(mm / 12), mo = mm % 12;
+    return `${yy}-${p2(mo + 1)}-${p2(Math.min(d, new Date(Date.UTC(yy, mo + 1, 0)).getUTCDate()))}`;
+  }
+  function nextDue(start, every, from) { // η πρώτη χρέωση από τη μέρα from και μετά
+    for (let n = 0; n < 6000; n++) { const d = dueAt(start, every, n); if (d >= from) return d }
+    return "";
+  }
+
   // ---------- ενέργειες (ό,τι έκανε το apply_ops) ----------
   const words = v => (v || []).map(x => String(x).trim().slice(0, 60)).filter(w => norm(w));
   const T = (v, n) => String(v ?? "").slice(0, n), N2 = v => Math.round(parseFloat(v) * 100) / 100, F = v => parseFloat(v || 0) || 0;
@@ -317,6 +328,20 @@ const WT = (() => {
       else if (t === "del_pay") d.pays = (d.pays || []).filter(x => x.id !== op.id);
       else if (t === "put_quick") d.quick = upsert(d.quick, { id: T(e.id, 100), name: T(e.name, 40), amount: N2(F(e.amount)), cat: T(e.cat || "other", 40), pay: ["card", "cash", "iris"].includes(e.pay) ? e.pay : "cash", hidden: !!e.hidden });
       else if (t === "del_quick") d.quick = (d.quick || []).filter(x => x.id !== op.id);
+      else if (t === "put_rec") {
+        if (![e.start, e.next].every(x => /^\d{4}-\d\d-\d\d$/.test(x))) throw new Error("Άκυρη ημερομηνία");
+        d.recurring = upsert(d.recurring, { id: T(e.id, 20), name: T(e.name, 60), amount: Math.max(0, N2(F(e.amount))), cat: T(e.cat || "other", 40), pay: ["card", "cash", "iris"].includes(e.pay) ? e.pay : "card",
+          every: ["week", "month", "year"].includes(e.every) ? e.every : "month", start: e.start, next: e.next, last: T(e.last, 10), stopped: !!e.stopped });
+      }
+      else if (t === "del_rec") d.recurring = (d.recurring || []).filter(x => x.id !== op.id);
+      else if (t === "rec_charge") { // μπαίνει μία φορά: αν σβήσεις τη χρέωση δεν ξαναγράφεται, γιατί το next έχει ήδη προχωρήσει
+        const r = (d.recurring || []).find(x => x.id === op.id);
+        if (r && !r.stopped && r.next === op.date) {
+          const id = `rec:${r.id}:${r.next}`;
+          ex[id] = { id, date: r.next, amount: r.amount, cat: r.cat, note: r.name, pay: r.pay, time: "", reimb_job: "" };
+          d.recurring = d.recurring.map(x => x === r ? { ...r, last: r.next, next: nextDue(r.start, r.every, addDays(r.next, 1)) } : x);
+        }
+      }
       else if (t === "put_debt") { const q = { id: T(e.id, 40), who: T(e.who, 60), total: Math.max(0, N2(e.total)), date: T(e.date, 10), into: acc(e.into), pays: (e.pays || []).slice(0, 500).map(x => ({ id: T(x.id, 40), date: T(x.date, 10), amount: N2(x.amount), acc: acc(x.acc) })) }; const old = (d.debts || []).some(x => x.id === q.id); d.debts = (d.debts || []).map(x => x.id === q.id ? q : x).concat(old ? [] : [q]) }
       else if (t === "del_debt") d.debts = (d.debts || []).filter(x => x.id !== op.id);
       else if (t === "put_transfer") d.transfers = upsert(d.transfers, { id: T(e.id, 40), date: T(e.date, 10), amount: Math.abs(N2(e.amount)), src: e.src === "card" ? "card" : "cash" }, ["date", "id"]);
@@ -334,11 +359,12 @@ const WT = (() => {
     year = year || parts(Date.now(), tz).y;
     const all = { jobs: d.jobs || {}, ignore_titles: d.ignore_titles || [], assign: d.assign || {}, manual_shifts: d.manual_shifts || [] };
     const options = []; for (const [n, j] of Object.entries(all.jobs)) { const v = Object.keys(j.venues || {}); options.push(...(v.length ? v.map(x => `${n}|${x}`) : [n])) }
-    let work, text = null;
-    try { text = await fetchIcs(c, refresh); work = summarize(c, year, text || "", all); work.no_ics = text == null }
+    let work, text = null, icsError = "";
+    try { text = await fetchIcs(c, refresh) } catch (e) { icsError = e.message } // χωρίς ημερολόγιο μετράνε κανονικά οι μέρες που μπήκαν με το χέρι
+    try { work = summarize(c, year, text || "", all); work.no_ics = text == null && !icsError; if (icsError) work.ics_error = icsError }
     catch (e) { work = { error: e.message } }
     const J = all.jobs;
-    return { categories: d.categories, expenses: d.expenses, goals: d.goals, work, tips: d.tips || [], assign: all.assign, job_options: options, checkins: d.checkins || [], marks: d.marks || [], money: d.money || [], jars: d.jars || [], transfers: d.transfers || [], sources: d.sources, debts: d.debts || [], quick: d.quick || [], pays: d.pays || [], manual_shifts: all.manual_shifts,
+    return { categories: d.categories, expenses: d.expenses, goals: d.goals, work, tips: d.tips || [], assign: all.assign, job_options: options, checkins: d.checkins || [], marks: d.marks || [], money: d.money || [], jars: d.jars || [], transfers: d.transfers || [], sources: d.sources, debts: d.debts || [], quick: d.quick || [], pays: d.pays || [], manual_shifts: all.manual_shifts, recurring: d.recurring || [],
       reimb_jobs: Object.keys(J).filter(n => J[n].reimburse), jobs: J, ignore_titles: all.ignore_titles, tip_jobs: Object.keys(J).filter(n => J[n].tips) };
   }
   async function api(path, body) {
@@ -352,5 +378,5 @@ const WT = (() => {
     const o = JSON.parse(text); if (!o || o.app !== "worktracker" || !o.db || !Array.isArray(o.db.expenses)) throw new Error("Δεν είναι αρχείο αντιγράφου του WorkTracker");
     wr("wt_db", o.db); wr("wt_cfg", o.cfg || {});
   }
-  return { api, cfg, setCfg, setIcs, exportAll, importAll, _t: { norm, parseTitle, expand, parseEvents, parseDt, fromLocal, parts, summarize, applyOps, resolveJob } };
+  return { api, applyOps, nextDue, cfg, setCfg, setIcs, exportAll, importAll, _t: { norm, parseTitle, expand, parseEvents, parseDt, fromLocal, parts, summarize, applyOps, resolveJob } };
 })();
