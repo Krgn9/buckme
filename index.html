@@ -728,7 +728,7 @@ let holdTimer,held=false;
 document.addEventListener("pointerdown",e=>{if(!e.target.closest(".quick button:not(.add)"))return;held=false;holdTimer=setTimeout(()=>{held=true;openQuick()},550)});
 ["pointerup","pointercancel","scroll"].forEach(t=>document.addEventListener(t,()=>clearTimeout(holdTimer),{passive:true}));
 document.addEventListener("click",e=>{if(held){held=false;e.stopPropagation();e.preventDefault()}},true);
-function medalsLink(){const got=new Set(dataMonths().flatMap(k=>earnedIn(k).filter(a=>!a.bad).map(a=>a.n))).size,all=ACH.filter(a=>!a.bad).length;
+function medalsLink(){const got=new Set(dataMonths().flatMap(k=>earnedIn(k).filter(a=>!a.bad).map(a=>a.n))).size,all=ACH().filter(a=>!a.bad).length;
   return `<div class="list" onclick="statsView='medals';go('stats')"><div class="li go"><span class="ic" style="background:#c98f12">${ic("target",19,"#fff")}</span><span class="t">Μετάλλια<small>Common, Rare, Legendary</small></span><span class="v">${got}/${all}</span></div></div>`}
 function lastExpenses(ex){
   const all=[...ex.map(e=>({d:e.date,id:e.id,h:()=>{const c=cat(e.cat);return `<div class="row last" onclick="editExp('${esc(e.id)}')"><span><i class="dot" style="background:${c.color}"></i>${esc(e.note||c.name)}${payTag(e)}<br><span class="mut">${e.date.split("-").reverse().join("/")}</span></span><b>${eur(e.amount)}</b></div>`}})),
@@ -826,10 +826,10 @@ const totals=k=>dayList(k).reduce((a,x)=>({inc:a.inc+x.inc,out:a.out+x.out,green
 const RANKED=[
   {id:"less",name:"Λιγότερα έξοδα",icon:"save",val:k=>sum(mexp(k)),dir:1,fmt:eur,first:"ο καλύτερος στο να μη ξοδεύεις πολλά!"},
   {id:"bank",name:"Money Keeper",icon:"bank",val:k=>{const t=totals(k);return t.inc-sum(extras(k))-t.out},dir:-1,fmt:eur,first:"ο καλύτερος σε αποταμίευση!",skip:v=>v<=0},
-  {id:"green",name:"Green Streak",icon:"green",val:k=>totals(k).green,dir:-1,fmt:v=>v+" πράσινες μέρες",first:"αυτός με τις περισσότερες πράσινες μέρες!",skip:v=>!v},
+  {id:"green",name:"Μέρες στο συν",icon:"green",val:k=>totals(k).green,dir:-1,fmt:v=>v+" μέρες στο συν",first:"αυτός με τις περισσότερες μέρες στο συν!",skip:v=>!v},
   {id:"log",name:"Perfect Tracker",icon:"log",val:k=>{const all=logged();return monthDates(k).filter(d=>all.has(d)).length},dir:-1,fmt:v=>v+" μέρες",first:"αυτός με την πιο τακτική καταγραφή!",skip:v=>!v},
   {id:"spend",bad:true,name:"Money Burner",icon:"warn",val:k=>sum(mexp(k)),dir:-1,fmt:eur,first:"αυτός με τα περισσότερα έξοδα.",skip:v=>!v},
-  {id:"red",bad:true,name:"Red Alert",icon:"warn",val:k=>totals(k).red,dir:-1,fmt:v=>v+" κόκκινες μέρες",first:"αυτός με τις περισσότερες κόκκινες μέρες.",skip:v=>!v},
+  {id:"red",bad:true,name:"Red Alert",icon:"warn",val:k=>totals(k).red,dir:-1,fmt:v=>v+" μέρες στο μείον",first:"αυτός με τις περισσότερες μέρες στο μείον.",skip:v=>!v},
   {id:"big",bad:true,name:"Big Spender",icon:"warn",val:k=>Math.max(0,...mexp(k).map(e=>e.amount)),dir:-1,fmt:eur,first:"αυτός με τη μεγαλύτερη αγορά.",skip:v=>!v}];
 function podium(m){return doneMonths().map(k=>({k,v:m.val(k)})).filter(x=>!(m.skip&&m.skip(x.v))).sort((a,b)=>(a.v-b.v)*m.dir||a.k.localeCompare(b.k)).slice(0,3)}
 function monthMedals(k){
@@ -873,25 +873,25 @@ const delivery=e=>rootOf(e.cat)==="food"||hasWord(e.note||"",["efood","wolt","de
 function withinBudget(k){const g=goals(k);return k>=RECAP_FROM&&+g.cap>0&&mexp(k).length>0&&sum(mexp(k))<=+g.cap}
 const afterIncome=(s,n,ok)=>[...s.money.filter(m=>m.kind==="in"||m.kind==="income"),...(S.pays||[]).filter(x=>x.date.startsWith(s.k))].filter(m=>m.amount>0).some(m=>{const d=[...Array(n)].map((_,i)=>addDays(m.date,i));return ok(d,m)});
 // live: μετράει και πριν τελειώσει ο μήνας
-const ACH=[
+const ACH_ALL=[
  {r:1,n:"The Unexpected",i:"shield",live:1,t:"Μία ολόκληρη μέρα με μηδέν έξοδα (σημείωσε «Καμία δαπάνη»).",ok:s=>s.free>=1},
- {r:1,n:"Green Streak",i:"green",live:1,t:"3 πράσινες μέρες στη σειρά.",ok:s=>s.greenRun>=3},
+ {r:1,n:"Μέρες στο συν",i:"green",live:1,t:"3 μέρες στη σειρά που έβγαλες περισσότερα από όσα ξόδεψες.",ok:s=>s.greenRun>=3},
  {r:1,n:"Money Keeper",i:"bank",t:"Κράτησες τουλάχιστον το 10% των εσόδων σου.",ok:s=>s.inc>0&&pct(s.net,s.inc)>=.1},
  {r:2,n:"Self Control",i:"shield",live:1,t:"Δεν αγόρασες τίποτα για 5 συνεχόμενες μέρες.",ok:s=>s.noSpendRun>=5},
  {r:2,n:"Perfect Tracker",i:"log",t:"Κατέγραψες τουλάχιστον το 90% των ημερών του μήνα.",ok:s=>pct(s.logged,s.days.length)>=.9},
  {r:2,n:"Budget Master",i:"target",t:"Έμεινες μέσα στο όριο εξόδων του μήνα.",ok:s=>withinBudget(s.k)},
- {r:2,n:"Clean Mind",i:"shield",t:"Ούτε ένα ευρώ στον τζόγο όλο τον μήνα.",ok:s=>GB()&&s.ex.length>0&&!s.bet},
+ {g:1,r:2,n:"Clean Mind",i:"shield",t:"Ούτε ένα ευρώ στον τζόγο όλο τον μήνα.",ok:s=>GB()&&s.ex.length>0&&!s.bet},
  {r:2,n:"Money Glitch",i:"bank",t:"Έσοδα τουλάχιστον διπλάσια από τα έξοδα.",ok:s=>s.out>0&&s.inc>=2*s.out},
  {r:2,n:"The Resurrection",i:"flame",t:"Από αρνητικό μήνα σε θετικό τον επόμενο.",ok:s=>{const p=stats(prevM(s.k));return p.k>=RECAP_FROM&&p.ex.length>0&&p.net<0&&s.net>0}},
  {r:2,n:"Untouched Salary",i:"bank",live:1,t:"7 μέρες χωρίς κανένα έξοδο αφού πήρες χρήματα.",ok:s=>afterIncome(s,7,d=>d.every(x=>s.marks.has(x)&&!s.ex.some(e=>e.date===x)))},
  {r:2,n:"Against All Odds",i:"flame",t:"Αποταμίευσες 10% παρότι είχες μεγάλο έξοδο (πάνω από 25% των εσόδων).",ok:s=>s.inc>0&&pct(s.big,s.inc)>=.25&&pct(s.net,s.inc)>=.1},
- {r:3,n:"Golden Month",i:"target",t:"Εξαιρετικός μήνας: κράτησες 40% των εσόδων, μέσα στο όριο, χωρίς τζόγο.",ok:s=>s.inc>0&&pct(s.net,s.inc)>=.4&&!s.bet&&(!s.cap||s.out<=s.cap)},
+ {r:3,n:"Golden Month",i:"target",get t(){return "Εξαιρετικός μήνας: κράτησες 40% των εσόδων, μέσα στο όριο"+(GB()?", χωρίς τζόγο.":".")},ok:s=>s.inc>0&&pct(s.net,s.inc)>=.4&&!s.bet&&(!s.cap||s.out<=s.cap)},
  {r:3,n:"God Mode",i:"flame",t:"6 συνεχόμενοι μήνες μέσα στο όριο.",ok:s=>{let k=s.k;for(let i=0;i<6;i++){if(!withinBudget(k))return false;k=prevM(k)}return true}},
  {r:3,n:"Emergency Proof",i:"shield",t:"Δεν άγγιξες το αποθεματικό έκτακτης ανάγκης όλο τον μήνα.",ok:s=>(S.jars||[]).some(j=>j.emergency&&j.cash+j.card>0&&!String(j.taken||"").startsWith(s.k))},
  {r:3,n:"The Final Penny",i:"log",t:"Έκλεισες μήνα με ακριβώς 0,00 € διαφορά.",ok:s=>s.out>0&&Math.abs(s.net)<.005},
  {bad:1,n:"Money Burner",i:"flame",t:"Ξόδεψες πάνω από το 90% των εσόδων (ή πέρασες το όριο).",ok:s=>s.out>0&&(s.cap?s.out>s.cap:s.incAll>0&&pct(s.out,s.incAll)>.9)},
- {bad:1,n:"Red Alert",i:"warn",t:"Οι κόκκινες μέρες ήταν πιο πολλές από τις πράσινες.",ok:s=>s.red>=5&&s.red>s.green},
- {bad:1,n:"Risk Taker",i:"skull",live:1,t:"Έδωσες χρήματα στον τζόγο. Δεν υπάρχει καλή πλευρά εδώ.",ok:s=>GB()&&s.bet>0},
+ {bad:1,n:"Red Alert",i:"warn",t:"Τις πιο πολλές μέρες ξόδεψες περισσότερα από όσα έβγαλες.",ok:s=>s.red>=5&&s.red>s.green},
+ {bad:1,g:1,n:"Risk Taker",i:"skull",live:1,t:"Έδωσες χρήματα στον τζόγο. Δεν υπάρχει καλή πλευρά εδώ.",ok:s=>GB()&&s.bet>0},
  {bad:1,n:"Big Spender",i:"warn",live:1,t:"Μία αγορά πάνω από το 30% των εσόδων ή του ορίου.",ok:s=>s.base>0&&pct(s.big,s.base)>=.3},
  {bad:1,n:"Food Delivery CEO",i:"warn",live:1,t:"Πάνω από το 15% των εξόδων σε φαγητό / delivery (από 4 παραγγελίες και πάνω).",ok:s=>s.ex.filter(delivery).length>=4&&pct(sum(s.ex.filter(delivery)),s.out)>.15},
  {bad:1,n:"Ghost Money",i:"skull",t:"Πάνω από το 40% των εξόδων χωρίς να ξέρεις τι ήταν.",ok:s=>s.out>0&&pct(sum(s.noNote),s.out)>.4},
@@ -904,11 +904,12 @@ const ACH=[
  {bad:1,n:"Financially Dead",i:"skull",t:"Ο μήνας τελείωσε με σχεδόν μηδέν (κάτω από 5% των εσόδων).",ok:s=>s.incAll>0&&s.incAll-s.out>=0&&pct(s.incAll-s.out,s.incAll)<.05},
  {bad:1,n:"Mission Failed",i:"warn",t:"Απέτυχες σε όλους τους οικονομικούς στόχους του μήνα.",ok:s=>{const f=[];if(s.cap)f.push(s.out>s.cap);const save=(+s.g.savings||0)+(+s.g.invest||0);if(save)f.push(s.net<save);return f.length>0&&f.every(Boolean)}},
  {bad:1,n:"Tax Evasion Simulator",i:"skull",t:"Κατέγραψες λιγότερες από τις μισές μέρες του μήνα.",ok:s=>s.ex.length>0&&pct(s.logged,s.days.length)<.5}];
+const ACH=()=>ACH_ALL.filter(a=>!a.g||GB()); // του τζόγου υπάρχουν μόνο για όποιον τον παρακολουθεί
 const RAR={1:["Common",2],2:["Rare",4],3:["Legendary",1]};
-function earnedIn(k){if(k<RECAP_FROM||!mexp(k).length)return [];const s=stats(k),done=k<today().slice(0,7);return ACH.filter(a=>(done||a.live)&&a.ok(s))}
+function earnedIn(k){if(k<RECAP_FROM||!mexp(k).length)return [];const s=stats(k),done=k<today().slice(0,7);return ACH().filter(a=>(done||a.live)&&a.ok(s))}
 // πόσο κοντά είσαι αυτόν τον μήνα
 function progress(n){const s=stats(today().slice(0,7)),p=v=>Math.max(0,Math.round(v*100))+"%";
-  return ({"The Unexpected":()=>Math.min(1,s.free)+"/1 μέρα","Green Streak":()=>Math.min(3,s.greenRun)+"/3 μέρες","Self Control":()=>Math.min(5,s.noSpendRun)+"/5 μέρες",
+  return ({"The Unexpected":()=>Math.min(1,s.free)+"/1 μέρα","Μέρες στο συν":()=>Math.min(3,s.greenRun)+"/3 μέρες","Self Control":()=>Math.min(5,s.noSpendRun)+"/5 μέρες",
     "Perfect Tracker":()=>p(pct(s.logged,s.days.length))+" από 90%","Money Keeper":()=>p(pct(s.net,s.inc))+" από 10%","Golden Month":()=>p(pct(s.net,s.inc))+" από 40%",
     "Budget Master":()=>s.cap?p(pct(s.out,s.cap))+" του ορίου":"βάλε όριο","Clean Mind":()=>s.bet?"χάθηκε":"ως τώρα ✓","God Mode":()=>"6 μήνες","Money Glitch":()=>s.out?(Math.round(s.inc/s.out*10)/10).toString().replace(".",",")+"× από 2×":"0× από 2×"}[n]||(()=>""))()}
 function achView(a,times,when){const [rar,metal]=a.bad?["Κακό",0]:RAR[a.r],got=times>0;
@@ -917,7 +918,7 @@ function viewAch(){
   const now=today().slice(0,7),months=dataMonths(),count={},when={};
   months.forEach(k=>earnedIn(k).forEach(a=>{count[a.n]=(count[a.n]||0)+1;when[a.n]=k}));
   const sec=(title,list)=>`<h2>${title} · ${list.filter(a=>count[a.n]).length}/${list.length}</h2><div class="card">${grid(list.map(a=>achView(a,count[a.n]||0,when[a.n])))}</div>`;
-  let h=sec("Common",ACH.filter(a=>a.r===1))+sec("Rare",ACH.filter(a=>a.r===2))+sec("Legendary",ACH.filter(a=>a.r===3))+sec("Κακά",ACH.filter(a=>a.bad));
+  let h=sec("Common",ACH().filter(a=>a.r===1))+sec("Rare",ACH().filter(a=>a.r===2))+sec("Legendary",ACH().filter(a=>a.r===3))+sec("Κακά",ACH().filter(a=>a.bad));
   if(doneMonths().length>=2)for(const m of RANKED){const top3=podium(m);if(!top3.length)continue;
     h+=`<h2>${m.bad?"Κακό βάθρο":"Βάθρο"} · ${m.name}</h2><div class="card">${grid(top3.map((x,i)=>medalView({...m,rank:i+1,value:m.fmt(x.v),text:`${mName(x.k)}: ${m.fmt(x.v)}`},`${mName(x.k)}<br>${m.fmt(x.v)}`)))}</div>`}
   return h;
