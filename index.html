@@ -1015,6 +1015,7 @@ function viewSet(){
     <div class="li go" onclick="openSet('goals')">${ico("#22c55e",'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>')}<span class="t">Στόχοι και όρια</span><span class="v">${goals(month).cap?eur(goals(month).cap):""}</span></div>
     <div class="li go" onclick="openSet('assign')">${ico("#64748b",'<path d="M9 11l3 3 8-8"/><path d="M20 12v7H4V5h11"/>')}<span class="t">Αναθέσεις</span><span class="v">${((S.work&&S.work.pending)||[]).length?((S.work.pending).length+" σε αναμονή"):Object.keys(S.assign||{}).length}</span></div></div>
   <div class="list"><div class="li"><span class="t">Παρακολούθηση τζόγου<small>Μέρες χωρίς τζόγο, μετάλλια, προειδοποίηση</small></span><input type="checkbox" ${GB()?"checked":""} onchange="setGamble(this.checked)"></div>
+    <div class="li go" onclick="window.open('https://github.com/Krgn9/buckme#readme','_blank','noopener')"><span class="t">Οδηγίες<small>Όλες οι λειτουργίες, βήμα βήμα</small></span></div>
     <div class="li" onclick="checkUpdate()"><span class="t">Έλεγχος ενημέρωσης<small>Έκδοση ${APP_V}</small></span></div></div>
   <div class="list"><div class="li go" onclick="openSet('sync')">${ico("#0A84FF",'<path d="M20 11a8 8 0 0 0-14-5L4 8M4 4v4h4M4 13a8 8 0 0 0 14 5l2-2M20 20v-4h-4"/>')}<span class="t">Συγχρονισμός<small>Κινητό και υπολογιστής</small></span><span class="v">${WT.sync.state()?"Ανοιχτός":"Κλειστός"}</span></div>
     <div class="li" onclick="refreshCal()"><span class="t">Ανανέωση ημερολογίου<small>Ανανεώνεται και μόνο του όταν ανοίγεις την εφαρμογή</small></span></div></div>`;
@@ -1073,8 +1074,10 @@ async function leaveSync(){if(await ask("Διακοπή συγχρονισμού
 async function wipeSync(){if(await ask("Διαγραφή από το cloud;","Διαγραφή","Σταματά ο συγχρονισμός σε όλες τις συσκευές. Τα δεδομένα μένουν στην καθεμία."))busySync(async()=>{await WT.sync.wipe();render()})}
 function saveBefore(){saveFile("buckme-prin-"+today()+".json",localStorage.wt_before_sync)}
 // -- έκδοση και ενημέρωση --
-const APP_V="1.3";
-const setGamble=on=>{localStorage.wt_gamble=on?"1":"0";render()};
+const APP_V="1.3.1";
+function setGamble(on){localStorage.wt_gamble=on?"1":"0";
+  if(on&&!S.categories.some(c=>c.id==="bet")){const cats=cloneCats(),i=cats.findIndex(c=>c.id==="other");cats.splice(i<0?cats.length:i,0,{id:"bet",name:"Τζόγος",color:"#f97316"});act({op:"set_categories",cats})} // χωρίς αυτή την κατηγορία δεν υπάρχει τι να παρακολουθήσει
+  else render()}
 async function remoteVer(){return ((await (await fetch("sw.js",{cache:"no-store"})).text()).match(/VERSION = "([^"]+)"/)||[])[1]||""}
 async function applyUpdate(){ // καθαρίζει την cache της εφαρμογής και ξαναφορτώνει. Τα δεδομένα σου (localStorage) δεν πειράζονται
   try{for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch(e){}
