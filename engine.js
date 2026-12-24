@@ -311,7 +311,7 @@ const WT = (() => {
     const acc = v => v === "cash" || v === "card" ? v : "";
     for (const op of ops) {
       const t = op.op, e = op.e;
-      if (t === "put_expense") ex[e.id] = { id: T(e.id, 40), date: T(e.date, 10), amount: N2(e.amount), cat: T(e.cat || "other", 40), note: T(e.note, 200), pay: ["card", "cash", "iris"].includes(e.pay) ? e.pay : "", time: T(e.time, 5), reimb_job: T(e.reimb_job, 60) };
+      if (t === "put_expense") ex[e.id] = { id: T(e.id, 40), date: T(e.date, 10), amount: N2(e.amount), cat: T(e.cat || "other", 40), note: T(e.note, 200), pay: ["card", "cash", "iris"].includes(e.pay) ? e.pay : "", time: T(e.time, 5), reimb_job: T(e.reimb_job, 60), ...(e.why ? { why: T(e.why, 20) } : {}) };
       else if (t === "del_expense") delete ex[op.id];
       else if (t === "put_tip") tips[e.id] = { id: T(e.id, 40), date: T(e.date, 10), job: T(e.job, 60), amount: N2(e.amount) };
       else if (t === "del_tip") delete tips[op.id];
@@ -377,7 +377,7 @@ const WT = (() => {
   // Όλες οι συσκευές εφαρμόζουν τις ίδιες αλλαγές με την ίδια σειρά, άρα καταλήγουν στα ίδια δεδομένα και δεν χάνεται εγγραφή.
   const emptyDb = () => ({ categories: DEFAULT_CATS.map(([id, name, color]) => ({ id, name, color })), expenses: [], goals: {}, tips: [] });
   const syncState = () => rd("wt_sync", null);
-  const RULES = 3; // αυξάνεται όταν το applyOps μαθαίνει νέα πεδία: οι συσκευές ξαναδιαβάζουν όλο το ιστορικό, γιατί η παλιά έκδοση τα είχε πετάξει
+  const RULES = 4; // αυξάνεται όταν το applyOps μαθαίνει νέα πεδία: οι συσκευές ξαναδιαβάζουν όλο το ιστορικό, γιατί η παλιά έκδοση τα είχε πετάξει
   function enqueue(ops) { const st = syncState(); if (st) { st.pend.push(...ops); wr("wt_sync", st) } }
   function applyAll(d, ops) { for (const op of ops) { try { if (op.op === "restore") d = clone(op.db); else applyOps(d, [op]) } catch (e) { console.warn("sync op", op && op.op, e) } } return d }
   const te = new TextEncoder(), td = new TextDecoder(), A32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";

@@ -566,7 +566,7 @@ function betSlides(x,add,big){
   if(!b.spent&&!b.won){add("#0b4d2c,#30d158",`${ic("shield",72,"#fff")}<p>Τζόγος</p>${big("0 €")}<p>${b.free?`${days(b.free)} χωρίς ούτε ένα ποντάρισμα`:"Ούτε ένα ποντάρισμα"}</p>${v&&v.spent?`<p>${x.year?"Πέρσι":"Τον "+when} είχες δώσει ${eur(v.spent)}</p>`:""}`);return}
   // τα κέρδη λέγονται ξερά, χωρίς πανηγύρι
   add("#000000,#4a0f12",`${ic("skull",64,"#FF453A")}<p>${b.lost>0?"Έχασες στον τζόγο":b.lost<0?"Τζόγος: βγήκαν παραπάνω":"Τζόγος: μία η άλλη"}</p>${big(eur(Math.abs(b.lost)),b.lost>0?"neg":"")}<p>Έπαιξες ${eur(b.spent)} · Πήρες πίσω ${eur(b.won)}</p>${b.lost>0&&b.spent?`<p>Χάθηκε το <b>${pc(b.lost,b.spent)}%</b> όσων έπαιξες${x.inc-b.won>0?`, το ${pc(b.lost,x.inc-b.won)}% όσων έβγαλες`:""}</p>`:b.lost<0?"<p>Αυτό δεν επαναλαμβάνεται επειδή έγινε μία φορά.</p>":""}${(e=>e.length?`<p style="margin-top:24px">Θα είχες ${e.map(esc).join(" ή ")}</p>`:"")(betEquiv(b.lost))}`);
-  add("#1a0f2e,#4a0f12",`<p>Έπαιξες</p>${big(days(b.played))}<p>και ${days(b.free)} όχι (${pc(b.free,Math.max(1,b.total))}%)</p><p>Το μεγαλύτερο σερί χωρίς τζόγο: <b>${days(b.best)}</b></p>${b.worst?`<p>Η πιο ακριβή μέρα: ${b.worst[0].split("-").reverse().slice(0,2).join("/")}, ${eur(b.worst[1])}</p>`:""}${cmp()}`)}
+  add("#1a0f2e,#4a0f12",`<p>Έπαιξες</p>${big(days(b.played))}<p>και ${days(b.free)} όχι (${pc(b.free,Math.max(1,b.total))}%)</p><p>Το μεγαλύτερο σερί χωρίς τζόγο: <b>${days(b.best)}</b></p>${(w=>w?`<p>${whyText(w)}</p>`:"")(topWhy(x.p))}${b.worst?`<p>Η πιο ακριβή μέρα: ${b.worst[0].split("-").reverse().slice(0,2).join("/")}, ${eur(b.worst[1])}</p>`:""}${cmp()}`)}
 // ---- η σελίδα του τζόγου: όριο, στόχος ημερών, τι θα είχες πάρει, πότε παίζεις ----
 const BETDAYS=[7,30,90],DAYN=["Δευτέρα","Τρίτη","Τετάρτη","Πέμπτη","Παρασκευή","Σάββατο","Κυριακή"],dn=n=>n===1?"1 μέρα":n+" μέρες";
 const betCap=()=>+((goals(today().slice(0,7)).cats||{}).bet||0);
@@ -575,7 +575,7 @@ const betGoal=()=>(S.goals||{}).bet||null; // {days,start,first}: μένει σ�
 const betClean=()=>{const g=betGoal();return g?Math.min(betFree(),Math.max(0,daysBetween(g.start,today()))):0};
 // πότε συμπληρώθηκαν n καθαρές μέρες στη σειρά, από τον πρώτο στόχο και μετά ("" = ποτέ)
 function betReached(n){const g=betGoal();if(!g)return "";const bad=new Set(S.expenses.filter(isBet).map(e=>e.date));let run=0;
-  for(let d=addDays(g.first,1);d<=today();d=addDays(d,1)){run=bad.has(addDays(d,-1))?0:run+1;if(run>=n&&!bad.has(d))return d}return ""}
+  for(let d=addDays(g.first,1);d<=today();d=addDays(d,1)){run=bad.has(addDays(d,-1))?1:run+1;if(run>=n&&!bad.has(d))return d}return ""}
 function setBetGoal(days){const g=betGoal();act({op:"set_goals",month:"bet",goals:{days,start:today(),first:(g&&g.first)||today()}});if($("#modal").firstChild)closeForm()}
 function saveBetCap(v){const n=num(v)||0,d=S.goals.default||{},m=today().slice(0,7),put=g=>({...g,cats:{...(g.cats||{}),bet:n}});
   act({op:"set_goals",month:"default",goals:put(d)});if(S.goals[m]&&S.goals[m].cats)act({op:"set_goals",month:m,goals:put(S.goals[m])})}
@@ -595,6 +595,7 @@ function betPage(){
   <div class="cap">Στόχος χωρίς τζόγο</div><div class="list"><div class="li"><div class="paybar">${BETDAYS.map(n=>`<span class="chip ${g&&g.days===n?"on":""}" onclick="setBetGoal(${n})">${n} μέρες</span>`).join("")}</div></div>${g?`<div class="li"><div style="flex:1"><div class="row" style="margin:0"><span>${clean>=g.days?"Τα κατάφερες ✓":`Μέρα ${clean} από ${g.days}`}</span><span class="mut">${clean<g.days?"μένουν "+(g.days-clean):""}</span></div>${bar(Math.min(clean,g.days),g.days,"var(--ok)")}</div></div>`:""}</div>
   <div class="hint">${g?"Αν παίξεις, η μέτρηση ξεκινά από την αρχή. Τα μετάλλια που πήρες μένουν.":"Διάλεξε πόσες μέρες θέλεις να αντέξεις. Στο τέλος παίρνεις μετάλλιο."}</div>
   ${eq.length?`<div class="cap">Με όσα χάθηκαν φέτος (${eur(y.lost)})</div><div class="list"><div class="li"><span class="t">Θα είχες</span></div>${eq.map(x=>`<div class="li"><b>${esc(x)}</b></div>`).join("")}</div>`:""}
+  <div class="cap">Γιατί παίζεις</div><div class="card">${(w=>w?`<div>${whyText(w)}</div>${w.list.map(([k,n])=>`<div class="row" style="margin:10px 0 0"><span>${WHY[k]}</span><span class="mut">${n}</span></div>${bar(n,w.n,"var(--bad)")}`).join("")}`:`<div class="mut">Όταν γράφεις ποντάρισμα, διάλεξε έναν λόγο με ένα πάτημα. Εδώ θα δεις τι σε σπρώχνει πιο συχνά.</div>`)(topWhy())}</div>
   <div class="cap">Πότε παίζεις πιο πολύ</div><div class="card">${w?`<b>${DAYN[w.d]}</b><div class="mut">${w.share}% από όσα έπαιξες${w.band?`. Κυρίως ${w.band}, ${w.bshare}% από τις φορές`:""}.</div><div class="bars">${w.dow.map((v,i)=>`<div><i style="height:${Math.round(v/Math.max(...w.dow)*90)}px;${i===w.d?"background:var(--bad)":""}"></i>${DN[i]}</div>`).join("")}</div>`:`<div class="mut">Θα φανεί μόλις υπάρχουν τουλάχιστον 3 καταχωρήσεις.</div>`}</div>`}
 function slides(x){
   const title=x.year?x.p:mName(x.p),out=[];
@@ -1282,10 +1283,16 @@ function plain(t){
 const hasWord=(t,list)=>{const k=plain(t);return list.some(w=>k.includes(plain(w)))};
 const hasToken=(t,list)=>{const k=plain(t).split(" ");return list.some(w=>k.includes(plain(w)))};
 function mark(){const g=form.cat?rootOf(form.cat):"";
-  document.querySelectorAll(".sheet .chip[data-cat],.sheet .chip[data-pay]").forEach(c=>c.classList.toggle("on",c.dataset.cat?c.dataset.cat===g:c.dataset.pay===form.pay));drawSubs();drawSugg()}
+  document.querySelectorAll(".sheet .chip[data-cat],.sheet .chip[data-pay]").forEach(c=>c.classList.toggle("on",c.dataset.cat?c.dataset.cat===g:c.dataset.pay===form.pay));drawSubs();drawWhy();drawSugg()}
 function drawSubs(){const el=$("#subs");if(!el)return;if(!form.cat){el.innerHTML="";return}
   const g=cat(rootOf(form.cat)),chip=(id,name)=>`<span class="chip sub ${form.cat===id?"on":""}" style="background:${g.color}33" onclick="pickSub('${esc(id)}')">${esc(name)}</span>`;
   el.innerHTML=`<label>Υποκατηγορία</label><div class="chips">${kids(g.id).map(c=>chip(c.id,c.name)).join("")}${kids(g.id).length?chip(g.id,"χωρίς"):""}<span class="chip sub" onclick="addSubHere()">＋ Νέα</span></div>`}
+// γιατί έπαιξε: προαιρετικό, ένα πάτημα
+const WHY={bored:"Βαρεμάρα",stress:"Άγχος",anger:"Νεύρα",payday:"Πληρωμή",friends:"Παρέα"};
+function drawWhy(){const el=$("#f_why");if(!el)return;el.innerHTML=GB()&&form.cat&&rootOf(form.cat)==="bet"&&!form.plan?`<label>Γιατί; (προαιρετικό)</label><div class="chips">${Object.entries(WHY).map(([k,l])=>`<span class="chip sub ${form.why===k?"on":""}" onclick="form.why=form.why==='${k}'?'':'${k}';drawWhy()">${l}</span>`).join("")}</div>`:""}
+// ο πιο συχνός λόγος σε μια περίοδο (ή παντού), μόνο από όσα έχουν λόγο
+function topWhy(p=""){const c={};let n=0;S.expenses.filter(e=>isBet(e)&&WHY[e.why]&&e.date.startsWith(p)).forEach(e=>{c[e.why]=(c[e.why]||0)+1;n++});const l=Object.entries(c).sort((a,b)=>b[1]-a[1]);return n?{n,list:l,top:l[0][0],times:l[0][1],tie:l.length>1&&l[1][1]===l[0][1]}:null}
+const whyText=w=>w.tie?"Κανένας λόγος δεν ξεχωρίζει ακόμα":`Πιο συχνά έπαιξες από <b>${{bored:"βαρεμάρα",stress:"άγχος",anger:"νεύρα",payday:"πληρωμή",friends:"παρέα"}[w.top]}</b> (${w.times} από ${w.n} φορές)`;
 function pickCat(id){if(!form.cat||rootOf(form.cat)!==id)form.cat=id;form.picked=true;mark()}
 function pickSub(id){form.cat=id;form.picked=true;mark()}
 const cloneCats=()=>S.categories.map(c=>({...c}));
@@ -1326,7 +1333,7 @@ function drawForm(isEdit){
   <datalist id="f_notes">${pastNotes(()=>true).slice(0,60).map(n=>`<option value="${esc(n.note)}">`).join("")}</datalist>
   <div class="cap">Πότε</div><div class="list"><div class="li field"><label>Ημερομηνία</label><input id="f_date" class="pillin" type="date" value="${form.date}" onchange="planHint()"><input id="f_time" class="pillin" type="time" value="${form.time||""}"></div></div>
   <div class="hint" id="f_plan"></div>${jar?`<div class="hint">Στον κουμπαρά έχεις κάρτα ${eur(jar.card)} και μετρητά ${eur(jar.cash)}. Με την αποθήκευση ο στόχος κλείνει και, αν περισσεύει κάτι, γίνεται ξανά ελεύθερο.</div>`:""}
-  <div class="cap">Κατηγορία</div><div class="list cats"><div class="chips">${gens().map(c=>`<span class="chip" data-cat="${esc(c.id)}" style="background:${c.color}33" onclick="pickCat('${esc(c.id)}')"><i class="dot" style="background:${c.color}"></i>${esc(c.name)}</span>`).join("")}<span class="chip" onclick="newCat()">＋ Κατηγορία</span></div><div id="subs"></div><div id="sugg"></div></div>
+  <div class="cap">Κατηγορία</div><div class="list cats"><div class="chips">${gens().map(c=>`<span class="chip" data-cat="${esc(c.id)}" style="background:${c.color}33" onclick="pickCat('${esc(c.id)}')"><i class="dot" style="background:${c.color}"></i>${esc(c.name)}</span>`).join("")}<span class="chip" onclick="newCat()">＋ Κατηγορία</span></div><div id="subs"></div><div id="f_why"></div><div id="sugg"></div></div>
   <div class="list"><div class="li"><span class="t">Επιστρέφεται από τη δουλειά<small>Μεταφορικά που θα σου δώσουν</small></span><input type="checkbox" id="f_reimb" ${form.reimb_job?"checked":""} onchange="$('#f_rrow').style.display=this.checked?'':'none'"></div>
     <div class="li field" id="f_rrow" style="${form.reimb_job?"":"display:none"}"><label>Δουλειά</label><select id="f_rjob">${jobs.map(j=>`<option ${j===form.reimb_job?"selected":""}>${esc(j)}</option>`).join("")}</select></div></div>
   ${form.plan?`<div class="list"><div class="li act" onclick="payPlan('${esc(form.plan)}')">✓ Πληρώθηκε</div><div class="li act red" onclick="delPlan('${esc(form.plan)}')">Διαγραφή</div></div>`:""}
