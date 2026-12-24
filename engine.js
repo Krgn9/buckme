@@ -138,12 +138,14 @@ const WT = (() => {
   }
   // αμοιβή που αλλάζει από ημερομηνία: changes = [{from, value}], πριν από την πρώτη ισχύει το βασικό ποσό
   function payAt(j, date) { let v = (j.pay || "hourly") === "hourly" ? j.rate : j.amount; for (const c of j.changes || []) if (c.from <= date) v = c.value; return v }
-  function payFor(j, hours, nd, date) {
+  // βάρδιες που πληρώνονται τουλάχιστον κάποιες ώρες: mins = [{w: λέξη στον τίτλο, h: ώρες}]
+  function paidHours(j, hours, title) { const t = norm(title || ""); return Math.max(hours, ...(j.mins || []).filter(m => t.includes(norm(m.w))).map(m => m.h)) }
+  function payFor(j, hours, nd, date, title) {
     const p = j.pay || "hourly", v = payAt(j, date) || 0;
     if (p === "flat") return v * nd;
     if (p === "flat_scaled") return v * Math.max(1, hours / (j.base_hours || 8)) * nd;
     if (p === "monthly") return 0; // σταθερό ποσό τον μήνα ανά μαγαζί: μπαίνει στο summarize
-    return hours * v;
+    return paidHours(j, hours, title) * v;
   }
   const venueOf = (j, title) => { const t = norm(title); for (const [v, pats] of Object.entries(j.venues || {})) if (pats.some(p => t.includes(norm(p)))) return v; return null };
   const G = x => String(parseFloat(Number(x).toPrecision(6))).replace(".", ",");
@@ -221,7 +223,7 @@ const WT = (() => {
       const hours = dur / 3600000, place = props.LOCATION ? unescape(props.LOCATION[0][1]).split("\n")[0].split(",")[0].trim() : "";
       for (const s of starts) {
         if (s < y0 || s >= y1) continue;
-        shifts.push({ name: jname, sub: title, jcfg, type: jcfg.type, start: s, hours, ndays: nd, pay: payFor(jcfg, hours, nd, dayOf(s, tz)), venue: shop || venueOf(jcfg, title), place, done: s + dur <= now });
+        shifts.push({ name: jname, sub: title, jcfg, type: jcfg.type, start: s, hours, ndays: nd, pay: payFor(jcfg, hours, nd, dayOf(s, tz), title), venue: shop || venueOf(jcfg, title), place, done: s + dur <= now });
       }
     }
     for (const m of all.manual_shifts || []) { // με το χέρι
@@ -229,7 +231,7 @@ const WT = (() => {
       const s0 = fromLocal(...m.date.split("-").map(Number), 0, 0, 0, tz);
       if (!jcfg || s0 < y0 || s0 >= y1) continue;
       const hours = jcfg.pay === "monthly" ? 0 : +(m.hours || adh);
-      shifts.push({ name, sub: shop || "χειροκίνητο", jcfg, type: jcfg.type, start: s0, hours, ndays: 1, pay: payFor(jcfg, hours, 1, m.date), venue: shop || null, place: "", done: true, manual: true });
+      shifts.push({ name, sub: shop || "χειροκίνητο", jcfg, type: jcfg.type, start: s0, hours, ndays: 1, pay: payFor(jcfg, hours, 1, m.date, m.note), venue: shop || null, place: "", done: true, manual: true });
     }
     return { shifts, now, tz, pending: Object.values(pending).sort((a, b) => a.date < b.date ? -1 : 1) };
   }
@@ -317,6 +319,8 @@ const WT = (() => {
       if (pay === "flat_scaled") c.base_hours = F(j.base_hours) || 8;
       const ch = (Array.isArray(j.changes) ? j.changes : []).filter(x => x && /^\d{4}-\d\d-\d\d$/.test(x.from)).map(x => ({ from: x.from, value: F(x.value) })).sort(byKey("from")).slice(0, 30);
       if (ch.length) c.changes = ch;
+      const mins = (pay === "hourly" && Array.isArray(j.mins) ? j.mins : []).filter(x => x && norm(x.w || "")).map(x => ({ w: T(x.w, 60).trim(), h: Math.min(24, F(x.h)) })).filter(x => x.h > 0).slice(0, 10);
+      if (mins.length) c.mins = mins;
       const pd = j.payday; // πότε περίπου πληρώνεται· since: από πότε ρωτάμε, για να μη βγουν μαζεμένοι οι παλιοί μήνες
       if (pd && ["w1", "w2", "mid", "w3", "end", "same", "day"].includes(pd.k) && /^\d{4}-\d\d-\d\d$/.test(pd.since)) c.payday = { k: pd.k, since: pd.since, ...(pd.k === "day" ? { day: Math.min(31, Math.max(1, Math.round(F(pd.day)) || 1)) } : {}) };
       const venues = {}; for (const [v, w] of Object.entries(j.venues || {})) if (String(v).trim()) venues[String(v).split("|").join(" ").trim().slice(0, 60)] = words(w);
@@ -418,7 +422,7 @@ const WT = (() => {
   // Όλες οι συσκευές εφαρμόζουν τις ίδιες αλλαγές με την ίδια σειρά, άρα καταλήγουν στα ίδια δεδομένα και δεν χάνεται εγγραφή.
   const emptyDb = () => ({ categories: DEFAULT_CATS.map(([id, name, color]) => ({ id, name, color })), expenses: [], goals: {}, tips: [] });
   const syncState = () => rd("wt_sync", null);
-  const RULES = 8; // αυξάνεται όταν το applyOps μαθαίνει νέα πεδία: οι συσκευές ξαναδιαβάζουν όλο το ιστορικό, γιατί η παλιά έκδοση τα είχε πετάξει
+  const RULES = 9; // αυξάνεται όταν το applyOps μαθαίνει νέα πεδία: οι συσκευές ξαναδιαβάζουν όλο το ιστορικό, γιατί η παλιά έκδοση τα είχε πετάξει
   function enqueue(ops) { const st = syncState(); if (st) { st.pend.push(...ops); wr("wt_sync", st) } }
   function applyAll(d, ops) { for (const op of ops) { try { if (op.op === "restore") d = clone(op.db); else applyOps(d, [op]) } catch (e) { console.warn("sync op", op && op.op, e) } } return d }
   const te = new TextEncoder(), td = new TextDecoder(), A32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";

@@ -215,7 +215,7 @@ body{padding-top:calc(max(var(--sat),6px) + 8px + var(--edge))}#bar{padding-top:
 <nav id="nav"></nav>
 <div id="modal"></div>
 <div id="bar"><span></span></div>
-<script src="engine.js?v=2.2"></script>
+<script src="engine.js?v=2.3"></script>
 <script>
 "use strict";
 // ---- παράθυρα της εφαρμογής (στη θέση των alert/confirm/prompt του browser) ----
@@ -366,7 +366,7 @@ function saveWallet(){
 async function delMoney(id){if(await ask("Διαγραφή αυτής της κίνησης;")){act({op:"del_money",id});closeForm()}}
 // -- πληρωμές: τι υπολογίστηκε και τι ήρθε --
 const lastOf=k=>monthDates(k).pop();
-const yearDiff=(y,job)=>(S.pays||[]).filter(x=>x.month.startsWith(y+"-")&&(!job||x.job===job)).reduce((a,x)=>a+x.amount-x.expected,0);
+const yearDiff=(y,job)=>payRows(y).filter(r=>r.paid&&(!job||r.job===job)).reduce((a,r)=>a+r.paid.amount-r.expected,0); // με το σημερινό υπολογισμένο: αν αλλάξει κανόνας, πληρωμένος μήνας δεν μετράει διπλά
 function payRows(y=String((S.work||{}).year||today().slice(0,4))){ // y="" = φέτος και πέρσι μαζί
   const rows={},src=y?Object.fromEntries(Object.entries({...((workFor(y)||{}).pay_months||{}),...S.pay_all}).filter(([m])=>m.startsWith(y))):S.pay_all||{},min=y||(+today().slice(0,4)-1)+"";
   const has=m=>y?m.startsWith(y):m>=min;
@@ -1190,7 +1190,7 @@ const GUIDE=[
   ["Έξοδα και έσοδα",["Το <b>＋</b> γράφει έξοδο, έσοδο ή μεταφορά από κάρτα σε μετρητά.","Πάτα ένα έξοδο για να το αλλάξεις ή να το σβήσεις. Μετά τη διαγραφή έχεις 5 δευτερόλεπτα για <b>Αναίρεση</b>.","Αγόρασες κάτι συχνά; Κάν' το <b>γρήγορο κουμπί</b> στην Αρχική.","Για μεταφορικά που θα σου δώσουν πίσω, άνοιξε το <b>Επιστρέφεται από τη δουλειά</b>."]],
   ["Κάτι που θα πληρώσεις αργότερα",["Γράψε το έξοδο με μελλοντική ημερομηνία, ή πάτα <b>Να το πληρώσω άλλη μέρα</b>.","Φαίνεται στην Αρχική, στο «Έχεις να πληρώσεις», και δεν μετράει στα έξοδα.","Τη μέρα του σε ρωτά το καμπανάκι αν το πλήρωσες.","<b>Από το ημερολόγιο:</b> στις Ρυθμίσεις → Δουλειές, στις λέξεις, βάλε π.χ. «κούρεμα» και διάλεξε <b>Γίνεται έξοδο</b>. Τη μέρα του ραντεβού σε ρωτά πόσο πλήρωσες. Αν το μετακινήσεις ή το σβήσεις στο ημερολόγιο, ακολουθεί."]],
   ["Ενοίκιο και συνδρομές",["<b>Ρυθμίσεις → Επαναλαμβανόμενα έξοδα.</b> Βάζεις ποσό, κάθε πότε και ποια μέρα, και μπαίνει μόνο του.","Ακύρωσες τη συνδρομή και μπήκε χρέωση; Πάτα την και διάλεξε <b>Διαγραφή και διακοπή</b>."]],
-  ["Δουλειά και πληρωμές",["Η «Δουλειά» δείχνει έσοδα, ώρες και μέρες, συνολικά και ανά δουλειά.","<b>Τι είναι αυτά;</b> Βάρδιες που δεν αναγνωρίστηκαν. Λες μία φορά σε ποια δουλειά ανήκουν.","<b>Προσθήκη μέρας δουλειάς</b> για μεροκάματο με το χέρι.","<b>Η μέρα που δούλεψες δεν είναι έσοδο.</b> Τα μεροκάματα μαζεύονται, και μπαίνουν όλα μαζί σε κάρτα ή μετρητά όταν πεις ότι πληρώθηκες. Στο ημερολόγιο οι μέρες δουλειάς έχουν μια μωβ τελεία.","Στη σελίδα της δουλειάς ορίζεις <b>πότε πληρώνεσαι</b>, και σε ρωτά αν μπήκαν τα χρήματα. Εκεί βάζεις και <b>αλλαγή αμοιβής</b> από μια ημερομηνία, χωρίς να αλλάξουν οι παλιές μέρες."]],
+  ["Δουλειά και πληρωμές",["Η «Δουλειά» δείχνει έσοδα, ώρες και μέρες, συνολικά και ανά δουλειά.","<b>Τι είναι αυτά;</b> Βάρδιες που δεν αναγνωρίστηκαν. Λες μία φορά σε ποια δουλειά ανήκουν.","<b>Προσθήκη μέρας δουλειάς</b> για μεροκάματο με το χέρι.","<b>Η μέρα που δούλεψες δεν είναι έσοδο.</b> Τα μεροκάματα μαζεύονται, και μπαίνουν όλα μαζί σε κάρτα ή μετρητά όταν πεις ότι πληρώθηκες. Στο ημερολόγιο οι μέρες δουλειάς έχουν μια μωβ τελεία.","Στη σελίδα της δουλειάς ορίζεις <b>πότε πληρώνεσαι</b>, και σε ρωτά αν μπήκαν τα χρήματα. Εκεί βάζεις και <b>αλλαγή αμοιβής</b> από μια ημερομηνία, χωρίς να αλλάξουν οι παλιές μέρες.","<b>Βάρδια 1 ώρας που πληρώνεται σαν 4ωρο;</b> Στη σελίδα της δουλειάς, στο «Πληρώνονται τουλάχιστον κάποιες ώρες», βάλε τη λέξη του ημερολογίου (π.χ. transfer) και τις ώρες."]],
   ["Στόχοι και κουμπαράς",["<b>Ρυθμίσεις → Στόχοι και όρια:</b> πόσα θες να αποταμιεύεις και να επενδύεις τον μήνα, και πόσα το πολύ να ξοδεύεις.","Κάθε φορά που βάζεις κάτι στην άκρη πάτα <b>Πρόσθεσα</b> στον στόχο. Βλέπεις πόσα μένουν και όλα όσα έβαλες.","Στα <b>Στατιστικά → Κουμπαράς</b> φτιάχνεις στόχο για κάτι συγκεκριμένο, π.χ. PlayStation. Όταν τα μαζέψεις, πάτα <b>Το αγόρασα</b> και μπαίνει στα έξοδα.","Τα λεφτά του κουμπαρά μένουν μέσα στο σύνολό σου. Δεν είναι έξοδο."]],
   ["Καμπανάκι και ειδοποιήσεις",["Το καμπανάκι δείχνει πληρωμές, όρια, συνδρομές και την ανασκόπηση κάθε 1η του μήνα.","Διώχνεις μια ειδοποίηση με <b>✕</b> ή με swipe, και όλες με το <b>Καθάρισμα</b>. Μια πληρωμή που διώχνεις μένει στη «Δουλειά» ή στο «Έχεις να πληρώσεις».","Για να χτυπά και το κινητό με κλειστή εφαρμογή: <b>Ρυθμίσεις → Ειδοποιήσεις στο κινητό</b>. Σε iPhone θέλει iOS 16.4 ή νεότερο και το BuckMe στην οθόνη Αφετηρίας."]],
   ["Μετάλλια και ανασκόπηση",["Τα μετάλλια βγαίνουν από τις συνήθειές σου. Πάτα ένα για να δεις τι θέλει.","<b>Ρυθμίσεις → Ιστορικό και ανασκόπηση</b> για κάθε μήνα και χρονιά. Η χρονιά δείχνει τι έχεις στ' αλήθεια, και περίπου πόσα έφυγαν χωρίς να τα γράψεις."]],
@@ -1201,7 +1201,7 @@ const GUIDE=[
 const GUIDE_BET=["Παρακολούθηση τζόγου",["Εμφανίζεται μόνο σε όποιον την ανοίξει από τις <b>Ρυθμίσεις</b>.","Τα πονταρίσματα γράφονται ως έξοδο στην κατηγορία «Τζόγος», και όσα πήρες πίσω ως έσοδο «Κέρδη από τζόγο».","Στο <b>Όριο, στόχος και στοιχεία</b> βάζεις όριο τον μήνα και στόχο 7, 30 ή 90 ημερών. Εκεί βλέπεις πότε και γιατί παίζεις πιο πολύ, και πόσα χάθηκαν."]];
 function guidePage(){return back(null,"Ρυθμίσεις")+`<div class="list guide">${[...GUIDE,...(GB()?[GUIDE_BET]:[])].map(([t,l],i)=>`<details ${i?"":"open"}><summary>${t}</summary><ul>${l.map(x=>`<li>${x}</li>`).join("")}</ul></details>`).join("")}</div>`}
 // -- έκδοση και ενημέρωση --
-const APP_V="2.2";
+const APP_V="2.3";
 function setGamble(on){localStorage.wt_gamble=on?"1":"0";
   if(on&&!S.categories.some(c=>c.id==="bet")){const cats=cloneCats(),i=cats.findIndex(c=>c.id==="other");cats.splice(i<0?cats.length:i,0,{id:"bet",name:"Τζόγος",color:"#f97316"});act({op:"set_categories",cats})} // χωρίς αυτή την κατηγορία δεν υπάρχει τι να παρακολουθήσει
   else render()}
@@ -1271,7 +1271,7 @@ function draft(){
   const list=Object.entries(S.jobs||{}).map(([name,j])=>{
     const venues=Object.entries(j.venues||{}).map(([v,w])=>({old:v,name:v,words:w.join(", ")}));
     const inVenue=new Set(Object.values(j.venues||{}).flat());
-    return {old:name,name,pay:j.pay||"hourly",value:(j.pay||"hourly")==="hourly"?j.rate:j.amount,base_hours:j.base_hours,type:j.type||"ensima",tips:!!j.tips,reimburse:!!j.reimburse,changes:(j.changes||[]).map(c=>({...c})),now:WT.payAt(j,today()),payday:j.payday?{...j.payday}:null,
+    return {old:name,name,pay:j.pay||"hourly",value:(j.pay||"hourly")==="hourly"?j.rate:j.amount,base_hours:j.base_hours,type:j.type||"ensima",tips:!!j.tips,reimburse:!!j.reimburse,changes:(j.changes||[]).map(c=>({...c})),mins:(j.mins||[]).map(m=>({...m})),now:WT.payAt(j,today()),payday:j.payday?{...j.payday}:null,
       words:(j.match||[]).filter(w=>!inVenue.has(w)).join(", "),venues}});
   return {list,ignore:(S.ignore_titles||[]).join(", ")};
 }
@@ -1313,13 +1313,15 @@ function jobPage(i){
   <div class="hint">${j.payday?`Θα σε ρωτήσω αν πληρώθηκες για ${mName(today().slice(0,7))} στις ${askDay(j.payday,today().slice(0,7)).split("-").reverse().join("/")}. Αν πεις όχι, ξαναρωτάω μία φορά σε 3 μέρες.`:"Διάλεξε, και θα σε ρωτάω στο καμπανάκι αν μπήκαν τα χρήματα."}</div>
   <div class="cap">Αλλαγές αμοιβής</div><div class="list">${j.changes.map((c,k)=>`<div class="li field"><button class="minus" onclick="${P}.changes.splice(${k},1);render()">−</button><label>Από</label><input class="pillin" type="date" value="${esc(c.from)}" onchange="${P}.changes[${k}].from=this.value"><input class="pillin" style="flex:0 0 84px" type="text" inputmode="decimal" placeholder="€" value="${shown(c.value)}" oninput="${P}.changes[${k}].value=this.value"></div>`).join("")}<div class="li act" onclick="${P}.changes.push({from:'${+today().slice(0,4)+1}-01-01',value:''});render()">Αλλαγή αμοιβής από ημερομηνία</div></div>
   <div class="hint">${j.changes.length?"Το ποσό πάνω ισχύει μέχρι την πρώτη ημερομηνία. Μετά ισχύει το νέο, και οι παλιές μέρες δεν αλλάζουν.":"Αν άλλαξε ή θα αλλάξει η αμοιβή σου, βάλε από πότε. Οι παλιές μέρες κρατούν το παλιό ποσό."}</div>
+  ${j.pay==="hourly"?`<div class="cap">Πληρώνονται τουλάχιστον κάποιες ώρες</div><div class="list">${j.mins.map((m,k)=>`<div class="li field"><button class="minus" aria-label="Αφαίρεση" onclick="${P}.mins.splice(${k},1);render()">−</button><input class="pillin" style="flex:1 1 0" aria-label="Λέξη στον τίτλο" placeholder="π.χ. transfer" value="${esc(m.w)}" oninput="${P}.mins[${k}].w=this.value"><input class="pillin" style="flex:0 0 60px;margin-left:0" aria-label="Ώρες" type="text" inputmode="decimal" placeholder="4" value="${m.h?shown(m.h):""}" oninput="${P}.mins[${k}].h=this.value"><span class="mut">ώρες</span></div>`).join("")}<div class="li act" onclick="${P}.mins.push({w:'',h:''});render()">Προσθήκη λέξης</div></div>
+  <div class="hint">Για βάρδιες που κρατάνε λίγο αλλά πληρώνονται παραπάνω. Με «transfer» και 4, ένα transfer 1 ώρας πληρώνεται σαν 4ωρο. Αν κρατήσει πιο πολύ από 4, μετράνε οι κανονικές ώρες. Ισχύει και για όσα έκανες ήδη.</div>`:""}
   <div class="cap">Λέξεις στο ημερολόγιο (με κόμμα)</div><div class="list"><div class="li"><input value="${esc(j.words)}" oninput="${P}.words=this.value"></div></div>
   ${j.venues.map((v,k)=>`<div class="cap">Μαγαζί ${k+1}</div><div class="list">${text("Όνομα",`${P}.venues[${k}].name`,v.name)}${text("Λέξεις",`${P}.venues[${k}].words`,v.words)}</div>`).join("")}
   ${j.venues.length?`<div class="list"><div class="li act" onclick="${P}.venues.push({name:'',words:''});render()">Νέο μαγαζί</div></div>`:""}
   <button class="p big-btn" onclick="if(saveJobs())openSet('jobs')">Αποθήκευση</button>
   ${j.old===null?"":`<div class="list"><div class="li act red" onclick="delJob(${i})">Διαγραφή δουλειάς</div></div>`}`;
 }
-function addJob(){JD=JD||draft();JD.list.push({old:null,name:"",pay:"hourly",value:"",type:"ensima",tips:false,words:"",venues:[],changes:[],payday:null});const i=JD.list.length-1,d=JD;openSet("job:"+i);JD=d}
+function addJob(){JD=JD||draft();JD.list.push({old:null,name:"",pay:"hourly",value:"",type:"ensima",tips:false,words:"",venues:[],changes:[],mins:[],payday:null});const i=JD.list.length-1,d=JD;openSet("job:"+i);JD=d}
 async function delJob(i){if(!await ask("Διαγραφή αυτής της δουλειάς;"))return;JD=JD||draft();JD.list.splice(i,1);if(saveJobs())openSet("jobs")}
 function saveJobs(){
   const jobs={},renames={},venue_renames={};
@@ -1330,6 +1332,7 @@ function saveJobs(){
     const o={pay:j.pay,type:j.type,tips:j.tips,match:split(j.words)};
     o.reimburse=!!j.reimburse;o[j.pay==="hourly"?"rate":"amount"]=num(j.value)||0;
     const ch=j.changes.filter(c=>c.from&&num(c.value)>=0).map(c=>({from:c.from,value:num(c.value)}));if(ch.length)o.changes=ch;
+    const mins=j.pay==="hourly"?j.mins.filter(m=>m.w.trim()&&num(m.h)>0).map(m=>({w:m.w.trim(),h:num(m.h)})):[];if(mins.length)o.mins=mins;
     if(j.payday&&j.payday.k)o.payday=j.payday;
     if(j.pay==="flat_scaled")o.base_hours=j.base_hours||8;
     const vs=j.venues.filter(v=>v.name.trim());
@@ -1502,6 +1505,7 @@ function recFromForm(){keepTyped();openRec(null,{name:form.note,amount:num(form.
 // τα νέα κάθε έκδοσης, η πιο πρόσφατη πρώτη
 const NEWS_ON=false; // κλειστό προς το παρόν, οι ενημερώσεις μπαίνουν μόνες τους. Για να ξαναβγαίνει ειδοποίηση για νέα έκδοση, true
 const NEWS=[
+  {v:"2.3",t:["Βάρδιες που πληρώνονται σαν περισσότερες ώρες, π.χ. transfer 1 ώρας σαν 4ωρο: στη σελίδα της δουλειάς"]},
   {v:"2.2",t:["Ραντεβού από το ημερολόγιο γίνονται έξοδο, π.χ. κούρεμα: Ρυθμίσεις, Δουλειές, λέξεις ημερολογίου","Ο αριθμός στο εικονίδιο και πιο καθαρές ειδοποιήσεις στο κινητό"]},
   {v:"2.1",t:["Πιο ομαλό swipe: η διπλανή σελίδα μπαίνει μαζί με το δάχτυλό σου","Διώχνεις ειδοποιήσεις με ✕, με swipe ή όλες μαζί με το «Καθάρισμα»","Από το καμπανάκι ανοίγεις και τις ειδοποιήσεις στο κινητό"]},
   {v:"2.0",t:["Τα μεροκάματα μετράνε ως έσοδο όταν πληρώνεσαι, όλα μαζί, και όχι τη μέρα που δούλεψες. Όρισε σε κάθε δουλειά πότε πληρώνεσαι","Ειδοποιήσεις στο κινητό με κλειστή εφαρμογή, αν τις ανοίξεις από τις Ρυθμίσεις","Προγραμματισμένα έξοδα: γράφεις κάτι που θα πληρώσεις και σου το θυμίζει τη μέρα του","Στους στόχους γράφεις τι έβαλες κάθε φορά. Όταν μαζέψεις έναν, γίνεται έξοδο με ένα πάτημα","Αν παρακολουθείς τον τζόγο: όριο τον μήνα, στόχος ημερών, και πότε και γιατί παίζεις","Οι οδηγίες είναι πια μέσα στην εφαρμογή"]},
