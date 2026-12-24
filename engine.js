@@ -372,6 +372,7 @@ const WT = (() => {
   // Όλες οι συσκευές εφαρμόζουν τις ίδιες αλλαγές με την ίδια σειρά, άρα καταλήγουν στα ίδια δεδομένα και δεν χάνεται εγγραφή.
   const emptyDb = () => ({ categories: DEFAULT_CATS.map(([id, name, color]) => ({ id, name, color })), expenses: [], goals: {}, tips: [] });
   const syncState = () => rd("wt_sync", null);
+  const RULES = 2; // αυξάνεται όταν το applyOps μαθαίνει νέα πεδία: οι συσκευές ξαναδιαβάζουν όλο το ιστορικό, γιατί η παλιά έκδοση τα είχε πετάξει
   function enqueue(ops) { const st = syncState(); if (st) { st.pend.push(...ops); wr("wt_sync", st) } }
   function applyAll(d, ops) { for (const op of ops) { try { if (op.op === "restore") d = clone(op.db); else applyOps(d, [op]) } catch (e) { console.warn("sync op", op && op.op, e) } } return d }
   const te = new TextEncoder(), td = new TextDecoder(), A32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
@@ -397,6 +398,7 @@ const WT = (() => {
     const k = await keys(st.code); let foreign = false;
     for (let g = 0; g < 200; g++) {
       st = syncState(); if (!st) return foreign;
+      if (st.rules !== RULES) { Object.assign(st, { rules: RULES, base: emptyDb(), cursor: 0, fresh: true }); foreign = true; wr("wt_sync", st) }
       if (!st.flight && st.pend.length) { // μεγάλες ουρές φεύγουν σε κομμάτια
         let n = 0, size = 0; while (n < st.pend.length && n < 500) { size += JSON.stringify(st.pend[n]).length * 2; if (n && size > 600000) break; n++ }
         st.flight = { id: crypto.randomUUID(), n }; wr("wt_sync", st);
@@ -413,7 +415,9 @@ const WT = (() => {
         if (mine) { st.pend = st.pend.slice(st.flight.n); st.flight = null }
       }
       const db = applyAll(clone(st.base), st.pend);
-      st.ok = Date.now(); if (!res.more && !st.pend.length) delete st.fresh; wr("wt_sync", st); saveData(db);
+      st.ok = Date.now(); if (!res.more && !st.pend.length) delete st.fresh; wr("wt_sync", st);
+      if (res.more) continue; // μισό ιστορικό δεν γράφεται στα δεδομένα
+      saveData(db);
       if (db.cfg) wr("wt_cfg", Object.assign(rd("wt_cfg", {}), db.cfg));
       if (!res.more && !st.pend.length) return foreign;
     }
@@ -429,13 +433,13 @@ const WT = (() => {
   const syncedCfg = () => { const c = rd("wt_cfg", {}), o = {}; for (const k of ["ics_url", "all_day_hours", "timezone"]) if (c[k] !== undefined) o[k] = c[k]; return o };
   const everything = () => [{ op: "restore", db: { ...clone(loadData()), cfg: syncedCfg() } }];
   async function startSync() { // πρώτη συσκευή
-    wr("wt_sync", { code: newCode(), cursor: 0, base: emptyDb(), pend: everything(), flight: null, fresh: true });
+    wr("wt_sync", { code: newCode(), cursor: 0, base: emptyDb(), pend: everything(), flight: null, fresh: true, rules: RULES });
     try { await cloudSync(true) } catch (e) { localStorage.removeItem("wt_sync"); throw e }
   }
   async function checkCode(code) { await call(await keys(code), { since: 1e9 }) } // υπάρχει τέτοιος κωδικός;
   async function joinSync(code, keepMine) { // επόμενη συσκευή: κρατά τα δεδομένα της άλλης ή, αν το διαλέξει, βάζει τα δικά της παντού
     keepCopy(); const mine = everything();
-    wr("wt_sync", { code, cursor: 0, base: emptyDb(), pend: keepMine ? mine : [], flight: null, fresh: true });
+    wr("wt_sync", { code, cursor: 0, base: emptyDb(), pend: keepMine ? mine : [], flight: null, fresh: true, rules: RULES });
     try { await cloudSync() } catch (e) { localStorage.removeItem("wt_sync"); if (syncState() === null) saveData(mine[0].db); throw e }
   }
   const stopSync = () => localStorage.removeItem("wt_sync");
