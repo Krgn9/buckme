@@ -561,8 +561,37 @@ function betSlides(x,add,big){
     return `<p style="margin-top:24px">${eur(Math.abs(d))} <b>${d>0?"περισσότερα":"λιγότερα"}</b> από ${x.year?when:"τον "+when}${v.spent?` (${d>0?"+":"−"}${pc(Math.abs(d),v.spent)}%)`:""}</p>`};
   if(!b.spent&&!b.won){add("#0b4d2c,#30d158",`${ic("shield",72,"#fff")}<p>Τζόγος</p>${big("0 €")}<p>${b.free?`${days(b.free)} χωρίς ούτε ένα ποντάρισμα`:"Ούτε ένα ποντάρισμα"}</p>${v&&v.spent?`<p>${x.year?"Πέρσι":"Τον "+when} είχες δώσει ${eur(v.spent)}</p>`:""}`);return}
   // τα κέρδη λέγονται ξερά, χωρίς πανηγύρι
-  add("#000000,#4a0f12",`${ic("skull",64,"#FF453A")}<p>${b.lost>0?"Έχασες στον τζόγο":b.lost<0?"Τζόγος: βγήκαν παραπάνω":"Τζόγος: μία η άλλη"}</p>${big(eur(Math.abs(b.lost)),b.lost>0?"neg":"")}<p>Έπαιξες ${eur(b.spent)} · Πήρες πίσω ${eur(b.won)}</p>${b.lost>0&&b.spent?`<p>Χάθηκε το <b>${pc(b.lost,b.spent)}%</b> όσων έπαιξες${x.inc-b.won>0?`, το ${pc(b.lost,x.inc-b.won)}% όσων έβγαλες`:""}</p>`:b.lost<0?"<p>Αυτό δεν επαναλαμβάνεται επειδή έγινε μία φορά.</p>":""}`);
+  add("#000000,#4a0f12",`${ic("skull",64,"#FF453A")}<p>${b.lost>0?"Έχασες στον τζόγο":b.lost<0?"Τζόγος: βγήκαν παραπάνω":"Τζόγος: μία η άλλη"}</p>${big(eur(Math.abs(b.lost)),b.lost>0?"neg":"")}<p>Έπαιξες ${eur(b.spent)} · Πήρες πίσω ${eur(b.won)}</p>${b.lost>0&&b.spent?`<p>Χάθηκε το <b>${pc(b.lost,b.spent)}%</b> όσων έπαιξες${x.inc-b.won>0?`, το ${pc(b.lost,x.inc-b.won)}% όσων έβγαλες`:""}</p>`:b.lost<0?"<p>Αυτό δεν επαναλαμβάνεται επειδή έγινε μία φορά.</p>":""}${(e=>e.length?`<p style="margin-top:24px">Θα είχες ${e.map(esc).join(" ή ")}</p>`:"")(betEquiv(b.lost))}`);
   add("#1a0f2e,#4a0f12",`<p>Έπαιξες</p>${big(days(b.played))}<p>και ${days(b.free)} όχι (${pc(b.free,Math.max(1,b.total))}%)</p><p>Το μεγαλύτερο σερί χωρίς τζόγο: <b>${days(b.best)}</b></p>${b.worst?`<p>Η πιο ακριβή μέρα: ${b.worst[0].split("-").reverse().slice(0,2).join("/")}, ${eur(b.worst[1])}</p>`:""}${cmp()}`)}
+// ---- η σελίδα του τζόγου: όριο, στόχος ημερών, τι θα είχες πάρει, πότε παίζεις ----
+const BETDAYS=[7,30,90],DAYN=["Δευτέρα","Τρίτη","Τετάρτη","Πέμπτη","Παρασκευή","Σάββατο","Κυριακή"],dn=n=>n===1?"1 μέρα":n+" μέρες";
+const betCap=()=>+((goals(today().slice(0,7)).cats||{}).bet||0);
+const betGoal=()=>(S.goals||{}).bet||null; // {days,start,first}: μένει στα goals για να συγχρονίζεται όπως οι άλλοι στόχοι
+// καθαρές μέρες από τότε που έβαλες στόχο· ένα ποντάρισμα τις μηδενίζει
+const betClean=()=>{const g=betGoal();return g?Math.min(betFree(),Math.max(0,daysBetween(g.start,today()))):0};
+// πότε συμπληρώθηκαν n καθαρές μέρες στη σειρά, από τον πρώτο στόχο και μετά ("" = ποτέ)
+function betReached(n){const g=betGoal();if(!g)return "";const bad=new Set(S.expenses.filter(isBet).map(e=>e.date));let run=0;
+  for(let d=addDays(g.first,1);d<=today();d=addDays(d,1)){run=bad.has(addDays(d,-1))?0:run+1;if(run>=n&&!bad.has(d))return d}return ""}
+function setBetGoal(days){const g=betGoal();act({op:"set_goals",month:"bet",goals:{days,start:today(),first:(g&&g.first)||today()}});if($("#modal").firstChild)closeForm()}
+function saveBetCap(v){const n=num(v)||0,d=S.goals.default||{},m=today().slice(0,7),put=g=>({...g,cats:{...(g.cats||{}),bet:n}});
+  act({op:"set_goals",month:"default",goals:put(d)});if(S.goals[m]&&S.goals[m].cats)act({op:"set_goals",month:m,goals:put(S.goals[m])})}
+// όσα χάθηκαν, σε μεροκάματα και σε στόχους που έχεις ήδη
+function betEquiv(lost){if(!(lost>0))return [];const out=[],t=(S.work&&S.work.total)||{},day=t.days?t.earned/t.days:0,j=(S.jars||[]).find(j=>j.target>0&&!j.emergency);
+  if(day>0){const n=Math.round(lost/day*10)/10;out.push(n<.1?"λίγα λεπτά δουλειάς":n===1?"1 μεροκάματο":`${n.toLocaleString("el-GR")} μεροκάματα`)}
+  if(j)out.push(lost>=j.target?`${lost>=2*j.target?Math.floor(lost/j.target)+" φορές ":"ολόκληρο το "}«${j.name}»`:`το ${Math.max(1,Math.round(lost/j.target*100))}% για «${j.name}»`);return out}
+function betWhen(){const l=S.expenses.filter(e=>isBet(e)&&e.date<=today());if(l.length<3)return null;
+  const dow=Array(7).fill(0),band=[0,0,0,0];let timed=0;l.forEach(e=>{dow[(new Date(e.date+"T12:00").getDay()+6)%7]+=e.amount;if(/^\d\d:/.test(e.time||"")){band[Math.floor(+e.time.slice(0,2)/6)]++;timed++}});
+  const d=dow.indexOf(Math.max(...dow)),b=band.indexOf(Math.max(...band));return {n:l.length,dow,d,share:Math.round(dow[d]/sum(l)*100),band:timed>=3?["τη νύχτα (00:00–06:00)","το πρωί (06:00–12:00)","το απόγευμα (12:00–18:00)","το βράδυ (18:00–24:00)"][b]:"",bshare:timed?Math.round(band[b]/timed*100):0}}
+function betMedals(){if(!GB()||!betGoal())return "";return `<h2>Χωρίς τζόγο</h2><div class="card">${grid(BETDAYS.map((n,i)=>{const d=betReached(n);return `<div class="medal ${d?"r"+(i+1):"off"}" onclick="medalInfo(this)" data-t="${esc(dn(n)+" χωρίς τζόγο\n"+(d?"Το πήρες στις "+dmy(d)+".":`Θέλει ${n} μέρες στη σειρά. Τώρα είσαι στις ${betClean()}.`))}">${medalArt("shield",d?3-i:0,false)}<b>${n} μέρες</b><small>${d?dmy(d):Math.min(betClean(),n)+"/"+n}</small></div>`}))}</div>`}
+function betPage(){
+  const m=today().slice(0,7),b=betStats(m),y=betStats(m.slice(0,4)),cap=betCap(),g=betGoal(),clean=betClean(),w=betWhen(),eq=betEquiv(y.lost);
+  return back(null,"Ρυθμίσεις")+`<div class="grid"><div class="card"><div class="mut">Αυτόν τον μήνα</div><div class="big">${eur(b.spent)}</div><div class="mut">${b.lost>=0?"χάθηκαν":"παραπάνω"} ${eur(Math.abs(b.lost))}</div></div><div class="card"><div class="mut">Μέρες χωρίς τζόγο</div><div class="big">${betFree()}</div><div class="mut">έπαιξες ${dn(b.played)} τον μήνα</div></div></div>
+  <div class="cap" style="margin-top:22px">Όριο τον μήνα</div><div class="list"><div class="li field"><label>Το πολύ (€)</label><input id="bet_cap" type="text" inputmode="decimal" placeholder="χωρίς όριο" value="${cap?shown(cap):""}" onchange="saveBetCap(this.value)"></div>${cap?`<div class="li"><div style="flex:1">${bar(b.spent,cap,"var(--warn)")}</div></div>`:""}</div>
+  <div class="hint">${cap?b.spent>=cap?"Το έφτασες. Για αυτόν τον μήνα τέλος.":`Μένουν ${eur(cap-b.spent)}. Θα σε ειδοποιήσω στα μισά και όταν το φτάσεις.`:"Βάλε ένα ποσό και θα σε ειδοποιήσω στα μισά και όταν το φτάσεις."}</div>
+  <div class="cap">Στόχος χωρίς τζόγο</div><div class="list"><div class="li"><div class="paybar">${BETDAYS.map(n=>`<span class="chip ${g&&g.days===n?"on":""}" onclick="setBetGoal(${n})">${n} μέρες</span>`).join("")}</div></div>${g?`<div class="li"><div style="flex:1"><div class="row" style="margin:0"><span>${clean>=g.days?"Τα κατάφερες ✓":`Μέρα ${clean} από ${g.days}`}</span><span class="mut">${clean<g.days?"μένουν "+(g.days-clean):""}</span></div>${bar(Math.min(clean,g.days),g.days,"var(--ok)")}</div></div>`:""}</div>
+  <div class="hint">${g?"Αν παίξεις, η μέτρηση ξεκινά από την αρχή. Τα μετάλλια που πήρες μένουν.":"Διάλεξε πόσες μέρες θέλεις να αντέξεις. Στο τέλος παίρνεις μετάλλιο."}</div>
+  ${eq.length?`<div class="cap">Με όσα χάθηκαν φέτος (${eur(y.lost)})</div><div class="list"><div class="li"><span class="t">Θα είχες</span></div>${eq.map(x=>`<div class="li"><b>${esc(x)}</b></div>`).join("")}</div>`:""}
+  <div class="cap">Πότε παίζεις πιο πολύ</div><div class="card">${w?`<b>${DAYN[w.d]}</b><div class="mut">${w.share}% από όσα έπαιξες${w.band?`. Κυρίως ${w.band}, ${w.bshare}% από τις φορές`:""}.</div><div class="bars">${w.dow.map((v,i)=>`<div><i style="height:${Math.round(v/Math.max(...w.dow)*90)}px;${i===w.d?"background:var(--bad)":""}"></i>${DN[i]}</div>`).join("")}</div>`:`<div class="mut">Θα φανεί μόλις υπάρχουν τουλάχιστον 3 καταχωρήσεις.</div>`}</div>`}
 function slides(x){
   const title=x.year?x.p:mName(x.p),out=[];
   const add=(bg,html)=>out.push({bg,html});
@@ -820,7 +849,7 @@ function streakCard(){
   const {cur,best,all}=streaks(),days=[6,5,4,3,2,1,0].map(i=>addDays(today(),-i)),free=betFree();
   return `<div class="card"><div class="streak"><span class="flame">${ic("flame",30,"#FF9F0A")}</span><div style="flex:1"><div><span class="n">${cur}</span> <span class="mut">${cur===1?"μέρα":"μέρες"} σερί καταγραφής</span></div><div class="mut">καλύτερο: ${best}</div></div></div>
   <div class="week">${days.map(d=>`<div class="${d===today()?"now":""}" onclick="event.stopPropagation();openDay('${d}')"><i class="${all.has(d)?"on":""}">${all.has(d)?"✓":""}</i>${DN[(new Date(d+"T12:00").getDay()+6)%7]}</div>`).join("")}</div>
-  ${GB()?`<div class="betfree">${ic("shield",18,"#30D158")}<span>Μέρες χωρίς τζόγο: <b>${free}</b></span></div>`:""}</div>`;
+  ${GB()?`<div class="betfree">${ic("shield",18,"#30D158")}<span style="flex:1">Μέρες χωρίς τζόγο: <b>${free}</b>${betGoal()&&betClean()<betGoal().days?` · στόχος ${betClean()}/${betGoal().days}`:""}</span><button class="link" onclick="event.stopPropagation();openSet('bet')">Δες</button></div>`:""}</div>`;
 }
 // ---- achievements: Common / Rare / Legendary (με ποσοστά, όχι μόνο ποσά) ----
 const prevM=k=>addDays(k+"-01",-1).slice(0,7);
@@ -888,11 +917,11 @@ function viewAch(){
     h+=`<h2>${m.bad?"Κακό βάθρο":"Βάθρο"} · ${m.name}</h2><div class="card">${grid(top3.map((x,i)=>medalView({...m,rank:i+1,value:m.fmt(x.v),text:`${mName(x.k)}: ${m.fmt(x.v)}`},`${mName(x.k)}<br>${m.fmt(x.v)}`)))}</div>`}
   return h;
 }
-function viewMedals(){return (today()<RECAP_FROM?`<div class="card" style="text-align:center">Τα μετάλλια ξεκινούν από τον πρώτο σου μήνα.</div>`:"")+`<div class="mut" style="text-align:center;margin:0 0 4px">Πάτα ένα μετάλλιο για να δεις τι θέλει. Τα περισσότερα δίνονται στο τέλος του μήνα.</div>`+viewAch()+streakCard()}
+function viewMedals(){return (today()<RECAP_FROM?`<div class="card" style="text-align:center">Τα μετάλλια ξεκινούν από τον πρώτο σου μήνα.</div>`:"")+`<div class="mut" style="text-align:center;margin:0 0 4px">Πάτα ένα μετάλλιο για να δεις τι θέλει. Τα περισσότερα δίνονται στο τέλος του μήνα.</div>`+viewAch()+betMedals()+streakCard()}
 // πριν γραφτεί έξοδο τζόγου
 function betWarn(go){
   const free=betFree(),w=document.createElement("div");w.id="warn";
-  w.innerHTML=`<div>${ic("shield",56,"#FF453A")}<h3>Σίγουρα;</h3><p>${betIn(today().slice(0,7))?`Αυτόν τον μήνα έχεις ήδη ξοδέψει <b>${eur(betIn(today().slice(0,7)))}</b> στον τζόγο.`:"Αυτόν τον μήνα δεν έχεις δώσει τίποτα στον τζόγο. Κράτα το έτσι."}${free?` Θα χαθούν <b>${free} ${free===1?"μέρα":"μέρες"}</b> χωρίς τζόγο.`:""}</p>
+  w.innerHTML=`<div>${ic("shield",56,"#FF453A")}<h3>Σίγουρα;</h3><p>${betIn(today().slice(0,7))?`Αυτόν τον μήνα έχεις ήδη ξοδέψει <b>${eur(betIn(today().slice(0,7)))}</b> στον τζόγο.`:"Αυτόν τον μήνα δεν έχεις δώσει τίποτα στον τζόγο. Κράτα το έτσι."}${betCap()?(l=>` Με το όριό σου ${l>0?`μένουν <b>${eur(l)}</b>`:"<b>έχεις ήδη τελειώσει</b>"} για τον μήνα.`)(betCap()-betIn(today().slice(0,7))):""}${betGoal()&&betClean()<betGoal().days?` Είσαι στη μέρα <b>${betClean()}</b> από ${betGoal().days} του στόχου σου.`:""}${free?` Θα χαθούν <b>${free} ${free===1?"μέρα":"μέρες"}</b> χωρίς τζόγο.`:""}</p>
   <button class="p" id="w_no">Ακύρωση</button><button id="w_yes">Καταχώρηση</button></div>`;
   document.body.appendChild(w);w.animate([{opacity:0},{opacity:1}],{duration:200});
   $("#w_no").onclick=()=>w.remove();$("#w_yes").onclick=()=>{w.remove();go()};
@@ -1031,6 +1060,7 @@ function viewSet(){
   if(p==="cal")return calPage();
   if(p==="recs")return recsPage();
   if(p==="sync")return syncPage();
+  if(p==="bet")return GB()?betPage():(setPage=null,viewSet());
   if(p==="jobs")return jobsPage();
   if(p.startsWith("job:"))return jobPage(+p.slice(4));
   return `<div class="list">
@@ -1044,7 +1074,7 @@ function viewSet(){
     <div class="li go" onclick="openSet('assign')">${ico("#64748b",'<path d="M9 11l3 3 8-8"/><path d="M20 12v7H4V5h11"/>')}<span class="t">Αναθέσεις</span><span class="v">${((S.work&&S.work.pending)||[]).length?((S.work.pending).length+" σε αναμονή"):Object.keys(S.assign||{}).length}</span></div></div>
   <div class="list"><div class="li"><span class="t">Ειδοποιήσεις στο κινητό<small>${pushState()?"Πληρωμές, συνδρομές και ανασκόπηση, στις 10 το πρωί":"Και με κλειστή εφαρμογή"}</small></span><input type="checkbox" aria-label="Ειδοποιήσεις στο κινητό" ${pushState()?"checked":""} onchange="this.checked?pushOn():pushOff()"></div>
     ${pushState()?`<div class="li act" onclick="sendPlan(true).catch(()=>say('Δεν στάλθηκε. Έλεγξε τη σύνδεσή σου.'))">Στείλε μου μια δοκιμαστική</div>`:""}</div>
-  <div class="list"><div class="li"><span class="t">Παρακολούθηση τζόγου<small>Μέρες χωρίς τζόγο, προειδοποίηση και ανασκόπηση. Ό,τι κερδίζεις γράψ' το ως έσοδο «Κέρδη από τζόγο»</small></span><input type="checkbox" ${GB()?"checked":""} onchange="setGamble(this.checked)"></div>
+  <div class="list"><div class="li"><span class="t">Παρακολούθηση τζόγου<small>Μέρες χωρίς τζόγο, προειδοποίηση και ανασκόπηση. Ό,τι κερδίζεις γράψ' το ως έσοδο «Κέρδη από τζόγο»</small></span><input type="checkbox" ${GB()?"checked":""} onchange="setGamble(this.checked)"></div>${GB()?`<div class="li go" onclick="openSet('bet')"><span class="t">Όριο, στόχος και στοιχεία</span><span class="v">${betCap()?eur(betCap()):""}</span></div>`:""}
     <div class="li go" onclick="window.open('https://github.com/Krgn9/buckme#readme','_blank','noopener')"><span class="t">Οδηγίες<small>Όλες οι λειτουργίες, βήμα βήμα</small></span></div>
     <div class="li" onclick="checkUpdate()"><span class="t">Έλεγχος ενημέρωσης<small>Έκδοση ${APP_V}</small></span></div></div>
   <div class="list"><div class="li go" onclick="openSet('sync')">${ico("#0A84FF",'<path d="M20 11a8 8 0 0 0-14-5L4 8M4 4v4h4M4 13a8 8 0 0 0 14 5l2-2M20 20v-4h-4"/>')}<span class="t">Συγχρονισμός<small>Κινητό και υπολογιστής</small></span><span class="v">${WT.sync.state()?"Ανοιχτός":"Κλειστός"}</span></div>
@@ -1393,7 +1423,13 @@ async function lastYear(){const y=prevMonth().slice(0,4);if(y===today().slice(0,
 function limits(){const m=today().slice(0,7),g=goals(m),l=[];
   const add=(id,name,cap,v)=>{if(!(cap>0)||v<cap*.8)return;const over=v>cap;l.push({id:`lim:${m}:${id}:${over?1:0}`,html:()=>`<div class="card note" onclick="closeForm();openMonth('${m}');go('stats')"><b>${over?"Πέρασες":"Πλησιάζεις"} το όριο${name?`: ${esc(name)}`:" του μήνα"}</b><div class="mut">Ξόδεψες ${eur(v)} από ${eur(cap)}. ${over?`${eur(v-cap)} παραπάνω.`:`Μένουν ${eur(cap-v)}.`}</div>${bar(v,cap,"var(--warn)")}</div>`})};
   add("all","",+g.cap,sum(mexp(m)));
-  Object.entries(g.cats||{}).forEach(([id,cap])=>{if(S.categories.some(c=>c.id===id))add(id,cat(id).name,+cap,sum(mexp(m).filter(e=>rootOf(e.cat)===id)))});return l}
+  Object.entries(g.cats||{}).forEach(([id,cap])=>{if(S.categories.some(c=>c.id===id)&&!(id==="bet"&&GB()))add(id,cat(id).name,+cap,sum(mexp(m).filter(e=>rootOf(e.cat)===id)))});
+  // τζόγος: στα μισά και στο όριο, πριν ξεφύγει
+  const bc=GB()?betCap():0,bv=bc?betIn(m):0;if(bc&&bv>=bc/2){const full=bv>=bc;l.push({id:`bet:${m}:${full?2:1}:${bc}`,html:()=>`<div class="card note" onclick="closeForm();openSet('bet')"><b>${full?"Έφτασες το όριό σου στον τζόγο":"Είσαι στα μισά του ορίου για τον τζόγο"}</b><div class="mut">${eur(bv)} από ${eur(bc)}. ${full?"Για αυτόν τον μήνα τέλος.":`Μένουν ${eur(bc-bv)}.`}</div>${bar(bv,bc,"var(--warn)")}</div>`})}
+  const bg=GB()&&betGoal(),at=bg&&betClean()>=bg.days?addDays(today(),bg.days-betClean()):"";if(at){const next=BETDAYS.find(n=>n>bg.days);l.push({id:`betdays:${bg.days}:${at}`,html:()=>`<div class="card note"><b>${dn(bg.days)} χωρίς τζόγο. Το κατάφερες.</b><div class="mut">Το μετάλλιο είναι στα Στατιστικά.${next?` Πάμε για ${next};`:""}</div>${next?`<div class="row" style="margin-top:12px"><button class="p" onclick="raiseBetGoal(${next})">Στόχος ${next} μέρες</button></div>`:""}</div>`})}
+  return l}
+// ο επόμενος στόχος συνεχίζει από τις μέρες που έχεις ήδη, δεν ξεκινά από το μηδέν
+function raiseBetGoal(days){const g=betGoal();act({op:"set_goals",month:"bet",goals:{...g,days}});afterPay();toast(`Νέος στόχος: ${days} μέρες`)}
 // κάθε πηγή επιστρέφει [{id, unread, html()}]. Όσα έχουν id διαβάζονται μόλις ανοίξεις το καμπανάκι. Για νέο είδος φτάνει μία συνάρτηση ακόμα εδώ
 const NOTICES=[
   ()=>payRows("").filter(r=>payState(r)==="ask").map(r=>{const id=esc(r.id),acc=((S.jobs||{})[r.job]||{}).type==="cash"?"στα μετρητά":"στην κάρτα";return {unread:true,html:()=>`<div class="card note" data-pay="${id}"><b>Πληρώθηκες από ${esc(r.job)};</b><div class="mut">Για ${mName(r.month)}. Διόρθωσε το ποσό αν ήρθε άλλο.</div>
@@ -1470,7 +1506,7 @@ function render(){
   $("#st").textContent=(online?"":"offline · ")+(Q.length?Q.length+" σε αναμονή":"");
   $("#app").innerHTML=V[tab]();
   drawNav();
-  if(tab==="set"&&setPage){const k=setPage.split(":")[0];$("#title").textContent={cats:"Κατηγορίες",cat:(CD&&(CD.find(c=>c.id===setPage.slice(4))||{}).name)||"Κατηγορία",jobs:"Δουλειές",job:"Δουλειά",goals:"Στόχοι",assign:"Αναθέσεις",history:"Ιστορικό",cal:"Ημερολόγιο",recs:"Επαναλαμβανόμενα",sync:"Συγχρονισμός"}[k]||"Ρυθμίσεις";$("#bar span").textContent=$("#title").textContent}
+  if(tab==="set"&&setPage){const k=setPage.split(":")[0];$("#title").textContent={cats:"Κατηγορίες",cat:(CD&&(CD.find(c=>c.id===setPage.slice(4))||{}).name)||"Κατηγορία",jobs:"Δουλειές",job:"Δουλειά",goals:"Στόχοι",assign:"Αναθέσεις",history:"Ιστορικό",cal:"Ημερολόγιο",recs:"Επαναλαμβανόμενα",sync:"Συγχρονισμός",bet:"Τζόγος"}[k]||"Ρυθμίσεις";$("#bar span").textContent=$("#title").textContent}
   $("#fab").style.display=(tab==="exp"||tab==="home")?"":"none";window.scrollTo(0,y);
   sessionStorage.wt_tab=tab;drawBell();syncHist();
 }
