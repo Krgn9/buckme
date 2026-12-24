@@ -1,3 +1,7 @@
 .DS_Store
 Thumbs.db
 *.tmp
+node_modules/
+.cloudflare/
+cloud/package-lock.json
+.wrangler/

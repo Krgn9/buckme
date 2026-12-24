@@ -189,6 +189,9 @@ html,body{overflow-x:clip}
 #dlg .abb{display:flex;margin-top:18px;border-top:.5px solid #545458}#dlg .abb.col{flex-direction:column}
 #dlg .abb button{flex:1;background:none;border-radius:0;min-height:48px;font-size:17px;color:#c07cf0;padding:12px 8px}#dlg .abb button+button{border-left:.5px solid #545458}#dlg .abb.col button+button{border-left:0;border-top:.5px solid #545458}
 #dlg .abb .ok{font-weight:600}#dlg .abb .red{color:var(--bad)}
+.qr{background:#fff;border-radius:20px;width:min(270px,75vw);margin:6px auto 18px;overflow:hidden}.qr svg{display:block;width:100%;height:auto}
+.scode{flex:1;text-align:center;font:600 17px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.02em;line-height:1.6;-webkit-user-select:all;user-select:all;word-break:break-word}
+#cam{display:block;width:100%;max-height:60vh;object-fit:cover;border-radius:20px;background:#000;margin-bottom:18px}
 @keyframes fadein{from{opacity:0}}@keyframes pop{from{opacity:0;transform:scale(1.12)}}
 </style></head><body>
 <div id="splash"><img src="icon-512.png?v=3" alt=""><span>BuckMe</span></div>
@@ -199,7 +202,7 @@ html,body{overflow-x:clip}
 <nav id="nav"></nav>
 <div id="modal"></div>
 <div id="bar"><span></span></div>
-<script src="engine.js?v=1.2"></script>
+<script src="engine.js?v=1.3"></script>
 <script>
 "use strict";
 // ---- παράθυρα της εφαρμογής (στη θέση των alert/confirm/prompt του browser) ----
@@ -276,7 +279,8 @@ function applyLocal(op){
   else if(op.op==="put_mark")S.marks=[...(S.marks||[]).filter(m=>m.date!==op.date),{date:op.date}];
   else if(op.op==="del_mark")S.marks=(S.marks||[]).filter(m=>m.date!==op.date);
 }
-function act(op){applyLocal(op);Q.push(op);save();render();sync()}
+let cloudTimer;
+function act(op){applyLocal(op);Q.push(op);save();render();sync();clearTimeout(cloudTimer);cloudTimer=setTimeout(cloud,1500)}
 const api=WT.api; // τοπικός «server» (engine.js)
 async function sync(refresh){
   if(busy)return;busy=true;
@@ -290,7 +294,7 @@ async function sync(refresh){
   }catch(e){online=false}
   busy=false;save();render();if(Q.length&&online)sync();
 }
-addEventListener("online",()=>sync());document.addEventListener("visibilitychange",()=>!document.hidden&&sync().then(runRecs));
+addEventListener("online",()=>sync().then(cloud));document.addEventListener("visibilitychange",()=>!document.hidden&&sync().then(cloud).then(runRecs));
 
 // ---- υπολογισμοί ----
 const num=v=>{let t=String(v??"").replace(/[\s€]/g,"");if(t.includes(","))t=t.replace(/\./g,"").replace(",",".");return /^\d*\.?\d+$|^\d+\.$/.test(t)?parseFloat(t):NaN};
@@ -619,8 +623,8 @@ function quickSave(i){
 let toastTimer;
 function toast(text,undo){
   let t=$("#toast");if(!t){t=document.createElement("div");t.id="toast";document.body.appendChild(t)}
-  t.innerHTML=`<span></span><button>Αναίρεση</button>`;t.firstChild.textContent=text;
-  t.lastChild.onclick=()=>{undo();t.remove()};clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.remove(),5000);
+  t.innerHTML=`<span style="padding:8px 0"></span>${undo?"<button>Αναίρεση</button>":""}`;t.firstChild.textContent=text;
+  if(undo)t.lastChild.onclick=()=>{undo();t.remove()};clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.remove(),5000);
   t.animate([{opacity:0,transform:"translateY(12px)"},{opacity:1,transform:"none"}],{duration:220,easing:"ease-out"});
 }
 function openQuick(){
@@ -924,7 +928,6 @@ function viewWork(){
   const y=w.year,tips=(S.tips||[]).filter(x=>x.date.startsWith(y+"-")),tt=tips.reduce((a,x)=>a+x.amount,0),t=w.total;
   let h=w.no_ics?`<div class="card" onclick="openSet('cal')"><b>Σύνδεσε το ημερολόγιό σου</b><div class="mut">Ρυθμίσεις → Ημερολόγιο: βάλε τον σύνδεσμο iCal ή φόρτωσε ένα αρχείο .ics. Χωρίς αυτό μετράνε μόνο οι μέρες που βάζεις με το χέρι.</div></div>`:"";
   if(w.ics_error)h+=`<div class="card" onclick="openSet('cal')"><b style="color:var(--warn)">Το ημερολόγιο δεν κατέβηκε</b><div class="mut">${esc(w.ics_error)} Μέχρι τότε μετράνε οι μέρες που βάζεις με το χέρι.</div></div>`;
-  h+=w.start_date&&y<+w.start_date.slice(0,4)?`<div class="card mut">Η καταγραφή δουλειάς ξεκινά ${w.start_date.split("-").reverse().join("/")}.</div>`:"";
   h+=assignCards();
   h+=`<button class="p big-btn" onclick="openManual()">＋ Προσθήκη μέρας δουλειάς</button>`;
   h+=paySection();
@@ -978,7 +981,7 @@ async function saveManual(){const job=$("#m_job").value;if(!job)return say("Δι
   act({op:"put_manual_shift",e:{id:uid(),date:$("#m_date").value||today(),job,hours:h,note:$("#m_note").value}});closeForm()}
 async function delManual(id){if(await ask("Διαγραφή αυτής της μέρας δουλειάς;"))act({op:"del_manual_shift",id})}
 // υπενθύμιση αντιγράφου: μία φορά τον μήνα, αφού υπάρχουν αρκετά δεδομένα για να αξίζει
-function backupCard(){const last=localStorage.wt_bk;
+function backupCard(){if(WT.sync.state())return "";const last=localStorage.wt_bk;
   if(S.expenses.length+(S.manual_shifts||[]).length<5||(localStorage.wt_bk_later||"")>today()||(last&&daysBetween(last,today())<30))return "";
   return `<div class="card"><b>Κράτα ένα αντίγραφο</b><div class="mut" style="margin:4px 0 12px">Τα δεδομένα σου υπάρχουν μόνο σε αυτή τη συσκευή. ${last?`Τελευταίο αντίγραφο: ${last.split("-").reverse().join("/")}.`:"Δεν έχεις κρατήσει ακόμα αντίγραφο."}</div><div class="row"><button onclick="localStorage.wt_bk_later=addDays(today(),7);render()">Αργότερα</button><button class="p" onclick="exportBackup()">Αποθήκευση</button></div></div>`}
 async function delTip(id){if(await ask("Διαγραφή αυτών των tips;"))act({op:"del_tip",id})}
@@ -999,12 +1002,13 @@ function viewSet(){
   if(p.startsWith("cat:"))return catPage(p.slice(4));
   if(p==="cal")return calPage();
   if(p==="recs")return recsPage();
+  if(p==="sync")return syncPage();
   if(p==="jobs")return jobsPage();
   if(p.startsWith("job:"))return jobPage(+p.slice(4));
   return `<div class="list">
     <div class="li go" onclick="openSet('history')">${ico("#bf5af2",'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>')}<span class="t">Ιστορικό και ανασκόπηση<small>Κάθε μήνας, βραβεία, Wrapped</small></span></div>
     <div class="li go" onclick="openSet('cats')">${ico("#8b5cf6",'<circle cx="7" cy="7" r="3"/><circle cx="17" cy="7" r="3"/><circle cx="7" cy="17" r="3"/><circle cx="17" cy="17" r="3"/>')}<span class="t">Κατηγορίες</span><span class="v">${gens().length}</span></div>
-    <div class="li go" onclick="openSet('cal')">${ico("#0A84FF",'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>')}<span class="t">Ημερολόγιο<small>${(WT.cfg().ics_url?"Σύνδεσμος":"Αρχείο .ics")}, ώρες, έναρξη</small></span></div>
+    <div class="li go" onclick="openSet('cal')">${ico("#0A84FF",'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>')}<span class="t">Ημερολόγιο<small>${(WT.cfg().ics_url?"Σύνδεσμος":"Αρχείο .ics")}, ώρες</small></span></div>
     <div class="li go" onclick="openSet('jobs')">${ico("#f97316",'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3"/>')}<span class="t">Δουλειές</span><span class="v">${Object.keys(S.jobs||{}).length}</span></div>
     <div class="li go" onclick="openWallet('set')">${ico("#14b8a6",'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M16 12h2M3 10h18"/>')}<span class="t">Υπόλοιπο τώρα<small>Μετρητά και κάρτα</small></span><span class="v">${eur(wallet().total)}</span></div>
     <div class="li go" onclick="openSet('recs')">${ico("#ec4899",'<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>')}<span class="t">Επαναλαμβανόμενα έξοδα<small>Ενοίκιο, συνδρομές</small></span><span class="v">${(S.recurring||[]).filter(r=>!r.stopped).length||""}</span></div>
@@ -1012,33 +1016,88 @@ function viewSet(){
     <div class="li go" onclick="openSet('assign')">${ico("#64748b",'<path d="M9 11l3 3 8-8"/><path d="M20 12v7H4V5h11"/>')}<span class="t">Αναθέσεις</span><span class="v">${((S.work&&S.work.pending)||[]).length?((S.work.pending).length+" σε αναμονή"):Object.keys(S.assign||{}).length}</span></div></div>
   <div class="list"><div class="li"><span class="t">Παρακολούθηση τζόγου<small>Μέρες χωρίς τζόγο, μετάλλια, προειδοποίηση</small></span><input type="checkbox" ${GB()?"checked":""} onchange="setGamble(this.checked)"></div>
     <div class="li" onclick="checkUpdate()"><span class="t">Έλεγχος ενημέρωσης<small>Έκδοση ${APP_V}</small></span></div></div>
-  <div class="list"><div class="li" onclick="sync(true)">${ico("#0A84FF",'<path d="M20 11a8 8 0 0 0-14-5L4 8M4 4v4h4M4 13a8 8 0 0 0 14 5l2-2M20 20v-4h-4"/>')}<span class="t">Συγχρονισμός<small>${online?"Συνδεδεμένο":"Εκτός σύνδεσης"}${Q.length?` · ${Q.length} σε αναμονή`:""}</small></span></div></div>`;
+  <div class="list"><div class="li go" onclick="openSet('sync')">${ico("#0A84FF",'<path d="M20 11a8 8 0 0 0-14-5L4 8M4 4v4h4M4 13a8 8 0 0 0 14 5l2-2M20 20v-4h-4"/>')}<span class="t">Συγχρονισμός<small>Κινητό και υπολογιστής</small></span><span class="v">${WT.sync.state()?"Ανοιχτός":"Κλειστός"}</span></div>
+    <div class="li" onclick="refreshCal()"><span class="t">Ανανέωση ημερολογίου<small>Ανανεώνεται και μόνο του όταν ανοίγεις την εφαρμογή</small></span></div></div>`;
 }
+// -- συγχρονισμός συσκευών --
+let cloudErr="";
+// περιμένει να γραφτούν τοπικά όσα έκανες μόλις τώρα
+const settled=async()=>{for(let i=0;i<400&&(busy||Q.length);i++){await sync();await new Promise(r=>setTimeout(r,30))}};
+const niceCode=c=>c.replace(/(.{5})(?=.)/g,"$1-");
+async function cloud(){ // στέλνει και παίρνει αλλαγές στο παρασκήνιο
+  if(!WT.sync.state()||document.activeElement.matches("#app input,#app select"))return; // μην πειράζεις τη σελίδα όσο γράφεις
+  await settled();
+  try{const changed=await WT.sync.run();cloudErr="";if(changed){await settled();await sync()}else if(tab==="set"&&setPage==="sync")render()}
+  catch(e){cloudErr=e.message==="missing"?"Ο συγχρονισμός σβήστηκε από άλλη συσκευή. Τα δεδομένα εδώ έμειναν.":e.message==="full"?"Γέμισε ο χώρος στο cloud.":"Δεν υπάρχει σύνδεση. Οι αλλαγές θα ανέβουν μόλις γυρίσει.";
+    if(e.message==="missing")WT.sync.stop();if(tab==="set"&&setPage==="sync")render()}}
+setInterval(()=>{if(!document.hidden)cloud()},60000);
+function syncPage(){const st=WT.sync.state(),li=(t,f,c="")=>`<div class="li act ${c}" onclick="${f}">${t}</div>`,copy=localStorage.wt_before_sync?`<div class="list">${li("Κατέβασμα των δεδομένων πριν τη σύνδεση","saveBefore()")}</div>`:"";
+  if(!st)return back(null,"Ρυθμίσεις")+(cloudErr?`<div class="card" style="color:var(--warn)">${esc(cloudErr)}</div>`:"")+`<div class="card"><b>Ίδια δεδομένα σε κινητό και υπολογιστή</b><div class="mut" style="margin-top:4px">Χωρίς λογαριασμό. Ενεργοποίησέ το στη συσκευή που έχει τα σωστά δεδομένα και σύνδεσε την άλλη με QR ή κωδικό.</div></div>
+    <div class="list">${li("Ενεργοποίηση σε αυτή τη συσκευή","startSync()")}</div>
+    <div class="cap">Το έχω ήδη σε άλλη συσκευή</div><div class="list">${li("Σκανάρισμα QR","scanQr()")}${li("Γράψε ή επικόλλησε κωδικό","typeCode()")}</div>
+    <div class="hint">Τα δεδομένα κλειδώνουν στη συσκευή σου πριν ανέβουν. Μόνο όποιος έχει τον κωδικό μπορεί να τα διαβάσει.</div>`+copy;
+  const n=st.pend.length;
+  return back(null,"Ρυθμίσεις")+`<div class="card"><b style="color:${cloudErr?"var(--warn)":"var(--ok)"}">${cloudErr?"Περιμένει":"Συγχρονισμένο"}</b><div class="mut" style="margin-top:4px">${cloudErr?esc(cloudErr):st.ok?"Τελευταία φορά "+new Date(st.ok).toLocaleString("el-GR",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"}):""}${n?` · ${n===1?"1 αλλαγή περιμένει":n+" αλλαγές περιμένουν"}`:""}</div></div>
+    <div class="list">${li("Προσθήκη συσκευής","showCode()")}${li("Συγχρονισμός τώρα","cloud()")}</div>
+    <div class="hint">Κράτα τον κωδικό κάπου ασφαλή. Όποιος τον έχει βλέπει τα δεδομένα σου, και αν τον χάσεις δεν μπορεί να βρεθεί.</div>
+    <div class="list">${li("Διακοπή σε αυτή τη συσκευή","leaveSync()","red")}${li("Διαγραφή από το cloud","wipeSync()","red")}</div>`+copy}
+const lib=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const e=document.createElement("script");e.src=src;e.onload=ok;e.onerror=()=>{e.remove();no(new Error("Χρειάζεται σύνδεση για αυτό."))};document.head.appendChild(e)});
+let syncBusy=false;
+async function busySync(fn){if(syncBusy)return;syncBusy=true;const c=$("#app");c.style.opacity=.5;try{await fn()}catch(e){say(e.message==="missing"?"Δεν βρέθηκε αυτός ο κωδικός":/^(HTTP|Failed|Load|Network|signal|The operation)/i.test(e.message)?"Δεν υπάρχει σύνδεση με το cloud. Δοκίμασε ξανά σε λίγο.":e.message)}finally{syncBusy=false;c.style.opacity=""}}
+const startSync=()=>busySync(async()=>{await settled();await WT.sync.start();cloudErr="";render()}).then(()=>{if(WT.sync.state())showCode()});
+const showCode=()=>busySync(async()=>{await lib("lib/qrcode.js");const c=WT.sync.state().code,q=qrcode(0,"M");q.addData("BUCKME:"+c,"Alphanumeric");q.make();
+  sheet(`<div class="sbar"><span style="width:80px"></span><b>Προσθήκη συσκευής</b><button class="pill go" onclick="closeForm()">Τέλος</button></div>
+  <div class="qr">${q.createSvgTag({cellSize:6,margin:24,scalable:true})}</div>
+  <div class="hint" style="margin-top:0">Στην άλλη συσκευή άνοιξε το BuckMe: Ρυθμίσεις → Συγχρονισμός → Σκανάρισμα QR. Ή γράψε εκεί τον κωδικό:</div>
+  <div class="list"><div class="li"><code class="scode">${niceCode(c)}</code></div><div class="li act" onclick="copyCode()">Αντιγραφή κωδικού</div></div>`)});
+async function copyCode(){try{await navigator.clipboard.writeText(niceCode(WT.sync.state().code));say("Ο κωδικός αντιγράφηκε")}catch(e){say("Δεν έγινε αντιγραφή. Κράτα πατημένο τον κωδικό για να τον αντιγράψεις.")}}
+async function typeCode(){const t=await dlg("26 γράμματα και αριθμοί, με ή χωρίς παύλες.",{title:"Κωδικός συγχρονισμού",input:true,buttons:[["","Ακύρωση"],["ok","Σύνδεση"]]});if(t)joinWith(t)}
+function joinWith(text){const code=WT.sync.readCode(text);if(!code)return say("Ο κωδικός δεν είναι σωστός","Έλεγξε ότι έχει 26 γράμματα και αριθμούς.");
+  return busySync(async()=>{await WT.sync.check(code);
+    const has=S.expenses.length+(S.manual_shifts||[]).length+Object.keys(S.jobs||{}).length;let k="theirs";
+    if(has)k=await dlg("Υπάρχουν δεδομένα και σε αυτή τη συσκευή. Αυτά που θα διαλέξεις θα μπουν και στις δύο. Κρατάω αντίγραφο από τα τωρινά.",{title:"Ποια δεδομένα να κρατήσω;",buttons:[["theirs","Της άλλης συσκευής"],["mine","Αυτής της συσκευής"],["","Ακύρωση"]]});
+    if(!k)return;
+    await settled();await WT.sync.join(code,k==="mine");cloudErr="";Q=[];await sync(true);openSet("sync");toast("Οι συσκευές συνδέθηκαν")})}
+// κάμερα μέσα στην εφαρμογή: στο iPhone η κάμερα του κινητού θα άνοιγε το Safari, που έχει ξεχωριστά δεδομένα
+async function scanQr(){let stream;
+  try{await lib("lib/jsQR.js");stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}})}catch(e){return say("Δεν άνοιξε η κάμερα","Δώσε άδεια στην κάμερα από τις ρυθμίσεις του κινητού ή γράψε τον κωδικό.")}
+  sheet(`<div class="sbar"><button class="pill" onclick="closeForm()">Ακύρωση</button><b>Σκανάρισμα QR</b><span style="width:86px"></span></div><video id="cam" playsinline muted></video><div class="hint">Στην άλλη συσκευή: Ρυθμίσεις → Συγχρονισμός → Προσθήκη συσκευής.</div>`);
+  const v=$("#cam"),cv=document.createElement("canvas"),cx=cv.getContext("2d",{willReadFrequently:true}),stop=()=>stream.getTracks().forEach(t=>t.stop());
+  v.srcObject=stream;v.play().catch(()=>{});
+  const tick=()=>{if(!v.isConnected)return stop();
+    if(v.videoWidth){const f=Math.min(1,640/Math.max(v.videoWidth,v.videoHeight));cv.width=v.videoWidth*f;cv.height=v.videoHeight*f;cx.drawImage(v,0,0,cv.width,cv.height);
+      const r=jsQR(cx.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height,{inversionAttempts:"dontInvert"});
+      if(r&&/^BUCKME:/.test(r.data)){stop();closeForm();return joinWith(r.data)}}
+    setTimeout(tick,120)};tick()}
+async function leaveSync(){if(await ask("Διακοπή συγχρονισμού εδώ;","Διακοπή","Τα δεδομένα μένουν σε αυτή τη συσκευή. Οι άλλες συνεχίζουν κανονικά.")){WT.sync.stop();render()}}
+async function wipeSync(){if(await ask("Διαγραφή από το cloud;","Διαγραφή","Σταματά ο συγχρονισμός σε όλες τις συσκευές. Τα δεδομένα μένουν στην καθεμία."))busySync(async()=>{await WT.sync.wipe();render()})}
+function saveBefore(){saveFile("buckme-prin-"+today()+".json",localStorage.wt_before_sync)}
 // -- έκδοση και ενημέρωση --
-const APP_V="1.2";
+const APP_V="1.3";
 const setGamble=on=>{localStorage.wt_gamble=on?"1":"0";render()};
 async function remoteVer(){return ((await (await fetch("sw.js",{cache:"no-store"})).text()).match(/VERSION = "([^"]+)"/)||[])[1]||""}
 async function applyUpdate(){ // καθαρίζει την cache της εφαρμογής και ξαναφορτώνει. Τα δεδομένα σου (localStorage) δεν πειράζονται
   try{for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch(e){}
   location.reload()}
 async function checkUpdate(){try{const v=await remoteVer();if(v&&v!==APP_V){if(await ask("Υπάρχει νέα έκδοση ("+v+")","Ενημέρωση","Τα δεδομένα σου δεν χάνονται."))applyUpdate()}else say("Έχεις την τελευταία έκδοση ("+APP_V+").")}catch(e){say("Δεν μπόρεσα να ελέγξω: είσαι εκτός σύνδεσης;")}}
+async function refreshCal(){await sync(true);cloud();const w=S.work||{};say(w.no_ics?"Δεν έχεις βάλει ημερολόγιο":w.ics_error||w.error?"Το ημερολόγιο δεν κατέβηκε":"Το ημερολόγιο ανανεώθηκε",w.ics_error||w.error||"")}
 // -- ημερολόγιο και αντίγραφο ασφαλείας --
 function calPage(){const c=WT.cfg(),f=(l,id,v,ph,t)=>`<div class="li field"><label>${l}</label><input id="${id}" type="${t||"text"}" autocapitalize="off" autocorrect="off" placeholder="${ph||""}" value="${esc(v)}"></div>`;
-  return back(null,"Ρυθμίσεις")+`<div class="cap">Ημερολόγιο Apple (iCal)</div><div class="list">${f("Σύνδεσμος","c_url",c.ics_url,"webcal://…","url")}${f("Proxy (προαιρετικά)","c_px",c.ics_proxy,"https://…/?url=")}</div>
-  <div class="hint">Ημερολόγιο → κοινή χρήση → Δημόσιο ημερολόγιο → αντίγραφο συνδέσμου. Ο browser συνήθως μπλοκάρει το iCloud: τότε φόρτωσε το αρχείο .ics (παρακάτω) ή βάλε proxy (δες το README).</div>
-  <div class="list">${f("Ώρες ολοήμερου","c_ad",shown(c.all_day_hours),"8")}${f("Έναρξη καταγραφής","c_sd",c.start_date,"","date")}${f("Ζώνη ώρας","c_tz",c.timezone,"Europe/Athens")}</div>
+  return back(null,"Ρυθμίσεις")+`<div class="cap">Ημερολόγιο Apple, Google ή Outlook</div><div class="list">${f("Σύνδεσμος","c_url",c.ics_url,"webcal://…","url")}</div>
+  <div class="hint">iPhone: Ημερολόγιο → Ημερολόγια → ⓘ → Δημόσιο ημερολόγιο → Κοινή χρήση συνδέσμου. Google: από υπολογιστή, Ρυθμίσεις → «Μυστική διεύθυνση σε μορφή iCal». Ανανεώνεται μόνο του. Για να το διαβάσει η εφαρμογή, ο σύνδεσμος περνά από το cloud του BuckMe χωρίς να αποθηκεύεται.</div>
+  <div class="list">${f("Ώρες ολοήμερου","c_ad",shown(c.all_day_hours),"8")}${f("Ζώνη ώρας","c_tz",c.timezone,"Europe/Athens")}</div>
   <button class="p big-btn" onclick="saveCal()">Αποθήκευση</button>
-  <div class="list"><label class="li act" for="c_file">Φόρτωση αρχείου .ics</label><input id="c_file" type="file" accept=".ics,text/calendar" hidden onchange="importIcs(this)"></div>
+  <div class="list"><label class="li act" for="c_file">Ή φόρτωση αρχείου .ics</label><input id="c_file" type="file" accept=".ics,text/calendar" hidden onchange="importIcs(this)"></div>
   <div class="cap">Αντίγραφο ασφαλείας</div><div class="list"><div class="li act" onclick="exportBackup()">Κατέβασμα αντιγράφου</div><label class="li act" for="b_file">Επαναφορά από αντίγραφο</label><input id="b_file" type="file" accept=".json,application/json" hidden onchange="importBackup(this)"></div>
-  <div class="hint">Τα δεδομένα μένουν μόνο σε αυτή τη συσκευή. Κατέβασε αντίγραφο πού και πού, ειδικά πριν καθαρίσεις τα δεδομένα του browser.</div>`}
-function saveCal(){WT.setCfg({ics_url:$("#c_url").value.trim(),ics_proxy:$("#c_px").value.trim(),all_day_hours:num($("#c_ad").value)||8,start_date:$("#c_sd").value,timezone:$("#c_tz").value.trim()||Intl.DateTimeFormat().resolvedOptions().timeZone});openSet(null);sync(true)}
+  <div class="hint">Κατέβασε αντίγραφο πού και πού, ειδικά πριν καθαρίσεις τα δεδομένα του browser.</div>`}
+function saveCal(){WT.setCfg({ics_url:$("#c_url").value.trim(),all_day_hours:num($("#c_ad").value)||8,timezone:$("#c_tz").value.trim()||Intl.DateTimeFormat().resolvedOptions().timeZone});openSet(null);sync(true)}
 const readFile=(inp,fn)=>{const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=async()=>{try{await fn(String(r.result))}catch(e){say(e.message)}};r.readAsText(f)};
 function importIcs(inp){readFile(inp,t=>{if(!t.includes("BEGIN:VCALENDAR"))throw new Error("Δεν είναι αρχείο ημερολογίου .ics");WT.setIcs(t);WT.setCfg({ics_url:""});openSet(null);sync(true)})}
-async function exportBackup(){
-  const name="buckme-"+today()+".json",f=new File([WT.exportAll()],name,{type:"application/json"});
-  if(matchMedia("(pointer:coarse)").matches&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(e){return}} // στο iPhone: «Αποθήκευση στα Αρχεία»
+async function saveFile(name,text){const f=new File([text],name,{type:"application/json"});
+  if(matchMedia("(pointer:coarse)").matches&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(e){return false}} // στο iPhone: «Αποθήκευση στα Αρχεία»
   else{const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=name;a.click()}
-  localStorage.wt_bk=today();render()}
+  return true}
+async function exportBackup(){if(await saveFile("buckme-"+today()+".json",WT.exportAll())){localStorage.wt_bk=today();render()}}
 function importBackup(inp){readFile(inp,async t=>{if(!await ask("Επαναφορά από αντίγραφο;","Επαναφορά","Αντικαθιστά ΟΛΑ τα τωρινά δεδομένα."))return;WT.importAll(t);localStorage.wt_bk=today();Q=[];localStorage.removeItem("wt_state");localStorage.removeItem("wt_queue");location.reload()})}
 // -- στόχοι --
 function goalsPage(){
@@ -1263,7 +1322,7 @@ function render(){
   $("#st").textContent=(online?"":"offline · ")+(Q.length?Q.length+" σε αναμονή":"");
   $("#app").innerHTML=V[tab]();
   drawNav();
-  if(tab==="set"&&setPage){const k=setPage.split(":")[0];$("#title").textContent={cats:"Κατηγορίες",cat:(CD&&(CD.find(c=>c.id===setPage.slice(4))||{}).name)||"Κατηγορία",jobs:"Δουλειές",job:"Δουλειά",goals:"Στόχοι",assign:"Αναθέσεις",history:"Ιστορικό",cal:"Ημερολόγιο",recs:"Επαναλαμβανόμενα"}[k]||"Ρυθμίσεις";$("#bar span").textContent=$("#title").textContent}
+  if(tab==="set"&&setPage){const k=setPage.split(":")[0];$("#title").textContent={cats:"Κατηγορίες",cat:(CD&&(CD.find(c=>c.id===setPage.slice(4))||{}).name)||"Κατηγορία",jobs:"Δουλειές",job:"Δουλειά",goals:"Στόχοι",assign:"Αναθέσεις",history:"Ιστορικό",cal:"Ημερολόγιο",recs:"Επαναλαμβανόμενα",sync:"Συγχρονισμός"}[k]||"Ρυθμίσεις";$("#bar span").textContent=$("#title").textContent}
   $("#fab").style.display=(tab==="exp"||tab==="home")?"":"none";window.scrollTo(0,y);
   sessionStorage.wt_tab=tab;syncHist();
 }
@@ -1348,5 +1407,5 @@ new MutationObserver(()=>{const sh=document.querySelector("#modal .sheet");
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
 async function checkVersion(){try{const v=await remoteVer();if(v&&v!==APP_V&&!$("#modal").firstChild&&Q.length===0&&sessionStorage.wt_upd!==v){sessionStorage.wt_upd=v;applyUpdate()}}catch(e){}} // αυτόματη αναβάθμιση όταν βγει νέα έκδοση
 checkVersion();document.addEventListener("visibilitychange",()=>!document.hidden&&checkVersion());
-render();sync().then(()=>{runRecs();setTimeout(monthlyPopup,2400)});
+render();sync().then(cloud).then(()=>{runRecs();setTimeout(monthlyPopup,2400)});
 </script></body></html>

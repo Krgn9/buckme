@@ -1,7 +1,9 @@
 /* BuckMe: «server» μέσα στον browser. Πορτάρισμα του server.py: ό,τι έκανε το Python (iCal, υπολογισμοί, αποθήκευση)
-   γίνεται εδώ, με τα δεδομένα στο localStorage της συσκευής. Δεν στέλνεται τίποτα πουθενά, εκτός από το λήψη του ημερολογίου σου. */
+   γίνεται εδώ, με τα δεδομένα στο localStorage της συσκευής. Έξω βγαίνουν μόνο ο σύνδεσμος του ημερολογίου σου, για να κατέβει,
+   και, αν ανοίξεις τον συγχρονισμό, οι αλλαγές σου κρυπτογραφημένες (cloud/worker.js). */
 "use strict";
 const WT = (() => {
+  const CLOUD = "https://buckme.buckme-app.workers.dev";
   // ---------- αποθήκευση ----------
   const rd = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v } catch (e) { return d } };
   const wr = (k, v) => localStorage.setItem(k, JSON.stringify(v));
@@ -10,9 +12,10 @@ const WT = (() => {
   const loadData = () => rd("wt_db", null) || { categories: DEFAULT_CATS.map(([id, name, color]) => ({ id, name, color })), expenses: [], goals: {}, tips: [] };
   const saveData = d => wr("wt_db", d);
   const browserTZ = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Athens" } catch (e) { return "Europe/Athens" } };
-  const cfg = () => Object.assign({ timezone: browserTZ(), all_day_hours: 8, ics_url: "", ics_proxy: "", start_date: "" }, rd("wt_cfg", {}));
-  const setCfg = c => wr("wt_cfg", Object.assign(rd("wt_cfg", {}), c));
+  const cfg = () => Object.assign({ timezone: browserTZ(), all_day_hours: 8, ics_url: "", ics_proxy: "" }, rd("wt_cfg", {}));
+  const setCfg = c => { wr("wt_cfg", Object.assign(rd("wt_cfg", {}), c)); enqueue([{ op: "set_cfg", cfg: c }]) };
   const setIcs = text => wr("wt_ics", { text, t: Date.now(), source: "file" });
+  const clone = o => JSON.parse(JSON.stringify(o));
 
   // ---------- ώρες / ζώνες ----------
   const fmts = {};
@@ -151,22 +154,24 @@ const WT = (() => {
   }
 
   // ---------- ημερολόγιο: λήψη ----------
-  let memT = 0, memText = "";
+  let memT = 0, memText = "", memSrc = "";
   async function fetchIcs(c, refresh) {
     const saved = rd("wt_ics", null);
     let src = (c.ics_url || "").trim();
-    if (!src) return saved ? saved.text : null;
-    if (!refresh && Date.now() - memT < 300000 && memText) return memText;
-    if (/^webcal/i.test(src)) src = "https" + src.slice(6);
-    const tries = [src]; if (c.ics_proxy) tries.unshift(c.ics_proxy.trim() + encodeURIComponent(src));
+    if (!src) return saved && saved.source === "file" ? saved.text : null;
+    if (!refresh && memSrc === src && Date.now() - memT < 300000) return memText;
+    const link = src; src = src.replace(/^webcals?:/i, "https:");
+    // μέσω του cloud (το iCloud μπλοκάρει τον browser), αλλιώς απευθείας
+    const tries = [[CLOUD + "/ics", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: src }) }], [src, {}]];
+    if (c.ics_proxy) tries.unshift([c.ics_proxy.trim() + encodeURIComponent(src), {}]);
     let err;
-    for (const u of tries) {
-      try { const r = await fetch(u, { cache: "no-store" }); if (!r.ok) throw new Error("HTTP " + r.status); const text = await r.text();
-        if (!text.includes("BEGIN:VCALENDAR")) throw new Error("Δεν είναι ημερολόγιο .ics"); memT = Date.now(); memText = text; wr("wt_ics", { text, t: memT, source: "url" }); return text }
+    for (const [u, o] of tries) {
+      try { const r = await fetch(u, { cache: "no-store", signal: AbortSignal.timeout(20000), ...o }); if (!r.ok) throw new Error("HTTP " + r.status); const text = await r.text();
+        if (!text.includes("BEGIN:VCALENDAR")) throw new Error("Δεν είναι ημερολόγιο .ics"); memT = Date.now(); memText = text; memSrc = link; wr("wt_ics", { text, t: memT, source: "url", link }); return text }
       catch (e) { err = e }
     }
-    if (saved && saved.text) return saved.text; // offline ή μπλοκ CORS: το τελευταίο αντίγραφο
-    const e = new Error("Δεν μπόρεσα να κατεβάσω το ημερολόγιο (το iCloud συνήθως μπλοκάρει τον browser). Άνοιξε Ρυθμίσεις → Ημερολόγιο και φόρτωσε το αρχείο .ics ή βάλε proxy.");
+    if (saved && saved.source === "url" && (!saved.link || saved.link === link)) return saved.text; // offline: το τελευταίο αντίγραφο
+    const e = new Error("Έλεγξε ότι έχεις σύνδεση και ότι ο σύνδεσμος στις Ρυθμίσεις → Ημερολόγιο είναι σωστός και δημόσιος.");
     e.cause = err; throw e;
   }
 
@@ -174,7 +179,6 @@ const WT = (() => {
   function compute(c, year, text, all) {
     const tz = validTZ(c.timezone) ? c.timezone : browserTZ(), now = Date.now();
     const y0 = fromLocal(year, 1, 1, 0, 0, 0, tz), y1 = fromLocal(year + 1, 1, 1, 0, 0, 0, tz);
-    const startAt = c.start_date ? fromLocal(...c.start_date.split("-").map(Number), 0, 0, 0, tz) : null;
     const jobsCfg = all.jobs || {}, skip = (all.ignore_titles || []).map(norm).filter(Boolean), adh = +c.all_day_hours || 8;
     const chosen = {}; for (const [k, v] of Object.entries(all.assign || {})) chosen[norm(k)] = v;
     const shifts = [], pending = {};
@@ -207,18 +211,18 @@ const WT = (() => {
       if (!jcfg) { // παλιός τρόπος: τιμή/τύπος μέσα στον τίτλο
         const [name, rate, typ] = parseTitle(title, {});
         if (rate == null && typ == null) { // άγνωστο: δεν μετράει μέχρι να πει ο χρήστης τι είναι
-          for (const s0 of starts) if (s0 >= y0 && s0 < y1 && !(startAt && s0 < startAt)) { const q = pending[title] = pending[title] || { title, count: 0, date: dayOf(s0, tz) }; q.count++ }
+          for (const s0 of starts) if (s0 >= y0 && s0 < y1) { const q = pending[title] = pending[title] || { title, count: 0, date: dayOf(s0, tz) }; q.count++ }
           continue;
         }
         jname = name; jcfg = { pay: "hourly", rate, type: typ };
       }
       const hours = dur / 3600000, place = props.LOCATION ? unescape(props.LOCATION[0][1]).split("\n")[0].split(",")[0].trim() : "";
       for (const s of starts) {
-        if (s < y0 || s >= y1 || (startAt && s < startAt)) continue;
+        if (s < y0 || s >= y1) continue;
         shifts.push({ name: jname, sub: title, jcfg, type: jcfg.type, start: s, hours, ndays: nd, pay: payFor(jcfg, hours, nd), venue: shop || venueOf(jcfg, title), place, done: s + dur <= now });
       }
     }
-    for (const m of all.manual_shifts || []) { // με το χέρι: μετράνε πάντα, και πριν από την ημερομηνία έναρξης
+    for (const m of all.manual_shifts || []) { // με το χέρι
       const i = m.job.indexOf("|"), name = i < 0 ? m.job : m.job.slice(0, i), shop = i < 0 ? "" : m.job.slice(i + 1), jcfg = jobsCfg[name];
       const s0 = fromLocal(...m.date.split("-").map(Number), 0, 0, 0, tz);
       if (!jcfg || s0 < y0 || s0 >= y1) continue;
@@ -260,7 +264,7 @@ const WT = (() => {
     for (const p of Object.values(places)) p.days = p.days.size;
     tot.days = tot.days.size;
     const pn = parts(now, tz), cal = {}; for (const [k, v] of Object.entries(calDays)) cal[k] = [...v].sort();
-    return { year, updated: `${dateStr(pn)}T${p2(pn.H)}:${p2(pn.M)}:${p2(pn.S)}`, jobs, months, total: tot, places, start_date: c.start_date || null, pending, day_earn: dayEarn, pay_months: payMonths, cal_days: cal };
+    return { year, updated: `${dateStr(pn)}T${p2(pn.H)}:${p2(pn.M)}:${p2(pn.S)}`, jobs, months, total: tot, places, pending, day_earn: dayEarn, pay_months: payMonths, cal_days: cal };
   }
 
   // ---------- επαναλαμβανόμενα έξοδα ----------
@@ -342,6 +346,7 @@ const WT = (() => {
           d.recurring = d.recurring.map(x => x === r ? { ...r, last: r.next, next: nextDue(r.start, r.every, addDays(r.next, 1)) } : x);
         }
       }
+      else if (t === "set_cfg") { d.cfg = d.cfg || {}; for (const k of ["ics_url", "all_day_hours", "timezone"]) if (op.cfg && op.cfg[k] !== undefined) d.cfg[k] = op.cfg[k] }
       else if (t === "put_debt") { const q = { id: T(e.id, 40), who: T(e.who, 60), total: Math.max(0, N2(e.total)), date: T(e.date, 10), into: acc(e.into), pays: (e.pays || []).slice(0, 500).map(x => ({ id: T(x.id, 40), date: T(x.date, 10), amount: N2(x.amount), acc: acc(x.acc) })) }; const old = (d.debts || []).some(x => x.id === q.id); d.debts = (d.debts || []).map(x => x.id === q.id ? q : x).concat(old ? [] : [q]) }
       else if (t === "del_debt") d.debts = (d.debts || []).filter(x => x.id !== op.id);
       else if (t === "put_transfer") d.transfers = upsert(d.transfers, { id: T(e.id, 40), date: T(e.date, 10), amount: Math.abs(N2(e.amount)), src: e.src === "card" ? "card" : "cash" }, ["date", "id"]);
@@ -352,6 +357,80 @@ const WT = (() => {
     d.expenses = Object.values(ex).sort(byKey("date", "id")); d.tips = Object.values(tips).sort(byKey("date", "id"));
     return d;
   }
+
+  // ---------- συγχρονισμός ----------
+  // wt_sync = { code, cursor, base, pend, flight }: base είναι ό,τι έχει επιβεβαιώσει το cloud, pend οι δικές μας αλλαγές που δεν ανέβηκαν.
+  // Όλες οι συσκευές εφαρμόζουν τις ίδιες αλλαγές με την ίδια σειρά, άρα καταλήγουν στα ίδια δεδομένα και δεν χάνεται εγγραφή.
+  const emptyDb = () => ({ categories: DEFAULT_CATS.map(([id, name, color]) => ({ id, name, color })), expenses: [], goals: {}, tips: [] });
+  const syncState = () => rd("wt_sync", null);
+  function enqueue(ops) { const st = syncState(); if (st) { st.pend.push(...ops); wr("wt_sync", st) } }
+  function applyAll(d, ops) { for (const op of ops) { try { if (op.op === "restore") d = clone(op.db); else applyOps(d, [op]) } catch (e) { console.warn("sync op", op && op.op, e) } } return d }
+  const te = new TextEncoder(), td = new TextDecoder(), A32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+  const b64 = u => { let s = ""; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s) };
+  const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const newCode = () => [...crypto.getRandomValues(new Uint8Array(26))].map(x => A32[x & 31]).join(""); // 130 bit: δεν μαντεύεται
+  function readCode(s) { s = String(s).toUpperCase().replace(/^\s*BUCKME:/, "").replace(/[\s-]/g, "").replace(/O/g, "0").replace(/[IL]/g, "1"); return s.length === 26 && [...s].every(c => A32.includes(c)) ? s : "" }
+  async function keys(code) { // από τον κωδικό βγαίνουν δύο άσχετα κλειδιά: ένα για την πόρτα του cloud και ένα για την κρυπτογράφηση, που δεν στέλνεται ποτέ
+    const base = await crypto.subtle.importKey("raw", te.encode(code), "HKDF", false, ["deriveBits", "deriveKey"]), h = info => ({ name: "HKDF", hash: "SHA-256", salt: new Uint8Array(32), info: te.encode(info) });
+    const door = new Uint8Array(await crypto.subtle.deriveBits(h("buckme door"), base, 256));
+    return { door: [...door].map(x => x.toString(16).padStart(2, "0")).join(""), aes: await crypto.subtle.deriveKey(h("buckme data"), base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]) };
+  }
+  async function seal(k, id, ops) { const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: te.encode(id) }, k.aes, te.encode(JSON.stringify(ops)))), o = new Uint8Array(12 + c.length); o.set(iv); o.set(c, 12); return b64(o) }
+  async function open(k, id, body) { const u = unb64(body); return JSON.parse(td.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: u.subarray(0, 12), additionalData: te.encode(id) }, k.aes, u.subarray(12)))) }
+  async function call(k, body) {
+    const r = await fetch(CLOUD + "/sync", { method: "POST", cache: "no-store", signal: AbortSignal.timeout(20000), headers: { "content-type": "application/json", authorization: "Bearer " + k.door }, body: JSON.stringify(body) });
+    if (!r.ok) { const e = new Error(r.status === 404 ? "missing" : r.status === 507 ? "full" : "HTTP " + r.status); throw e }
+    return r.json();
+  }
+  // μία διαδρομή: στέλνει ό,τι περιμένει και παίρνει ό,τι νέο υπάρχει. Επιστρέφει true αν άλλαξαν τα δεδομένα από άλλη συσκευή
+  async function round(create) {
+    let st = syncState(); if (!st) return false;
+    const k = await keys(st.code); let foreign = false;
+    for (let g = 0; g < 200; g++) {
+      st = syncState(); if (!st) return foreign;
+      if (!st.flight && st.pend.length) { // μεγάλες ουρές φεύγουν σε κομμάτια
+        let n = 0, size = 0; while (n < st.pend.length && n < 500) { size += JSON.stringify(st.pend[n]).length * 2; if (n && size > 600000) break; n++ }
+        st.flight = { id: crypto.randomUUID(), n }; wr("wt_sync", st);
+      }
+      const fl = st.flight, code = st.code, since = st.cursor;
+      const res = await call(k, { since, create: !!create, push: fl ? { id: fl.id, body: await seal(k, fl.id, st.pend.slice(0, fl.n)) } : null });
+      const rows = []; for (const r of res.rows) { let ops = null; try { ops = await open(k, r.id, r.body) } catch (e) { console.warn("sync row", r.seq) } rows.push({ ...r, ops: ops || [] }) }
+      // από εδώ και κάτω δεν υπάρχει await: ό,τι έγραψε στο μεταξύ ο χρήστης είναι ήδη στο pend
+      st = syncState(); if (!st || st.code !== code || st.cursor !== since) return foreign;
+      for (const r of rows) {
+        const mine = st.flight && r.id === st.flight.id;
+        if (!mine) { if (!st.fresh && r.ops.some(o => o.op === "restore")) keepCopy(); if (r.ops.length) foreign = true }
+        st.base = applyAll(st.base, r.ops); st.cursor = r.seq;
+        if (mine) { st.pend = st.pend.slice(st.flight.n); st.flight = null }
+      }
+      const db = applyAll(clone(st.base), st.pend);
+      st.ok = Date.now(); if (!res.more && !st.pend.length) delete st.fresh; wr("wt_sync", st); saveData(db);
+      if (db.cfg) wr("wt_cfg", Object.assign(rd("wt_cfg", {}), db.cfg));
+      if (!res.more && !st.pend.length) return foreign;
+    }
+    return foreign;
+  }
+  let running = null;
+  function cloudSync(create) { // μία τη φορά, και ανάμεσα σε ανοιχτές καρτέλες
+    if (running) return running;
+    const go = () => navigator.locks ? navigator.locks.request("wt_sync", () => round(create)) : round(create);
+    return running = go().finally(() => { running = null });
+  }
+  const keepCopy = () => { try { localStorage.setItem("wt_before_sync", exportAll()) } catch (e) {} };
+  const syncedCfg = () => { const c = rd("wt_cfg", {}), o = {}; for (const k of ["ics_url", "all_day_hours", "timezone"]) if (c[k] !== undefined) o[k] = c[k]; return o };
+  const everything = () => [{ op: "restore", db: { ...clone(loadData()), cfg: syncedCfg() } }];
+  async function startSync() { // πρώτη συσκευή
+    wr("wt_sync", { code: newCode(), cursor: 0, base: emptyDb(), pend: everything(), flight: null, fresh: true });
+    try { await cloudSync(true) } catch (e) { localStorage.removeItem("wt_sync"); throw e }
+  }
+  async function checkCode(code) { await call(await keys(code), { since: 1e9 }) } // υπάρχει τέτοιος κωδικός;
+  async function joinSync(code, keepMine) { // επόμενη συσκευή: κρατά τα δεδομένα της άλλης ή, αν το διαλέξει, βάζει τα δικά της παντού
+    keepCopy(); const mine = everything();
+    wr("wt_sync", { code, cursor: 0, base: emptyDb(), pend: keepMine ? mine : [], flight: null, fresh: true });
+    try { await cloudSync() } catch (e) { localStorage.removeItem("wt_sync"); if (syncState() === null) saveData(mine[0].db); throw e }
+  }
+  const stopSync = () => localStorage.removeItem("wt_sync");
+  async function wipeSync() { const st = syncState(); if (!st) return; await call(await keys(st.code), { wipe: true }); stopSync() }
 
   // ---------- «API» ----------
   async function state(year, refresh) {
@@ -369,14 +448,15 @@ const WT = (() => {
   }
   async function api(path, body) {
     const u = new URL(path, location.href);
-    if (u.pathname.endsWith("/api/sync")) { const d = applyOps(loadData(), (body && body.ops) || []); saveData(d); return state(); }
+    if (u.pathname.endsWith("/api/sync")) { const ops = (body && body.ops) || []; saveData(applyOps(loadData(), ops)); enqueue(ops); return state(); }
     if (u.pathname.endsWith("/api/state")) return state(+u.searchParams.get("year") || 0, u.searchParams.has("refresh"));
     throw new Error("not found");
   }
   const exportAll = () => JSON.stringify({ app: "worktracker", v: 1, db: loadData(), cfg: rd("wt_cfg", {}) });
   function importAll(text) {
     const o = JSON.parse(text); if (!o || o.app !== "worktracker" || !o.db || !Array.isArray(o.db.expenses)) throw new Error("Δεν είναι αρχείο αντιγράφου του WorkTracker");
-    wr("wt_db", o.db); wr("wt_cfg", o.cfg || {});
+    const { start_date, ...c } = o.cfg || {}; // παλιά αντίγραφα είχαν όριο έναρξης, δεν υπάρχει πια
+    wr("wt_db", o.db); wr("wt_cfg", c); enqueue(everything());
   }
-  return { api, applyOps, nextDue, cfg, setCfg, setIcs, exportAll, importAll, _t: { norm, parseTitle, expand, parseEvents, parseDt, fromLocal, parts, summarize, applyOps, resolveJob } };
+  return { api, applyOps, nextDue, sync: { state: syncState, run: cloudSync, start: startSync, check: checkCode, join: joinSync, stop: stopSync, wipe: wipeSync, readCode }, cfg, setCfg, setIcs, exportAll, importAll, _t: { norm, parseTitle, expand, parseEvents, parseDt, fromLocal, parts, summarize, applyOps, resolveJob } };
 })();
