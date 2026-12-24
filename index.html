@@ -193,6 +193,7 @@ html,body{overflow-x:clip}
 #bell i{position:absolute;top:-5px;right:-5px;min-width:21px;height:21px;border-radius:11px;padding:0 5px;background:#e5804f;color:#000;font:700 13px/21px -apple-system,system-ui,sans-serif;text-align:center}
 .note{background:#2c2c2e}.note .mut{margin:4px 0}.note ul{margin:8px 0 0;padding-left:18px;font-size:14px;line-height:1.45;color:#ebebf5cc}.note li{margin:4px 0}.note input{margin:10px 0;font-size:26px;font-weight:700;text-align:center;background:#1c1c1e}.note .row button{flex:1}
 #toast{z-index:20}
+.guide details+details{border-top:.5px solid var(--sep)}.guide summary{list-style:none;cursor:pointer;padding:14px 40px 14px 16px;font-size:16px;font-weight:600;position:relative}.guide summary::-webkit-details-marker{display:none}.guide summary::after{content:"";position:absolute;right:18px;top:50%;width:8px;height:8px;margin-top:-6px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg)}.guide details[open] summary::after{transform:rotate(-135deg);margin-top:-2px}.guide ul{margin:0;padding:0 18px 14px 34px}.guide li{margin:0 0 9px;font-size:15px;line-height:1.45;color:#ebebf5cc}.guide li b{color:var(--tx)}
 @media (max-width:350px){h1{font-size:26px}.sbar{gap:4px}.sbar .pill{padding:8px 9px;font-size:14px}.sbar b{font-size:15px}}
 .qr{background:#fff;border-radius:20px;width:min(270px,75vw);margin:6px auto 18px;overflow:hidden}.qr svg{display:block;width:100%;height:auto}
 .scode{flex:1;text-align:center;font:600 17px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.02em;line-height:1.6;-webkit-user-select:all;user-select:all;word-break:break-word}
@@ -271,8 +272,6 @@ function applyLocal(op){
   else if(op.op==="set_goals")S.goals[op.month]=op.goals;
   else if(op.op==="put_money")S.money=[...(S.money||[]).filter(x=>x.id!==op.e.id),op.e];
   else if(op.op==="del_money")S.money=(S.money||[]).filter(x=>x.id!==op.id);
-  else if(op.op==="put_jar")S.jars=(S.jars||[]).some(x=>x.id===op.e.id)?S.jars.map(x=>x.id===op.e.id?op.e:x):[...(S.jars||[]),op.e];
-  else if(op.op==="del_jar")S.jars=(S.jars||[]).filter(x=>x.id!==op.id);
   else if(op.op==="put_transfer")S.transfers=[...(S.transfers||[]).filter(x=>x.id!==op.e.id),op.e];
   else if(op.op==="del_transfer")S.transfers=(S.transfers||[]).filter(x=>x.id!==op.id);
   else if(op.op==="set_sources")S.sources=op.list;
@@ -284,7 +283,7 @@ function applyLocal(op){
   else if(op.op==="del_pay")S.pays=(S.pays||[]).filter(x=>x.id!==op.id);
   else if(op.op==="put_manual_shift")S.manual_shifts=[...(S.manual_shifts||[]).filter(x=>x.id!==op.e.id),op.e];
   else if(op.op==="del_manual_shift")S.manual_shifts=(S.manual_shifts||[]).filter(x=>x.id!==op.id);
-  else if(/^(put_rec|del_rec|rec_charge|pay_no|put_plan|del_plan)$/.test(op.op))WT.applyOps(S,[op]);
+  else if(/^(put_rec|del_rec|rec_charge|pay_no|put_plan|del_plan|put_jar|del_jar|put_dep|del_dep)$/.test(op.op))WT.applyOps(S,[op]);
   else if(op.op==="put_mark")S.marks=[...(S.marks||[]).filter(m=>m.date!==op.date),{date:op.date}];
   else if(op.op==="del_mark")S.marks=(S.marks||[]).filter(m=>m.date!==op.date);
 }
@@ -486,7 +485,7 @@ const moveRow=x=>`<div class="row last" onclick="openMove('${esc(x.id)}')"><span
 // -- κουμπαράς --
 function viewJars(){
   const w=wallet(),jar=inJars();
-  return walletCard()+(S.jars||[]).map(j=>{const have=j.cash+j.card,left=Math.max(0,j.target-have);return `<div class="card" onclick="openJar('${esc(j.id)}')">
+  return walletCard()+goalCards(today().slice(0,7))+(S.jars||[]).map(j=>{const have=j.cash+j.card,left=Math.max(0,j.target-have);return `<div class="card" onclick="openJar('${esc(j.id)}')">
     <div class="row"><b>${esc(j.name)}${j.emergency?" · έκτακτη ανάγκη":""}</b><span>${eur(have)}${j.target?` / ${eur(j.target)}`:""}</span></div>${j.target?bar(have,j.target*1.0000001,"var(--ok)"):""}
     <div class="row mut"><span>Μετρητά ${eur(j.cash)} · Κάρτα ${eur(j.card)}</span><span>${j.target?(left?`λείπουν ${eur(left)}`:"Τα μάζεψες ✓"):""}</span></div>${jarDone(j)?`<button class="p" style="width:100%;margin-top:10px" onclick="event.stopPropagation();buyJar('${esc(j.id)}')">Το αγόρασα, βάλ' το στα έξοδα</button>`:""}</div>`}).join("")+
     `<button class="p big-btn" onclick="newJar()">＋ Νέος στόχος</button><div class="mut" style="text-align:center">Ό,τι βάζεις εδώ παραμένει δικό σου, απλά το κρατάς στην άκρη. Ελεύθερα: ${eur(w.total-jar)}.</div>`;
@@ -501,14 +500,44 @@ let jarMode="add";
 function openJar(id,mode){const j=jarOf(id);if(!j)return;jarMode=mode||"add";
   sheet(sheetBar(esc(j.name),`saveJar('${esc(id)}')`)+`<div class="seg two"><i style="transform:translateX(${jarMode==="add"?0:100}%)"></i><button class="${jarMode==="add"?"on":""}" onclick="openJar('${esc(id)}','add')">Βάζω</button><button class="${jarMode==="take"?"on":""}" onclick="openJar('${esc(id)}','take')">Βγάζω</button></div>
   <div class="list"><div class="li field"><label>Ποσό (€)</label><input id="j_amt" class="amt" type="text" inputmode="decimal" placeholder="0" oninput="canSave(this.value)"></div>${pad("j_amt")}
-  <div class="li field"><label>${jarMode==="add"?"Από":"Σε"}</label><select id="j_acc"><option value="cash">Μετρητά (${eur(j.cash)})</option><option value="card">Κάρτα (${eur(j.card)})</option></select></div></div>
+  <div class="li field"><label>${jarMode==="add"?"Από":"Σε"}</label><select id="j_acc"><option value="cash">Μετρητά (${eur(j.cash)})</option><option value="card">Κάρτα (${eur(j.card)})</option></select></div>
+  <div class="li field"><label>Πότε</label><input id="j_date" type="date" value="${today()}" max="${today()}"></div></div>
+  ${depList((S.deposits||[]).filter(d=>d.jar===id),j)}
   <div class="list"><div class="li field"><label>Στόχος (€)</label><input id="j_tg" type="text" inputmode="decimal" value="${shown(j.target||"")}" onchange="setTarget('${esc(id)}',this.value)"></div><div class="li act" onclick="buyJar('${esc(id)}')">Το αγόρασα</div><div class="li act red" onclick="delJar('${esc(id)}')">Διαγραφή στόχου</div></div>`);
 }
-function saveJar(id){const j={...jarOf(id)},a=num($("#j_amt").value),acc=$("#j_acc").value;if(!(a>0))return;
-  const was=jarDone(j);
-  if(jarMode==="take"){if(a>j[acc]+.001)return say("Δεν έχεις τόσα εκεί");j[acc]=Math.round((j[acc]-a)*100)/100;j.taken=today()}else j[acc]=Math.round((j[acc]+a)*100)/100;
-  act({op:"put_jar",e:j});closeForm();
-  if(jarDone(j)&&!was)dlg("Αν το αγόρασες ήδη, το βάζω στα έξοδα με έτοιμα στοιχεία. Αλλιώς το κάνεις όποτε θες από τον Κουμπαρά.",{title:`Τα μάζεψες: ${j.name}!`,buttons:[["","Όχι ακόμα"],["ok","Το αγόρασα"]]}).then(k=>{if(k==="ok")buyJar(id)})}
+function saveJar(id){const a=num($("#j_amt").value),acc=$("#j_acc").value,j=jarOf(id);if(!(a>0)||!j)return;
+  if(jarMode==="take"&&a>j[acc]+.001)return say("Δεν έχεις τόσα εκεί");
+  addDep({id:uid(),jar:id,date:$("#j_date").value||today(),acc,amount:jarMode==="take"?-a:a})}
+// ---- προσθήκες σε στόχους: κάθε φορά που βάζεις ή βγάζεις κάτι, γράφεται με ημερομηνία ----
+const GOALN={savings:"Αποταμίευση",invest:"Επενδύσεις"},isInv=id=>{const j=jarOf(id);return id==="goal-invest"||(!!j&&plain(j.name)===plain(GOALN.invest))};
+// στην αποταμίευση μετράει ό,τι έβαλες στην άκρη για οτιδήποτε εκτός από επενδύσεις
+const goalDeps=(k,m)=>(S.deposits||[]).filter(d=>d.date.startsWith(m)&&isInv(d.jar)===(k==="invest")),goalSum=(k,m)=>Math.round(sum(goalDeps(k,m))*100)/100;
+const goalJar=k=>(S.jars||[]).find(j=>j.id==="goal-"+k)||(S.jars||[]).find(j=>plain(j.name)===plain(GOALN[k]));
+function addDep(e){const j=jarOf(e.jar),was=j&&jarDone(j),k=isInv(e.jar)?"invest":"savings",m=e.date.slice(0,7),g=+goals(m)[k]||0,before=goalSum(k,m);
+  act({op:"put_dep",e});closeForm();const now=jarOf(e.jar);
+  if(now&&jarDone(now)&&!was)return dlg("Αν το αγόρασες ήδη, το βάζω στα έξοδα με έτοιμα στοιχεία. Αλλιώς το κάνεις όποτε θες από τον Κουμπαρά.",{title:`Τα μάζεψες: ${now.name}!`,buttons:[["","Όχι ακόμα"],["ok","Το αγόρασα"]]}).then(x=>{if(x==="ok")buyJar(e.jar)});
+  toast(g&&before<g&&goalSum(k,m)>=g?`Έφτασες τον στόχο του μήνα: ${GOALN[k]} ✓`:e.amount<0?`Βγήκαν ${eur(-e.amount)}`:`Προστέθηκαν ${eur(e.amount)}`,()=>act({op:"del_dep",id:e.id}))}
+function depList(l,j){const extra=j?Math.round((j.cash+j.card-sum(l))*100)/100:0;if(!l.length&&!extra)return "";
+  return `<div class="cap">Τι έβαλες</div><div class="list">${l.slice().reverse().slice(0,60).map(d=>{const x=jarOf(d.jar);return `<div class="li go" onclick="openDep('${esc(d.id)}')"><span class="t">${dmy(d.date)}<small>${accName(d.acc)}${!j&&x?" · "+esc(x.name):""}</small></span><b class="${d.amount<0?"neg":"pos"}">${d.amount<0?"−":"+"}${eur(Math.abs(d.amount))}</b></div>`}).join("")}${extra?`<div class="li"><span class="t mut">Από πριν, χωρίς ημερομηνία</span><span class="v">${eur(extra)}</span></div>`:""}</div>`}
+function openDep(id){const d=(S.deposits||[]).find(x=>x.id===id),j=d&&jarOf(d.jar);if(!d)return;if(!j)return say("Ο στόχος έκλεισε, μένει μόνο στο ιστορικό");
+  sheet(sheetBar(d.amount<0?"Ανάληψη":"Προσθήκη",`saveDep('${esc(id)}')`,true)+`<div class="cap">${esc(j.name)}</div><div class="list">${amountRow("d_a",Math.abs(d.amount))}<div class="li field"><label>${d.amount<0?"Σε":"Από"}</label><select id="d_c"><option value="cash" ${d.acc==="cash"?"selected":""}>Μετρητά</option><option value="card" ${d.acc==="card"?"selected":""}>Κάρτα</option></select></div><div class="li field"><label>Πότε</label><input id="d_d" type="date" value="${d.date}" max="${today()}"></div></div>
+  <div class="list"><div class="li act red" onclick="dropDep('${esc(id)}')">Διαγραφή</div></div>`)}
+// μια αλλαγή δεν επιτρέπεται να αφήσει τον στόχο κάτω από το μηδέν (αν έχεις ήδη βγάλει αυτά τα λεφτά)
+const depFits=(old,n)=>{const b={...jarOf(old.jar)};b[old.acc]-=old.amount;if(n)b[n.acc]+=n.amount;return b.cash>-.005&&b.card>-.005};
+function saveDep(id){const d=S.deposits.find(x=>x.id===id),a=num($("#d_a").value);if(!(a>0))return say("Βάλε ποσό");const n={...d,amount:d.amount<0?-a:a,acc:$("#d_c").value,date:$("#d_d").value||d.date};
+  if(!depFits(d,n))return say("Έχεις ήδη βγάλει αυτά τα λεφτά από τον στόχο");act({op:"put_dep",e:n});closeForm()}
+function dropDep(id){const d=S.deposits.find(x=>x.id===id);if(!depFits(d))return say("Έχεις ήδη βγάλει αυτά τα λεφτά από τον στόχο");act({op:"del_dep",id});closeForm();toast("Διαγράφηκε",()=>act({op:"put_dep",e:d}))}
+// ο στόχος του μήνα: πόσα έβαλες από όσα είπες
+function goalCards(m){const g=goals(m),l=["savings","invest"].filter(k=>+g[k]>0||goalSum(k,m)>0);
+  return l.map(k=>{const v=goalSum(k,m),t=+g[k]||0,done=t>0&&v>=t;return `<div class="card" onclick="openGoal('${k}','${m}')"><div class="row"><b>${GOALN[k]}${done?` <span class="pos">✓</span>`:""}</b><span>${eur(v)}${t?` / ${eur(t)}`:""}</span></div>${t?bar(Math.max(0,Math.min(v,t)),t,"var(--ok)"):""}<div class="row" style="margin-top:10px"><span class="mut">${done?"Τον έφτασες":t?`Μένουν ${eur(t-Math.max(0,v))}`:""}</span><button class="p" onclick="event.stopPropagation();openGoal('${k}','${m}')">Πρόσθεσα</button></div></div>`}).join("")}
+function openGoal(k,m){const jars=k==="savings"?(S.jars||[]).filter(j=>!isInv(j.id)&&j.id!==(goalJar(k)||{}).id):[],date=m===today().slice(0,7)?today():lastOf(m)<today()?lastOf(m):today();
+  sheet(sheetBar(GOALN[k],`saveGoalDep('${k}')`)+`<div class="cap">${mName(m)} · ${eur(goalSum(k,m))}${goals(m)[k]?` από ${eur(+goals(m)[k])}`:""}</div><div class="list">${amountRow("g_a","","Πόσα έβαλες (€)")}
+  <div class="li field"><label>Από</label><select id="g_c"><option value="card">Κάρτα</option><option value="cash">Μετρητά</option></select></div><div class="li field"><label>Πότε</label><input id="g_d" type="date" value="${date}" max="${today()}"></div>
+  ${jars.length?`<div class="li field"><label>Για τι</label><select id="g_j"><option value="">Γενικά</option>${jars.map(j=>`<option value="${esc(j.id)}">${esc(j.name)}</option>`).join("")}</select></div>`:""}</div>
+  <div class="hint">${k==="invest"?"Μένουν δικά σου και φαίνονται στον Κουμπαρά. Μετράνε ακόμα στο σύνολό σου, οπότε μην τα αφαιρέσεις από το υπόλοιπο της κάρτας.":"Μένουν δικά σου και φαίνονται στον Κουμπαρά. Δεν μετράνε ως έξοδο."}</div>${depList(goalDeps(k,m))}`)}
+function saveGoalDep(k){const a=num($("#g_a").value),date=$("#g_d").value||today(),acc=$("#g_c").value,pick=$("#g_j")&&$("#g_j").value;if(!(a>0))return;
+  let id=pick||(goalJar(k)||{}).id;if(!id){id="goal-"+k;act({op:"put_jar",e:{id,name:GOALN[k],target:0,cash:0,card:0,emergency:false,taken:""}})}
+  addDep({id:uid(),jar:id,date,acc,amount:a})}
 function setTarget(id,v){act({op:"put_jar",e:{...jarOf(id),target:num(v)||0}})}
 async function delJar(id){if(await ask("Διαγραφή του στόχου;","Διαγραφή","Τα χρήματα μένουν στο υπόλοιπό σου.")){act({op:"del_jar",id});closeForm()}}
 
@@ -966,8 +995,7 @@ function keepAside(name,amount){
 function monthOverview(){
   const ex=mexp(month),spent=sum(ex),w=earned(month),g=goals(month),left=w.earned-spent,free=left-(+g.savings||0)-(+g.invest||0);
   let h=leftoverCard()+`<div class="card"><div class="row"><span class="mut">Έσοδα μήνα</span><b class="pos">${eur(w.earned)}</b></div><div class="row"><span class="mut">Έξοδα μήνα</span><b class="neg">${eur(spent)}</b></div>${g.cap?bar(spent,g.cap,"var(--warn)")+`<div class="mut">όριο ${eur(g.cap)}</div>`:""}`;
-  for(const [k,l] of [["savings","Αποταμίευση"],["invest","Επενδύσεις"]])if(g[k])h+=`<div class="row"><span>${l}</span><span>${eur(Math.max(0,Math.min(left,g[k])))} / ${eur(g[k])}</span></div>${bar(Math.max(0,left),g[k],"var(--ok)")}`;
-  h+=`<div class="row"><span class="mut">Υπόλοιπο μήνα</span><b class="${left<0?"neg":"pos"}">${eur(left)}</b></div>${g.savings||g.invest?`<div class="row"><span class="mut">Ελεύθερα μετά τους στόχους</span><b class="${free<0?"neg":""}">${eur(free)}</b></div>`:""}</div>`;
+  h+=`<div class="row"><span class="mut">Υπόλοιπο μήνα</span><b class="${left<0?"neg":"pos"}">${eur(left)}</b></div>${g.savings||g.invest?`<div class="row"><span class="mut">Ελεύθερα μετά τους στόχους</span><b class="${free<0?"neg":""}">${eur(free)}</b></div>`:""}</div>`+goalCards(month);
   const by={};ex.forEach(e=>by[rootOf(e.cat)]=(by[rootOf(e.cat)]||0)+e.amount);
   const lim=gens().map(c=>({c,v:by[c.id]||0,b:(g.cats||{})[c.id]||0})).filter(x=>x.b);
   if(lim.length)h+=`<div class="card">`+lim.map(({c,v,b})=>`<div style="margin-bottom:10px"><div class="row"><span><i class="dot" style="background:${c.color}"></i>${esc(c.name)}</span><span>${eur(v)} / ${eur(b)}</span></div>${bar(v,b,c.color)}</div>`).join("")+`</div>`;
@@ -1067,6 +1095,7 @@ function viewSet(){
   if(p==="recs")return recsPage();
   if(p==="sync")return syncPage();
   if(p==="bet")return GB()?betPage():(setPage=null,viewSet());
+  if(p==="guide")return guidePage();
   if(p==="jobs")return jobsPage();
   if(p.startsWith("job:"))return jobPage(+p.slice(4));
   return `<div class="list">
@@ -1081,7 +1110,7 @@ function viewSet(){
   <div class="list"><div class="li"><span class="t">Ειδοποιήσεις στο κινητό<small>${pushState()?"Πληρωμές, συνδρομές και ανασκόπηση, στις 10 το πρωί":"Και με κλειστή εφαρμογή"}</small></span><input type="checkbox" aria-label="Ειδοποιήσεις στο κινητό" ${pushState()?"checked":""} onchange="this.checked?pushOn():pushOff()"></div>
     ${pushState()?`<div class="li act" onclick="sendPlan(true).catch(()=>say('Δεν στάλθηκε. Έλεγξε τη σύνδεσή σου.'))">Στείλε μου μια δοκιμαστική</div>`:""}</div>
   <div class="list"><div class="li"><span class="t">Παρακολούθηση τζόγου<small>Μέρες χωρίς τζόγο, προειδοποίηση και ανασκόπηση. Ό,τι κερδίζεις γράψ' το ως έσοδο «Κέρδη από τζόγο»</small></span><input type="checkbox" ${GB()?"checked":""} onchange="setGamble(this.checked)"></div>${GB()?`<div class="li go" onclick="openSet('bet')"><span class="t">Όριο, στόχος και στοιχεία</span><span class="v">${betCap()?eur(betCap()):""}</span></div>`:""}
-    <div class="li go" onclick="window.open('https://github.com/Krgn9/buckme#readme','_blank','noopener')"><span class="t">Οδηγίες<small>Όλες οι λειτουργίες, βήμα βήμα</small></span></div>
+    <div class="li go" onclick="openSet('guide')"><span class="t">Οδηγίες<small>Όλες οι λειτουργίες, βήμα βήμα</small></span></div>
     <div class="li" onclick="checkUpdate()"><span class="t">Έλεγχος ενημέρωσης<small>Έκδοση ${APP_V}</small></span></div></div>
   <div class="list"><div class="li go" onclick="openSet('sync')">${ico("#0A84FF",'<path d="M20 11a8 8 0 0 0-14-5L4 8M4 4v4h4M4 13a8 8 0 0 0 14 5l2-2M20 20v-4h-4"/>')}<span class="t">Συγχρονισμός<small>Κινητό και υπολογιστής</small></span><span class="v">${WT.sync.state()?"Ανοιχτός":"Κλειστός"}</span></div>
     <div class="li" onclick="refreshCal()"><span class="t">Ανανέωση ημερολογίου<small>Ανανεώνεται και μόνο του όταν ανοίγεις την εφαρμογή</small></span></div></div>`;
@@ -1139,6 +1168,23 @@ async function scanQr(){let stream;
 async function leaveSync(){if(await ask("Διακοπή συγχρονισμού εδώ;","Διακοπή","Τα δεδομένα μένουν σε αυτή τη συσκευή. Οι άλλες συνεχίζουν κανονικά.")){WT.sync.stop();render()}}
 async function wipeSync(){if(await ask("Διαγραφή από το cloud;","Διαγραφή","Σταματά ο συγχρονισμός σε όλες τις συσκευές. Τα δεδομένα μένουν στην καθεμία."))busySync(async()=>{await WT.sync.wipe();render()})}
 function saveBefore(){saveFile("buckme-prin-"+today()+".json",localStorage.wt_before_sync)}
+// -- οδηγίες: ό,τι κάνει η εφαρμογή, με απλά λόγια. Κάθε νέα λειτουργία γράφεται και εδώ --
+const GUIDE=[
+  ["Ξεκίνα από εδώ",["<b>Ρυθμίσεις → Δουλειές → Νέα δουλειά.</b> Βάλε όνομα, πώς πληρώνεσαι και ποσό.","Στις <b>Λέξεις στο ημερολόγιο</b> γράψε λέξεις από τους τίτλους των βαρδιών σου, με κόμμα. Δεν πειράζουν τόνοι, κεφαλαία ή greeklish.","<b>Ρυθμίσεις → Ημερολόγιο.</b> Βάλε τον σύνδεσμο του ημερολογίου σου. Αν δεν έχεις, γράφεις τις μέρες με το χέρι στη «Δουλειά».","Στην <b>Αρχική</b> πάτα το «Σύνολο» και γράψε πόσα μετρητά και πόσα στην κάρτα έχεις τώρα."]],
+  ["Ημερολόγιο σε iPhone",["Εφαρμογή <b>Ημερολόγιο → Ημερολόγια</b> (κάτω).","Πάτα το <b>ⓘ</b> δίπλα στο ημερολόγιο με τις βάρδιες. Πρέπει να είναι στο iCloud.","Άνοιξε το <b>Δημόσιο ημερολόγιο</b> και πάτα <b>Κοινή χρήση συνδέσμου → Αντιγραφή</b>.","Εδώ: <b>Ρυθμίσεις → Ημερολόγιο → Σύνδεσμος</b>, επικόλληση και Αποθήκευση. Μετά ανανεώνεται μόνο του."]],
+  ["Ημερολόγιο σε Android",["Οι βάρδιες πρέπει να είναι στο <b>Google Ημερολόγιο</b>.","Άνοιξε το <b>calendar.google.com</b> σε υπολογιστή, ή στο Chrome με «Ιστότοπος για υπολογιστές».","<b>Ρυθμίσεις</b>, διάλεξε το ημερολόγιό σου, και στο «Ενσωμάτωση ημερολογίου» αντίγραψε τη <b>Μυστική διεύθυνση σε μορφή iCal</b>.","Εδώ: <b>Ρυθμίσεις → Ημερολόγιο → Σύνδεσμος</b>, επικόλληση και Αποθήκευση. Μην δίνεις τον σύνδεσμο πουθενά."]],
+  ["Έξοδα και έσοδα",["Το <b>＋</b> γράφει έξοδο, έσοδο ή μεταφορά από κάρτα σε μετρητά.","Πάτα ένα έξοδο για να το αλλάξεις ή να το σβήσεις. Μετά τη διαγραφή έχεις 5 δευτερόλεπτα για <b>Αναίρεση</b>.","Αγόρασες κάτι συχνά; Κάν' το <b>γρήγορο κουμπί</b> στην Αρχική.","Για μεταφορικά που θα σου δώσουν πίσω, άνοιξε το <b>Επιστρέφεται από τη δουλειά</b>."]],
+  ["Κάτι που θα πληρώσεις αργότερα",["Γράψε το έξοδο με μελλοντική ημερομηνία, ή πάτα <b>Να το πληρώσω άλλη μέρα</b>.","Φαίνεται στην Αρχική, στο «Έχεις να πληρώσεις», και δεν μετράει στα έξοδα.","Τη μέρα του σε ρωτά το καμπανάκι αν το πλήρωσες."]],
+  ["Ενοίκιο και συνδρομές",["<b>Ρυθμίσεις → Επαναλαμβανόμενα έξοδα.</b> Βάζεις ποσό, κάθε πότε και ποια μέρα, και μπαίνει μόνο του.","Ακύρωσες τη συνδρομή και μπήκε χρέωση; Πάτα την και διάλεξε <b>Διαγραφή και διακοπή</b>."]],
+  ["Δουλειά και πληρωμές",["Η «Δουλειά» δείχνει έσοδα, ώρες και μέρες, συνολικά και ανά δουλειά.","<b>Τι είναι αυτά;</b> Βάρδιες που δεν αναγνωρίστηκαν. Λες μία φορά σε ποια δουλειά ανήκουν.","<b>Προσθήκη μέρας δουλειάς</b> για μεροκάματο με το χέρι.","Στη σελίδα της δουλειάς ορίζεις <b>πότε πληρώνεσαι</b>, και σε ρωτά αν μπήκαν τα χρήματα. Εκεί βάζεις και <b>αλλαγή αμοιβής</b> από μια ημερομηνία, χωρίς να αλλάξουν οι παλιές μέρες."]],
+  ["Στόχοι και κουμπαράς",["<b>Ρυθμίσεις → Στόχοι και όρια:</b> πόσα θες να αποταμιεύεις και να επενδύεις τον μήνα, και πόσα το πολύ να ξοδεύεις.","Κάθε φορά που βάζεις κάτι στην άκρη πάτα <b>Πρόσθεσα</b> στον στόχο. Βλέπεις πόσα μένουν και όλα όσα έβαλες.","Στα <b>Στατιστικά → Κουμπαράς</b> φτιάχνεις στόχο για κάτι συγκεκριμένο, π.χ. PlayStation. Όταν τα μαζέψεις, πάτα <b>Το αγόρασα</b> και μπαίνει στα έξοδα.","Τα λεφτά του κουμπαρά μένουν μέσα στο σύνολό σου. Δεν είναι έξοδο."]],
+  ["Καμπανάκι και ειδοποιήσεις",["Το καμπανάκι δείχνει πληρωμές, όρια, συνδρομές, την ανασκόπηση κάθε 1η του μήνα και τα νέα κάθε έκδοσης.","Για να χτυπά και το κινητό με κλειστή εφαρμογή: <b>Ρυθμίσεις → Ειδοποιήσεις στο κινητό</b>. Σε iPhone θέλει iOS 16.4 ή νεότερο και το BuckMe στην οθόνη Αφετηρίας."]],
+  ["Μετάλλια και ανασκόπηση",["Τα μετάλλια βγαίνουν από τις συνήθειές σου. Πάτα ένα για να δεις τι θέλει.","<b>Ρυθμίσεις → Ιστορικό και ανασκόπηση</b> για κάθε μήνα και χρονιά. Η χρονιά δείχνει τι έχεις στ' αλήθεια, και περίπου πόσα έφυγαν χωρίς να τα γράψεις."]],
+  ["Κινητό και υπολογιστής μαζί",["<b>Ρυθμίσεις → Συγχρονισμός → Ενεργοποίηση</b> στη συσκευή με τα σωστά δεδομένα.","Στην άλλη συσκευή σκανάρεις το QR ή γράφεις τον κωδικό.","Κράτα τον κωδικό κάπου ασφαλή. Όποιος τον έχει βλέπει τα δεδομένα σου, και αν χαθεί δεν βρίσκεται."]],
+  ["Αντίγραφο και ενημερώσεις",["Χωρίς συγχρονισμό, τα δεδομένα υπάρχουν μόνο σε αυτή τη συσκευή. <b>Ρυθμίσεις → Ημερολόγιο → Κατέβασμα αντιγράφου</b> για να τα κρατήσεις.","Οι νέες εκδόσεις μπαίνουν μόνες τους όταν ανοίγεις την εφαρμογή με σύνδεση."]],
+  ["Κινήσεις",["Σύρε δεξιά ή αριστερά για να αλλάξεις καρτέλα.","Πάτα ξανά την ίδια καρτέλα για να πας πάνω πάνω.","Το «πίσω» του κινητού πάει ένα βήμα πίσω."]],
+  ["Κάτι δεν δουλεύει",["<b>Δεν κατέβηκε το ημερολόγιο:</b> έλεγξε τη σύνδεση και ότι έβαλες ολόκληρο τον σύνδεσμο. Στο iPhone πρέπει να είναι ανοιχτό το «Δημόσιο ημερολόγιο».","<b>Λείπουν μέρες:</b> δες το «Τι είναι αυτά;» στη Δουλειά και τις λέξεις της δουλειάς.","<b>Μια βάρδια δεν βγάζει ποσό:</b> μετράει μόλις τελειώσει.","<b>Άλλα δεδομένα στο Safari και άλλα στο εικονίδιο:</b> στο iPhone είναι χωριστά. Άνοιγε πάντα το εικονίδιο."]]];
+function guidePage(){return back(null,"Ρυθμίσεις")+`<div class="list guide">${GUIDE.map(([t,l],i)=>`<details ${i?"":"open"}><summary>${t}</summary><ul>${l.map(x=>`<li>${x}</li>`).join("")}</ul></details>`).join("")}</div>`}
 // -- έκδοση και ενημέρωση --
 const APP_V="1.7";
 function setGamble(on){localStorage.wt_gamble=on?"1":"0";
@@ -1174,7 +1220,7 @@ function goalsPage(){
   return back(null,"Ρυθμίσεις")+`<div class="cap">${MN[+month.slice(5)-1]} · € τον μήνα</div><div class="list">${row("Αποταμίευση",'id="g_sav"',g.savings)}${row("Επενδύσεις",'id="g_inv"',g.invest)}${row("Όριο εξόδων",'id="g_cap"',g.cap)}</div>
   <div class="cap">Όριο ανά κατηγορία</div><div class="list">${gens().map(c=>`<div class="li field"><i class="dot" style="background:${c.color}"></i><label>${esc(c.name)}</label><input class="g_c" data-id="${esc(c.id)}" type="text" inputmode="decimal" placeholder="${c.id==="bet"?"0":"—"}" value="${shown((g.cats||{})[c.id]||(c.id==="bet"?0:""))}"></div>`).join("")}</div>
   <div class="list"><div class="li"><span class="t">Για όλους τους μήνες</span><input type="checkbox" id="g_all" checked></div></div>
-  <button class="p big-btn" onclick="saveGoals()">Αποθήκευση</button>`;
+  <button class="p big-btn" onclick="saveGoals()">Αποθήκευση</button>${goalCards(month)}`;
 }
 function saveGoals(){
   const n=s=>num($(s).value)||0,cats={};document.querySelectorAll(".g_c").forEach(i=>{if(num(i.value)>0)cats[i.dataset.id]=num(i.value)});
@@ -1349,7 +1395,7 @@ function saveExp(sure){const a=num($("#f_amt").value);if(!(a>0))return say("Βά
   const {picked,editing,sub,plan,jar,...e}=form,d=e.date||today();
   if(plan||(!editing&&!jar&&d>today())){act({op:"put_plan",e:{id:plan||uid(),name:e.note,amount:a,cat:e.cat||"other",pay:e.pay,date:d,snooze:"",reimb_job:e.reimb_job||""}});closeForm();return toast(`Θα σου το θυμίσω στις ${dmy(d)}`)}
   if(jar){const j=jarOf(jar);if(d>today())return say("Διάλεξε σημερινή ή προηγούμενη μέρα");
-    act({op:"put_expense",e:{...e,cat:e.cat||"other",amount:a,date:d}});if(j)act({op:"del_jar",id:jar});closeForm(); // τα λεφτά φεύγουν μία φορά: από το υπόλοιπο, και ο κουμπαράς παύει να τα κρατά
+    act({op:"put_expense",e:{...e,cat:e.cat||"other",amount:a,date:d}});if(j)act({op:"del_jar",id:jar,bought:true});closeForm(); // τα λεφτά φεύγουν μία φορά: από το υπόλοιπο, και ο κουμπαράς παύει να τα κρατά
     return toast(`${e.note||"Μπήκε"}: μπήκε στα έξοδα`,()=>{act({op:"del_expense",id:e.id});if(j)act({op:"put_jar",e:j})})}
   act({op:"put_expense",e:{...e,cat:e.cat||"other",amount:a,date:e.date||today()}});closeForm()}
 // ---- προγραμματισμένα έξοδα: σου τα θυμίζει, και μπαίνουν όταν πεις ότι πληρώθηκαν ----
@@ -1421,7 +1467,7 @@ function recFromForm(){keepTyped();openRec(null,{name:form.note,amount:num(form.
 // ---- ειδοποιήσεις (καμπανάκι) ----
 // τα νέα κάθε έκδοσης, η πιο πρόσφατη πρώτη
 const NEWS=[
-  {v:"1.7",t:["Προγραμματισμένα έξοδα: γράφεις κάτι που θα πληρώσεις και σου το θυμίζει τη μέρα του","Όταν μαζέψεις έναν στόχο, γίνεται έξοδο με ένα πάτημα και έτοιμα στοιχεία"]},
+  {v:"1.7",t:["Προγραμματισμένα έξοδα: γράφεις κάτι που θα πληρώσεις και σου το θυμίζει τη μέρα του","Όταν μαζέψεις έναν στόχο, γίνεται έξοδο με ένα πάτημα και έτοιμα στοιχεία","Στους στόχους γράφεις τι έβαλες κάθε φορά και βλέπεις πόσα μένουν","Οι οδηγίες είναι πια μέσα στην εφαρμογή"]},
   {v:"1.6",t:["Ειδοποιήσεις στο κινητό με κλειστή εφαρμογή, αν τις ανοίξεις από τις Ρυθμίσεις","Αν παρακολουθείς τον τζόγο, η ανασκόπηση δείχνει πόσα έπαιξες, πόσα χάθηκαν, πόσες μέρες και τη σύγκριση με πριν"]},
   {v:"1.5",t:["Καμπανάκι: πληρωμές, όρια, συνδρομές, ανασκόπηση κάθε 1η του μήνα και τα νέα κάθε έκδοσης","Ορίζεις πότε πληρώνεσαι σε κάθε δουλειά και η εφαρμογή ρωτά αν μπήκαν τα χρήματα","Αμοιβή που αλλάζει από μια ημερομηνία, χωρίς να αλλάζουν οι παλιές μέρες","Η «Δουλειά» ξεκινά με τα σύνολα και δείχνει ποιες πληρωμές εκκρεμούν","Η ετήσια ανασκόπηση δείχνει τι έχεις στ' αλήθεια"]},
   {v:"1.3",t:["Συγχρονισμός κινητού και υπολογιστή με κωδικό ή QR","Το ημερολόγιο ανανεώνεται μόνο του","Επαναλαμβανόμενα έξοδα, swipe, «πίσω» και αναίρεση διαγραφής"]}];
@@ -1518,7 +1564,7 @@ function render(){
   $("#st").textContent=(online?"":"offline · ")+(Q.length?Q.length+" σε αναμονή":"");
   $("#app").innerHTML=V[tab]();
   drawNav();
-  if(tab==="set"&&setPage){const k=setPage.split(":")[0];$("#title").textContent={cats:"Κατηγορίες",cat:(CD&&(CD.find(c=>c.id===setPage.slice(4))||{}).name)||"Κατηγορία",jobs:"Δουλειές",job:"Δουλειά",goals:"Στόχοι",assign:"Αναθέσεις",history:"Ιστορικό",cal:"Ημερολόγιο",recs:"Επαναλαμβανόμενα",sync:"Συγχρονισμός",bet:"Τζόγος"}[k]||"Ρυθμίσεις";$("#bar span").textContent=$("#title").textContent}
+  if(tab==="set"&&setPage){const k=setPage.split(":")[0];$("#title").textContent={cats:"Κατηγορίες",cat:(CD&&(CD.find(c=>c.id===setPage.slice(4))||{}).name)||"Κατηγορία",jobs:"Δουλειές",job:"Δουλειά",goals:"Στόχοι",assign:"Αναθέσεις",history:"Ιστορικό",cal:"Ημερολόγιο",recs:"Επαναλαμβανόμενα",sync:"Συγχρονισμός",bet:"Τζόγος",guide:"Οδηγίες"}[k]||"Ρυθμίσεις";$("#bar span").textContent=$("#title").textContent}
   $("#fab").style.display=(tab==="exp"||tab==="home")?"":"none";window.scrollTo(0,y);
   sessionStorage.wt_tab=tab;drawBell();syncHist();
 }
