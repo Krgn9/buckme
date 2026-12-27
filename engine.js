@@ -4,6 +4,7 @@
 "use strict";
 const WT = (() => {
   const CLOUD = "https://buckme.buckme-app.workers.dev";
+  const WALLET = CLOUD;
   // ---------- αποθήκευση ----------
   const rd = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v } catch (e) { return d } };
   const wr = (k, v) => localStorage.setItem(k, JSON.stringify(v));
@@ -494,6 +495,19 @@ const WT = (() => {
   }
   // ειδοποιήσεις στο κινητό: στέλνονται μόνο ώρες, όχι κείμενα (cloud/worker.js)
   async function push(token, body) { const r = await fetch(CLOUD + "/push", { method: "POST", signal: AbortSignal.timeout(20000), headers: { "content-type": "application/json", authorization: "Bearer " + token }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); if (!r.ok || j.ok === false) throw new Error("HTTP " + (j.status || r.status)); return j }
+  // αγορές από το Wallet: το μυστικό διαβάζει, η διεύθυνση που βγαίνει από αυτό μόνο προσθέτει (cloud/worker.js)
+  const sha = async s => new Uint8Array(await crypto.subtle.digest("SHA-256", te.encode(s))), ub = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+  const wAddress = async secret => [...await sha("buckme wallet address " + secret)].map(x => x.toString(16).padStart(2, "0")).join("").slice(0, 32);
+  const wallet = {
+    address: async secret => WALLET + "/w/" + await wAddress(secret),
+    async call(secret, body) { const r = await fetch(WALLET + "/wallet", { method: "POST", cache: "no-store", signal: AbortSignal.timeout(20000), headers: { "content-type": "application/json", authorization: "Bearer " + secret }, body: JSON.stringify(body) }); if (!r.ok) throw new Error(r.status === 404 ? "missing" : "HTTP " + r.status); return r.json() },
+    async read(secret) {
+      const { rows } = await wallet.call(secret, {}); if (!rows.length) return [];
+      const key = await crypto.subtle.importKey("raw", await sha("buckme wallet key " + await wAddress(secret)), "AES-GCM", false, ["decrypt"]), out = [];
+      for (const r of rows) { const [iv, d] = r.body.split(".").map(ub); try { out.push({ id: r.id, ...JSON.parse(td.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv, additionalData: te.encode(r.id) }, key, d))) }) } catch (e) { console.warn("wallet row", r.id) } }
+      return out;
+    }
+  };
   const keepCopy = () => { try { localStorage.setItem("wt_before_sync", exportAll()) } catch (e) {} };
   const syncedCfg = () => { const c = rd("wt_cfg", {}), o = {}; for (const k of ["ics_url", "all_day_hours", "timezone"]) if (c[k] !== undefined) o[k] = c[k]; return o };
   const everything = () => [{ op: "restore", db: { ...clone(loadData()), cfg: syncedCfg() } }];
@@ -538,5 +552,5 @@ const WT = (() => {
     const { start_date, ...c } = o.cfg || {}; // παλιά αντίγραφα είχαν όριο έναρξης, δεν υπάρχει πια
     wr("wt_db", o.db); wr("wt_cfg", c); enqueue(everything());
   }
-  return { api, applyOps, keepTrash, nextDue, payAt, push, sync: { state: syncState, run: cloudSync, start: startSync, check: checkCode, join: joinSync, stop: stopSync, wipe: wipeSync, readCode }, cfg, setCfg, setIcs, exportAll, importAll, _t: { norm, parseTitle, expand, parseEvents, parseDt, fromLocal, parts, summarize, applyOps, resolveJob, calPlans } };
+  return { api, applyOps, keepTrash, nextDue, payAt, push, wallet, sync: { state: syncState, run: cloudSync, start: startSync, check: checkCode, join: joinSync, stop: stopSync, wipe: wipeSync, readCode }, cfg, setCfg, setIcs, exportAll, importAll, _t: { norm, parseTitle, expand, parseEvents, parseDt, fromLocal, parts, summarize, applyOps, resolveJob, calPlans } };
 })();
