@@ -238,7 +238,7 @@ const WT = (() => {
   function summarize(c, year, text, all) {
     const { shifts, now, tz, pending } = compute(c, year, text, all);
     const jobs = {}, months = {}, places = {}, tot = { hours: 0, earned: 0, shifts: 0, days: new Set(), by_type: {} };
-    const monthly = new Map(), dayEarn = {}, firstDay = {}, payMonths = {}, calDays = {};
+    const monthly = new Map(), dayEarn = {}, dayJobs = {}, firstDay = {}, payMonths = {}, calDays = {};
     const now0 = dayOf(now, tz), labelDay = now0 > `${year}-12-31` ? `${year}-12-31` : now0 < `${year}-01-01` ? `${year}-01-01` : now0; // η αμοιβή που ισχύει (ή ίσχυε τελευταία) εκείνη τη χρονιά
     const dset = s => { const d0 = dayOf(s.start, tz), o = new Set(); for (let i = 0; i < s.ndays; i++) o.add(addDays(d0, i)); return o };
     for (const s of shifts) if (!s.manual) (calDays[dayOf(s.start, tz)] = calDays[dayOf(s.start, tz)] || new Set()).add(s.name);
@@ -246,7 +246,7 @@ const WT = (() => {
       const j = jobs[s.name] = jobs[s.name] || { label: payLabel(s.jcfg, labelDay), type: s.type, hours: 0, earned: 0, shifts: 0, days: new Set(), upcoming: 0, subs: {}, tips: !!s.jcfg.tips };
       if (!s.done) { j.upcoming++; continue }
       const dates = dset(s), sp = parts(s.start, tz);
-      for (const dd of dates) dayEarn[dd] = (dayEarn[dd] || 0) + s.pay / dates.size;
+      for (const dd of dates) { dayEarn[dd] = (dayEarn[dd] || 0) + s.pay / dates.size; const l = dayJobs[dd] = dayJobs[dd] || []; if (!l.includes(s.name)) l.push(s.name) }
       if (s.jcfg.pay === "monthly" && s.venue) { const k = JSON.stringify([s.name, s.venue, sp.m]); if (!(k in firstDay)) firstDay[k] = dayOf(s.start, tz); monthly.set(k, [s.name, s.venue, sp.m]) }
       j.hours += s.hours; j.earned += s.pay; j.shifts++; dates.forEach(d => j.days.add(d));
       const pk = `${sp.y}-${p2(sp.m)}`, pm = payMonths[pk] = payMonths[pk] || {}; pm[s.name] = (pm[s.name] || 0) + s.pay;
@@ -269,7 +269,7 @@ const WT = (() => {
     for (const p of Object.values(places)) p.days = p.days.size;
     tot.days = tot.days.size;
     const pn = parts(now, tz), cal = {}; for (const [k, v] of Object.entries(calDays)) cal[k] = [...v].sort();
-    return { year, updated: `${dateStr(pn)}T${p2(pn.H)}:${p2(pn.M)}:${p2(pn.S)}`, jobs, months, total: tot, places, pending, day_earn: dayEarn, pay_months: payMonths, cal_days: cal };
+    return { year, updated: `${dateStr(pn)}T${p2(pn.H)}:${p2(pn.M)}:${p2(pn.S)}`, jobs, months, total: tot, places, pending, day_earn: dayEarn, day_jobs: dayJobs, pay_months: payMonths, cal_days: cal };
   }
 
   // ---------- ραντεβού που πληρώνονται ----------
@@ -332,7 +332,7 @@ const WT = (() => {
   const upsert = (list, x, sortKeys) => { const r = [...(list || []).filter(y => y.id !== x.id), x]; return sortKeys ? r.sort(byKey(...sortKeys)) : r };
   const splitJob = v => { const i = v.indexOf("|"); return i < 0 ? [v, "", ""] : [v.slice(0, i), "|", v.slice(i + 1)] };
   // ό,τι σβήνεται μένει στο d.trash για το ιστορικό συναλλαγών, και φεύγει από εκεί όταν ξαναγραφτεί (επαναφορά ή αναίρεση)
-  const TRASH = { expense: "expenses", tip: "tips", money: "money", pay: "pays", transfer: "transfers", dep: "deposits", debt: "debts" };
+  const TRASH = { expense: "expenses", tip: "tips", money: "money", pay: "pays", transfer: "transfers", dep: "deposits", pot: "pots", debt: "debts" };
   const bin = (d, k, e, at, jar) => { d.trash = [{ k, at: T(at, 16), e, ...(jar ? { jar } : {}) }, ...(d.trash || []).filter(x => x.k !== k || x.e.id !== e.id)].slice(0, 500) }; // shortcut: οι 500 τελευταίες διαγραφές, αν δεν φτάνουν θέλει δικό του χώρο
   function keepTrash(d, op, live) { // live: τα έξοδα και τα tips του applyOps, που γράφονται στο d μόνο στο τέλος
     const [, act, k] = /^(put|del)_([a-z]+)$/.exec(op.op) || [], list = Object.hasOwn(TRASH, k || "") && TRASH[k]; if (!list) return;
@@ -368,7 +368,7 @@ const WT = (() => {
       else if (t === "del_manual_shift") d.manual_shifts = (d.manual_shifts || []).filter(x => x.id !== op.id);
       else if (t === "set_categories") d.categories = op.cats.map(c => ({ id: T(c.id, 40), name: T(c.name, 40), color: T(c.color, 9), ...(c.parent ? { parent: T(c.parent, 40) } : {}) }));
       else if (t === "checkin") d.checkins = [...new Set([...(d.checkins || []), T(op.date, 10)])].sort();
-      else if (t === "put_mark" || t === "del_mark") { const day = T(op.date, 10), s = new Set((d.marks || []).map(m => m.date)); t === "put_mark" ? s.add(day) : s.delete(day); d.marks = [...s].sort().map(date => ({ date })) }
+      else if (t === "put_mark" || t === "del_mark") { const day = T(op.date, 10), rest = (d.marks || []).filter(m => m.date !== day), at = T(op.at, 16); d.marks = t === "put_mark" ? [...rest, { date: day, ...(at ? { at } : {}) }].sort(byKey("date", "date")) : rest }
       else if (t === "put_money") { const m = { id: T(e.id, 40), date: T(e.date, 10), acc: e.acc === "card" ? "card" : "cash", amount: N2(e.amount), kind: ["set", "in", "out", "borrow", "repay", "income"].includes(e.kind) ? e.kind : "in", note: T(e.note, 200) }; if (m.kind === "income") m.src = T(e.src, 40); d.money = upsert(d.money, m, ["date", "id"]) }
       else if (t === "del_money") d.money = (d.money || []).filter(x => x.id !== op.id);
       else if (t === "put_jar") { const j = { id: T(e.id, 40), name: T(e.name, 60), target: Math.max(0, N2(F(e.target))), cash: Math.max(0, N2(F(e.cash))), card: Math.max(0, N2(F(e.card))), emergency: !!e.emergency, taken: T(e.taken, 10) }; const old = (d.jars || []).some(x => x.id === j.id); d.jars = (d.jars || []).map(x => x.id === j.id ? j : x).concat(old ? [] : [j]) }
@@ -380,6 +380,8 @@ const WT = (() => {
         move(old, -1); move(n, 1);
         d.deposits = (d.deposits || []).filter(x => x.id !== id).concat(n ? [n] : []).sort(byKey("date", "id"));
       }
+      else if (t === "put_pot") d.pots = upsert(d.pots, { id: T(e.id, 40), date: T(e.date, 10), pot: e.pot === "invest" ? "invest" : "aside", acc: e.acc === "card" || e.acc === "cash" ? e.acc : "", amount: N2(F(e.amount)), ...(e.old ? { old: true } : {}) }, ["date", "id"]);
+      else if (t === "del_pot") d.pots = (d.pots || []).filter(x => x.id !== op.id);
       else if (t === "put_pay") d.pays = upsert(d.pays, { id: T(e.id, 100), job: T(e.job, 60), month: T(e.month, 7), expected: N2(F(e.expected)), amount: N2(e.amount), acc: e.acc === "card" ? "card" : "cash", date: T(e.date, 10), wallet: e.wallet !== false, note: T(e.note, 200) }, ["month", "job"]);
       else if (t === "pay_no") (d.paychecks = d.paychecks || {})[T(op.id, 100)] = { n: op.n === 1 ? 1 : 2, next: T(op.next, 10) }; // «όχι ακόμα»: η πρώτη φορά ξαναρωτά, η δεύτερη σωπαίνει
       else if (t === "del_pay") d.pays = (d.pays || []).filter(x => x.id !== op.id);
@@ -433,7 +435,7 @@ const WT = (() => {
   // Όλες οι συσκευές εφαρμόζουν τις ίδιες αλλαγές με την ίδια σειρά, άρα καταλήγουν στα ίδια δεδομένα και δεν χάνεται εγγραφή.
   const emptyDb = () => ({ categories: DEFAULT_CATS.map(([id, name, color]) => ({ id, name, color })), expenses: [], goals: {}, tips: [] });
   const syncState = () => rd("wt_sync", null);
-  const RULES = 10; // αυξάνεται όταν το applyOps μαθαίνει νέα πεδία: οι συσκευές ξαναδιαβάζουν όλο το ιστορικό, γιατί η παλιά έκδοση τα είχε πετάξει
+  const RULES = 12; // αυξάνεται όταν το applyOps μαθαίνει νέα πεδία: οι συσκευές ξαναδιαβάζουν όλο το ιστορικό, γιατί η παλιά έκδοση τα είχε πετάξει
   function enqueue(ops) { const st = syncState(); if (st) { st.pend.push(...ops); wr("wt_sync", st) } }
   function applyAll(d, ops) { for (const op of ops) { try { if (op.op === "restore") d = clone(op.db); else applyOps(d, [op]) } catch (e) { console.warn("sync op", op && op.op, e) } } return d }
   const te = new TextEncoder(), td = new TextDecoder(), A32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
@@ -521,7 +523,7 @@ const WT = (() => {
     const ty = parts(Date.now(), tz).y, payAll = {}; // ο Δεκέμβρης πληρώνεται τον Γενάρη: οι πληρωμές θέλουν πάντα και την προηγούμενη χρονιά
     for (const y of [ty - 1, ty]) { try { Object.assign(payAll, (y === year && work.pay_months ? work : summarize(c, y, text || "", all)).pay_months) } catch (e) {} }
     const J = all.jobs;
-    return { categories: d.categories, expenses: d.expenses, goals: d.goals, work, tips: d.tips || [], assign: all.assign, job_options: options, checkins: d.checkins || [], marks: d.marks || [], money: d.money || [], jars: d.jars || [], transfers: d.transfers || [], sources: d.sources, debts: d.debts || [], quick: d.quick || [], pays: d.pays || [], manual_shifts: all.manual_shifts, recurring: d.recurring || [], planned: [...(d.planned || []), ...calPlans(d, text, tz)].sort(byKey("date", "id")), cal_words: d.cal_words || [], deposits: d.deposits || [], hidden: d.hidden || {}, trash: d.trash || [], paychecks: d.paychecks || {}, pay_all: payAll,
+    return { categories: d.categories, expenses: d.expenses, goals: d.goals, work, tips: d.tips || [], assign: all.assign, job_options: options, checkins: d.checkins || [], marks: d.marks || [], money: d.money || [], jars: d.jars || [], transfers: d.transfers || [], sources: d.sources, debts: d.debts || [], quick: d.quick || [], pays: d.pays || [], manual_shifts: all.manual_shifts, recurring: d.recurring || [], planned: [...(d.planned || []), ...calPlans(d, text, tz)].sort(byKey("date", "id")), cal_words: d.cal_words || [], deposits: d.deposits || [], pots: d.pots || [], hidden: d.hidden || {}, trash: d.trash || [], paychecks: d.paychecks || {}, pay_all: payAll,
       reimb_jobs: Object.keys(J).filter(n => J[n].reimburse), jobs: J, ignore_titles: all.ignore_titles, tip_jobs: Object.keys(J).filter(n => J[n].tips) };
   }
   async function api(path, body) {
