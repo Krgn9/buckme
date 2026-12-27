@@ -22,7 +22,6 @@ nav{position:fixed;left:12px;right:12px;bottom:calc(10px + var(--sab));max-width
 nav button{flex:1;background:none;border-radius:26px;color:var(--mut);font-size:11px;padding:8px 2px}nav button b{display:block;height:26px;margin-bottom:2px}nav button svg{display:block;margin:auto}nav button.on{background:#000a;color:var(--ac)}
 .fab{position:fixed;right:20px;bottom:calc(96px + var(--sab));width:58px;height:58px;border-radius:50%;background:var(--ac);font-size:30px;padding:0;box-shadow:0 4px 16px #0008}
 .modal{position:fixed;inset:0;background:#000b;display:flex;align-items:flex-end;justify-content:center;z-index:9}.sheet{background:var(--card);border-radius:24px 24px 0 0;padding:18px;width:100%;max-width:720px;max-height:92vh;overflow:auto}
-.donut{width:160px;height:160px;border-radius:50%;margin:8px auto;position:relative}.donut::after{content:"";position:absolute;inset:34px;background:var(--card);border-radius:50%}
 .bars{display:flex;align-items:flex-end;gap:5px;height:120px;margin-top:10px}.bars div{flex:1;text-align:center;font-size:10px;color:var(--mut)}.bars i{display:block;background:var(--ac);border-radius:5px 5px 0 0;margin-bottom:3px}
 .top{display:flex;justify-content:space-between;align-items:center}.st{font-size:12px;color:var(--mut)}.err{color:var(--bad)}
 label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
@@ -207,7 +206,15 @@ html,body{overflow-x:clip}
 .note{background:#2c2c2e}.note .mut{margin:4px 0}.note ul{margin:8px 0 0;padding-left:18px;font-size:14px;line-height:1.45;color:#ebebf5cc}.note li{margin:4px 0}.note input{margin:10px 0;font-size:26px;font-weight:700;text-align:center;background:#1c1c1e}.note .row button{flex:1}
 #toast{z-index:46}
 .nw{position:relative;overflow:hidden;touch-action:pan-y}.nw .note{padding-right:46px}.nw .note input,.nw .note .row:last-of-type,.nw .note .row{margin-right:-30px}.nw .note input.amt{width:calc(100% + 30px);max-width:none}.nx{position:absolute;top:2px;right:2px;width:44px;height:44px;padding:0;background:none;color:var(--mut);font-size:15px}
-.row>b,.row>span+b,.li>b{white-space:nowrap}#app .li .t small{white-space:normal}.legend{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin:10px 0 78px;font-size:12px;color:var(--mut)}.legend span{display:flex;align-items:center;gap:5px}.legend i{width:7px;height:7px;border-radius:50%;background:#c07cf0}.legend b{font-size:15px;line-height:1}
+.row>b,.row>span+b,.li>b{white-space:nowrap}#app .li .t small{white-space:normal}.spnav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:10px 0 12px}.spnav b{white-space:nowrap;font-size:26px;font-weight:800;letter-spacing:-.02em;text-align:center}.spnav button{background:none;color:var(--mut);font-size:14px;min-height:44px;padding:4px;text-align:left;white-space:nowrap}.spnav button:last-child{text-align:right}.spnav button:disabled{opacity:.3}
+.spc{touch-action:pan-y}.sptot{display:flex;align-items:center;gap:10px;margin:2px 0 4px}.sptot b{font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:1.15}.spsay{font-size:16px;line-height:1.35;color:#ebebf5cc}.spsay b{color:#fff}
+.spar{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;flex:none;background:#ffffff1f;color:#fff}.spar svg{width:12px;height:12px}.spar.big{width:28px;height:28px;background:#f2f2f7;color:#1c1c1e}.spar.big svg{width:17px;height:17px}
+.spch{position:relative;margin-top:20px;padding-right:54px}.spgrid{position:absolute;left:0;right:0;top:0;height:190px}.spgrid div{position:absolute;left:0;right:54px;border-top:1px solid #ffffff1c}.spgrid .half{border-color:#ffffff0f}.spgrid span{position:absolute;left:100%;margin-left:7px;top:-8px;font-size:11px;line-height:16px;color:var(--mut);white-space:nowrap}
+.spbars{position:relative;display:flex;gap:2px;height:212px}.spbars button{flex:1 1 0;min-width:0;min-height:0;height:212px;padding:0;background:none;border-radius:6px;display:flex;flex-direction:column;align-items:center}.spbars button::before{content:"";flex:1;min-height:0}.spbars button{justify-content:flex-start}.spbars i{display:block;width:min(56%,20px);border-radius:5px 5px 0 0;transform-origin:50% 100%}.spbars.many{gap:1px}.spbars.many i{width:64%;border-radius:2.500px 2.500px 0 0}.spbars span{display:block;height:22px;line-height:24px;font-size:11px;color:var(--mut);white-space:nowrap;overflow:visible;font-weight:400}.spbars button:active{transform:none;background:#ffffff0f}
+.splist{padding:4px 14px}.splist button{display:flex;align-items:center;gap:12px;width:100%;min-height:70px;padding:10px 0;background:none;border-radius:0;text-align:left;color:var(--tx);font-weight:400}.splist button+button{border-top:.5px solid var(--sep)}.splist button:active{transform:none;opacity:.6}.spic{width:46px;height:46px;border-radius:13px;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px;font-weight:800;text-shadow:0 1px 3px #0006}.spic svg{width:26px;height:26px;filter:drop-shadow(0 1px 2px #0005)}
+.spn{flex:1;min-width:0}.spn b,.spv b{display:block;font-size:16px;font-weight:600;overflow-wrap:anywhere}.spn small,.spv small{color:var(--mut);font-size:13px}.spv{text-align:right;white-space:nowrap}.spv small{display:flex;justify-content:flex-end;align-items:center;gap:5px;margin-top:2px}.spgo{color:#636366;font-size:22px}
+@media (max-width:350px){.spnav b{font-size:21px}.sptot b{font-size:29px}}
+.legend{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin:10px 0 78px;font-size:12px;color:var(--mut)}.legend span{display:flex;align-items:center;gap:5px}.legend i{width:7px;height:7px;border-radius:50%;background:#c07cf0}.legend b{font-size:15px;line-height:1}
 .day.worked::after{content:"";position:absolute;bottom:5px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#c07cf0}
 .guide details+details{border-top:.5px solid var(--sep)}.guide summary{list-style:none;cursor:pointer;padding:14px 40px 14px 16px;font-size:16px;font-weight:600;position:relative}.guide summary::-webkit-details-marker{display:none}.guide summary::after{content:"";position:absolute;right:18px;top:50%;width:8px;height:8px;margin-top:-6px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg)}.guide details[open] summary::after{transform:rotate(-135deg);margin-top:-2px}.guide ul{margin:0;padding:0 18px 14px 34px}.guide li{margin:0 0 9px;font-size:15px;line-height:1.45;color:#ebebf5cc}.guide li b{color:var(--tx)}
 @media (max-width:350px){h1{font-size:26px}.sbar{gap:4px}.sbar .pill{padding:8px 9px;font-size:14px}.sbar b{font-size:15px}}
@@ -281,7 +288,7 @@ body{padding-top:calc(max(var(--sat),6px) + 8px + var(--edge))}#bar{padding-top:
 <nav id="nav"></nav>
 <div id="modal"></div>
 <div id="bar"><span></span></div>
-<script src="engine.js?v=26"></script>
+<script src="engine.js?v=27"></script>
 <script>
 "use strict";
 // ---- παράθυρα της εφαρμογής (στη θέση των alert/confirm/prompt του browser) ----
@@ -837,7 +844,6 @@ function assignCards(){
   return h;
 }
 function shiftMonth(d){let y=+month.slice(0,4),m=+month.slice(5)+d;if(m<1){m=12;y--}if(m>12){m=1;y++}month=y+"-"+String(m).padStart(2,"0");render();sync()}
-function monthBar(){return `<div class="row"><button onclick="shiftMonth(-1)">‹</button><b>${MN[+month.slice(5)-1]} ${month.slice(0,4)}</b><button onclick="shiftMonth(1)">›</button></div>`}
 function viewHome(){
   const d=new Date(today()+"T12:00"),np=((S.work&&S.work.pending)||[]).length;
   return `<div class="hdate">${d.toLocaleDateString("el-GR",{weekday:"long",day:"numeric",month:"long"})}</div>`+
@@ -944,7 +950,7 @@ function shiftPeriod(d){
   if(expView==="week"){anchor=addDays(anchor,7*d);month=addDays(monday(anchor),3).slice(0,7);render();sync()}
   else if(expView==="year"){month=(+month.slice(0,4)+d)+month.slice(4);render();sync()}
   else shiftMonth(d)}
-function openMonth(m){month=m;expView="month";render();window.scrollTo(0,0);sync()}
+function openMonth(m){month=m;expView=spView="month";render();window.scrollTo(0,0);sync()}
 function statRow(dates){
   let inc=0,out=0;dates.forEach(d=>{const x=dayNet(d);inc+=x.inc;out+=x.out});
   return `<div class="stats"><div><span>Καθαρό</span><b class="${netClass(inc-out)}">${eur(inc-out)}</b></div><div><span>Έσοδα</span><b>${eur(inc)}</b></div><div><span>Έξοδα</span><b>${eur(out)}</b></div></div>`}
@@ -1313,18 +1319,75 @@ function monthOverview(){
   if(lim.length)h+=`<div class="card">`+lim.map(({c,v,b})=>`<div style="margin-bottom:10px"><div class="row"><span><i class="dot" style="background:${c.color}"></i>${esc(c.name)}</span><span>${eur(v)} / ${eur(b)}</span></div>${bar(v,b,c.color)}</div>`).join("")+`</div>`;
   return h;
 }
+// ---- σύνοψη εξόδων: εβδομάδα, μήνας ή έτος, με σύγκριση στο ίδιο σημείο της προηγούμενης περιόδου ----
+let spView="month",spBy="cat";
+const MGEN=m=>MN[m].replace(/ος$/,"ο").replace(/ς$/,"");
+// η περίοδος που βλέπεις, ή η διπλανή της (off)
+function spPeriod(off=0){
+  if(spView==="week"){const a=addDays(monday(anchor),7*off),b=addDays(a,6),f=d=>+d.slice(8)+"/"+ +d.slice(5,7);return {a,b,title:`${f(a)} – ${f(b)}`,short:f(a),than:off?"την προηγούμενη εβδομάδα":"",dates:[...Array(7)].map((_,i)=>addDays(a,i))}}
+  const n=+month.slice(0,4)*12+ +month.slice(5)-1+(spView==="year"?12:1)*off,y=Math.floor(n/12),m=n%12;
+  if(spView==="year")return {a:y+"-01-01",b:y+"-12-31",title:String(y),short:String(y),than:"το "+y,months:[...Array(12)].map((_,i)=>y+"-"+String(i+1).padStart(2,"0"))};
+  const k=y+"-"+String(m+1).padStart(2,"0");return {a:k+"-01",b:lastOf(k),title:`${MN[m]} ${y}`,short:MN[m].slice(0,3),than:"τον "+MGEN(m),dates:monthDates(k)}}
+const spList=(a,b)=>S.expenses.filter(e=>e.date>=a&&e.date<=b&&e.date<=today()&&counts(e));
+function spData(){const p=spPeriod(),q=spPeriod(-1),now=today(),live=p.a<=now&&p.b>=now;
+  // στη μέση της περιόδου συγκρίνω ως την ίδια μέρα: η 31η γίνεται η τελευταία του προηγούμενου μήνα
+  let end=q.b;if(live)end=spView==="week"?addDays(now,-7):spView==="year"?(d=>d>lastOf(d.slice(0,7))?lastOf(d.slice(0,7)):d)(q.a.slice(0,4)+now.slice(4)):[q.a.slice(0,8)+now.slice(8),q.b].sort()[0];
+  const s=startDay(),can=!!s&&q.a>=s&&p.a<=now,list=spList(p.a,p.b),old=can?spList(q.a,end):[];return {p,q,live,can,list,old,total:sum(list),was:sum(old)}}
+function shiftSp(d){const t=spPeriod(d);if(d>0&&t.a>today())return;
+  if(spView==="week"){anchor=addDays(anchor,7*d);month=addDays(monday(anchor),3).slice(0,7)}else month=t.a.slice(0,7).replace(/-01$/,spView==="year"?month.slice(4):"-01");
+  render();sync();const c=$(".spc");if(c&&!matchMedia("(prefers-reduced-motion:reduce)").matches)c.animate([{opacity:.2,transform:`translateX(${d*60}px)`},{opacity:1,transform:"none"}],{duration:240,easing:"ease-out"})}
+// υπάρχει κάτι να δεις προς τα εκεί; Αλλιώς το swipe στην κάρτα αλλάζει καρτέλα, όπως παντού
+const spCan=d=>d>0?spPeriod(1).a<=today():!!startDay()&&spPeriod(-1).b>=startDay();
+function setSp(v){if(v==="week")anchor=month===today().slice(0,7)?today():month+"-01";spView=v;render()}
+const spArrow=(d,big)=>`<span class="spar ${d>0?"up":"dn"} ${big?"big":""}" aria-label="${d>0?"περισσότερα":"λιγότερα"}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d>0?"M8 13V3M4 7l4-4 4 4":"M8 3v10M4 9l4 4 4-4"}"/></svg></span>`;
+// στρογγυλό βήμα για τον άξονα, ώστε τρεις γραμμές να χωράνε τη μεγαλύτερη μπάρα
+function spStep(max){const r=Math.max(max,3)/3,k=Math.pow(10,Math.floor(Math.log10(r)));return [1,1.5,2,2.5,3,4,5,6,8,10].map(x=>x*k).find(x=>x>=r-1e-9)}
+// δική της ήρεμη παλέτα, όχι τα χρώματα των κατηγοριών: οι 4 μεγαλύτερες κατηγορίες σου και μαζί όλες οι υπόλοιπες.
+// Η σειρά βγαίνει από όλα τα έξοδα, ώστε κάθε κατηγορία να έχει το ίδιο χρώμα σε κάθε περίοδο
+const SPAL=["#adc2de","#ebb23e","#e59a5a","#cb80b6","#a67cdb"];
+function spSlot(id){const m=GC.sl||(GC.sl=(()=>{const t={};S.expenses.forEach(e=>{if(counts(e)){const c=rootOf(e.cat);t[c]=(t[c]||0)+e.amount}});return Object.fromEntries(Object.keys(t).sort((a,b)=>t[b]-t[a]||a.localeCompare(b)).map((c,i)=>[c,Math.min(i,SPAL.length-1)]))})());return m[id]??SPAL.length-1}
+const spColor=e=>SPAL[spSlot(rootOf(e.cat))];
+function spChart(D){const {p,list}=D,keys=p.months||p.dates,at={};
+  list.forEach(e=>{const k=p.months?e.date.slice(0,7):e.date,c=rootOf(e.cat);(at[k]=at[k]||{})[c]=(at[k][c]||0)+e.amount});
+  const sums=keys.map(k=>Object.values(at[k]||{}).reduce((a,b)=>a+b,0)),step=spStep(Math.max(...sums)),top=step*3;
+  // από κάτω προς τα πάνω με τη σειρά της παλέτας. Όσα είναι κάτω από το 9% της μπάρας, ή πέμπτο χρώμα, ενώνονται με το διπλανό τους
+  const paint=k=>{const t=sums[keys.indexOf(k)],v=Array(SPAL.length).fill(0);Object.entries(at[k]).forEach(([c,x])=>v[spSlot(c)]+=x/t*100);let seg=v.map((w,i)=>({i,w})).filter(x=>x.w>0);
+    while(seg.length>1){const m=seg.reduce((a,x)=>x.w<a.w?x:a);if(m.w>=9&&seg.length<=4)break;const n=seg.indexOf(m),to=seg[n-1]&&(!seg[n+1]||seg[n-1].w>=seg[n+1].w)?seg[n-1]:seg[n+1];to.w+=m.w;seg.splice(n,1)}
+    let a=0;return seg.map(({i,w},n)=>{const lo=n?w*.42:0,hi=n<seg.length-1?w*.42:0,s=`${SPAL[i]} ${(a+lo).toFixed(1)}%,${SPAL[i]} ${(a+w-hi).toFixed(1)}%`;a+=w;return s}).join(",")};
+  const lab=(k,i)=>p.months?i%2?"":MN[i].slice(0,3):spView==="week"?DN[i]:i%7===0?i+1:"";
+  return `<div class="spch"><div class="spgrid">${[2.5,1.5,.5].map(n=>`<div class="half" style="bottom:${n/3*100}%"></div>`).join("")}${[3,2,1,0].map(n=>`<div style="bottom:${n/3*100}%"><span>${Math.round(step*n*10)/10>=1000?(step*n).toLocaleString("el-GR",{maximumFractionDigits:0}):shown(Math.round(step*n*10)/10)} €</span></div>`).join("")}</div>
+  <div class="spbars ${keys.length>12?"many":""}">${keys.map((k,i)=>{const v=sums[i],name=p.months?mName(k):dmy(k);return `<button type="button" aria-label="${name}: ${eur(v)}" ${p.months?`onclick="month='${k}';spView='month';render();sync()"`:`onclick="openDay('${k}')"`}${k>(p.months?today().slice(0,7):today())?" disabled":""}><i style="height:${v?Math.max(3,Math.round(v/top*190)):0}px;${v?`background:linear-gradient(to top,${paint(k)})`:""}"></i><span>${lab(k,i)}</span></button>`}).join("")}</div></div>`}
+function spSay({p,q,live,can,total,was}){const s=startDay(),d=Math.round((total-was)*100)/100;
+  if(p.b<s)return `Πριν ξεκινήσεις να γράφεις. Τα έξοδα μετράνε από ${dmy(s)}.`;
+  if(!can)return s?`Δεν έχω ακόμα με τι να το συγκρίνω, γιατί γράφεις από ${dmy(s)}.`:"Γράψε το πρώτο σου έξοδο για να ξεκινήσει η σύνοψη.";
+  if(!d)return live?`Ως τώρα έχεις ξοδέψει όσα ${q.than} την ίδια στιγμή.`:`Ξόδεψες όσα ${q.than}.`;
+  const m=`<b>${eur(Math.abs(d))} ${d>0?"περισσότερα":"λιγότερα"}</b>`;return live?`Ως τώρα έχεις ξοδέψει ${m} από ${q.than} την ίδια στιγμή.`:`Ξόδεψες ${m} από ${q.than}.`}
+// εικονίδιο για τις έτοιμες κατηγορίες, αρχικό γράμμα για όσες έφτιαξες εσύ
+const CATI={food:'<path d="M7 3v7a2.500 2.500 0 0 0 5 0V3M9.500 12.500V21M17 21V3c-2.500 1.500-3 5-3 9h3"/>',out:'<path d="M5 4h14l-7 8zM12 12v8M8 20h8"/>',transport:'<path d="M5 16V8c0-3 2-4 7-4s7 1 7 4v8zM5 11h14M8 16v3M16 16v3M8.500 13.500h.01M15.500 13.500h.01"/>',bills:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>',shop:'<path d="M5 8h14l1 13H4zM9 8V6a3 3 0 0 1 6 0v2"/>',health:'<path d="M12 20S4 15 4 9a4 4 0 0 1 8-1.500A4 4 0 0 1 20 9c0 6-8 11-8 11z"/>',other:'<path d="M4 21V9h6v12M10 21V4h10v17M13 8h4M13 12h4M13 16h4M3 21h18"/>',bet:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.500 8.500h.01M15.500 8.500h.01M12 12h.01M8.500 15.500h.01M15.500 15.500h.01"/>'};
+const spIcon=(id,name,color)=>`<span class="spic" style="background:${color}">${CATI[id]?`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CATI[id]}</svg>`:esc((name||"?").trim().slice(0,1).toUpperCase())}</span>`;
+const spKey=e=>{if(spBy==="cat"){const c=cat(rootOf(e.cat));return {id:c.id,name:c.name,color:spColor(e)}}const s=shopOf(e);return s?{id:"s:"+s.id,name:s.name,color:spColor(e)}:{id:"",name:"Χωρίς μαγαζί",color:"#6f6f78"}};
+function spGroups(D){const by={};D.list.forEach(e=>{const k=spKey(e),x=by[k.id]||(by[k.id]={...k,v:0,n:0,was:0,l:[]});x.v+=e.amount;x.n++;x.l.push(e)});D.old.forEach(e=>{const x=by[spKey(e).id];if(x)x.was+=e.amount});
+  return Object.values(by).sort((a,b)=>(!a.id)-(!b.id)||b.v-a.v)}
+const buys=n=>n===1?"1 αγορά":n+" αγορές";
+let SPG=[];
+function spendCard(){const D=spData(),p=D.p,next=spPeriod(1),d=Math.round((D.total-D.was)*100)/100;SPG=spGroups(D);
+  return `<div class="seg" style="margin-top:4px"><i style="transform:translateX(${VIEWS.indexOf(spView)*100}%)"></i>${[["week","Εβδομάδα"],["month","Μήνας"],["year","Έτος"]].map(([k,l])=>`<button class="${k===spView?"on":""}" onclick="setSp('${k}')">${l}</button>`).join("")}</div>
+  <div class="spnav"><button onclick="shiftSp(-1)" aria-label="Προηγούμενη περίοδος">‹ <span>${D.q.short}</span></button><b>${p.title}</b><button onclick="shiftSp(1)" aria-label="Επόμενη περίοδος" ${next.a>today()?"disabled":""}><span>${next.short}</span> ›</button></div>
+  <div class="card spc"><div class="mut" style="font-size:15px">Σύνολο εξόδων</div><div class="sptot"><b>${eur(D.total)}</b>${D.can&&d?spArrow(d,true):""}</div><div class="spsay">${spSay(D)}</div>${spChart(D)}</div>
+  ${SPG.length?`<div class="seg two"><i style="transform:translateX(${spBy==="cat"?0:100}%)"></i>${[["cat","Ανά κατηγορία"],["shop","Ανά μαγαζί"]].map(([k,l])=>`<button class="${k===spBy?"on":""}" onclick="spBy='${k}';render()">${l}</button>`).join("")}</div>
+  <div class="card splist">${SPG.map((g,i)=>{const c=Math.round((g.v-g.was)*100)/100;return `<button type="button" onclick="openSpend(${i})">${spIcon(spBy==="cat"?g.id:"",g.name,g.color)}<span class="spn"><b>${esc(g.name)}</b><small>${buys(g.n)}</small></span><span class="spv"><b>${eur(g.v)}</b>${D.can&&c?`<small>${spArrow(c)}${eur(Math.abs(c))}</small>`:`<small>${Math.round(g.v/D.total*100)}%</small>`}</span><span class="spgo">›</span></button>`}).join("")}</div>
+  ${D.can?`<div class="hint" style="margin:-4px 14px 14px">Το βελάκι δείχνει τη διαφορά από ${D.q.than}${D.live?" ως την ίδια μέρα":""}.</div>`:""}`:""}`}
+function openSpend(i){const g=SPG[i],T=spPeriod().title,by={};if(!g)return;g.l.forEach(e=>{const s=spBy==="cat"?(rawCat(e.cat).parent?{id:e.cat,name:cat(e.cat).name}:null):{id:rootOf(e.cat),name:cat(rootOf(e.cat)).name};if(s)(by[s.id]=by[s.id]||{n:s.name,v:0}).v+=e.amount});const sub=Object.values(by).sort((a,b)=>b.v-a.v);
+  sheet(`<div class="sbar"><button class="pill" onclick="closeForm()">Κλείσιμο</button><b>${esc(g.name)}</b><span style="width:86px"></span></div><div style="text-align:center;margin:6px 0 16px"><div class="mut">${T}</div><div class="big">${eur(g.v)}</div><div class="mut">${buys(g.n)}</div></div>
+  ${sub.length&&(spBy==="cat"||sub.length>1)?`<div class="cap">${spBy==="cat"?"Υποκατηγορίες":"Κατηγορίες"}</div><div class="list">${sub.map(s=>`<div class="li" style="cursor:default"><span class="t">${esc(s.n)}</span><b>${eur(s.v)}</b></div>`).join("")}</div>`:""}
+  <div class="cap">Αγορές</div><div class="list">${g.l.slice().sort((a,b)=>b.date.localeCompare(a.date)||(b.time||"").localeCompare(a.time||"")).slice(0,200).map(e=>`<div class="li go" onclick="editExp('${esc(e.id)}')"><span class="t">${esc(e.note||cat(e.cat).name)}<small>${dmy(e.date)} · ${PAY[e.pay]||"Μετρητά"}</small></span><b>${eur(e.amount)}</b></div>`).join("")}</div>`)}
 function viewSummary(){
-  const y=month.slice(0,4),by={};mexp(month).forEach(e=>by[rootOf(e.cat)]=(by[rootOf(e.cat)]||0)+e.amount);
-  const tot=Object.values(by).reduce((a,b)=>a+b,0);let acc=0;
-  const stops=Object.entries(by).map(([k,v])=>{const a=acc/tot*100;acc+=v;return `${cat(k).color} ${a}% ${acc/tot*100}%`}).join(",");
-  let h=monthBar()+monthOverview()+`<h2>Εκτός από μετρητά και κάρτα</h2>`+potCards()+`<div class="card"><b>Έξοδα ανά κατηγορία</b><div class="donut" style="background:${tot?`conic-gradient(${stops})`:"var(--card2)"}"></div>`+
-    Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="row"><span><i class="dot" style="background:${cat(k).color}"></i>${esc(cat(k).name)}</span><span>${eur(v)} · ${Math.round(v/tot*100)}%</span></div>${subRows(mexp(month),k)}`).join("")+`</div>`;
+  const y=month.slice(0,4);let h=spendCard();if(spView==="week")return h;
+  if(spView==="month")return h+`<h2>Έσοδα και τι έμεινε</h2>`+monthOverview()+`<h2>Εκτός από μετρητά και κάρτα</h2>`+potCards();
   const ms=[...Array(12)].map((_,i)=>{const m=y+"-"+String(i+1).padStart(2,"0");return {i,s:sum(mexp(m)),e:earned(m).earned}});
-  const mx=Math.max(1,...ms.map(x=>Math.max(x.s,x.e)));
-  h+=`<div class="card"><b>Έτος ${y}: έσοδα <span class="pos">▮</span> / έξοδα <span class="neg">▮</span></b>${since(y)?`<div class="mut">Από ${dmy(startDay())}, που ξεκίνησες</div>`:""}<div class="bars">`+ms.map(x=>`<div><div style="display:flex;gap:2px;align-items:flex-end;height:100px"><i style="flex:1;height:${x.e/mx*100}%;background:var(--ok)"></i><i style="flex:1;height:${x.s/mx*100}%;background:var(--bad)"></i></div>${MN[x.i].slice(0,3)}</div>`).join("")+`</div></div>`;
-  const Y=ms.reduce((a,x)=>[a[0]+x.e,a[1]+x.s],[0,0]);
-  return h+`<div class="card"><div class="row"><span>Σύνολο εσόδων</span><b class="pos">${eur(Y[0])}</b></div><div class="row"><span>Σύνολο εξόδων</span><b class="neg">${eur(Y[1])}</b></div><div class="row"><span>Διαφορά</span><b>${eur(Y[0]-Y[1])}</b></div></div>`;
-}
+  const mx=Math.max(1,...ms.map(x=>Math.max(x.s,x.e))),Y=ms.reduce((a,x)=>[a[0]+x.e,a[1]+x.s],[0,0]);
+  return h+`<h2>Έσοδα και έξοδα</h2><div class="card"><b>${y}: έσοδα <span class="pos">▮</span> / έξοδα <span class="neg">▮</span></b>${since(y)?`<div class="mut">Από ${dmy(startDay())}, που ξεκίνησες</div>`:""}<div class="bars">`+ms.map(x=>`<div><div style="display:flex;gap:2px;align-items:flex-end;height:100px"><i style="flex:1;height:${x.e/mx*100}%;background:var(--ok)"></i><i style="flex:1;height:${x.s/mx*100}%;background:var(--bad)"></i></div>${MN[x.i].slice(0,3)}</div>`).join("")+`</div></div>
+  <div class="card"><div class="row"><span>Σύνολο εσόδων</span><b class="pos">${eur(Y[0])}</b></div><div class="row"><span>Σύνολο εξόδων</span><b class="neg">${eur(Y[1])}</b></div><div class="row"><span>Διαφορά</span><b>${eur(Y[0]-Y[1])}</b></div></div>`}
 function owedCard(){const due=payOwed(),P=receipts().pend,tot=l=>l.reduce((a,r)=>a+r.expected,0),later=tot(P)-tot(due),unset=P.some(r=>!((S.jobs||{})[r.job]||{}).payday),n=due.length;
   return `<div class="card" onclick="${unset?"openSet('jobs')":"$('#pays').scrollIntoView({behavior:'smooth'})"}"><div class="mut">Εκκρεμείς πληρωμές</div><div class="big" ${n?'style="color:var(--warn)"':""}>${n?eur(tot(due)):"Καμία"}</div>${n?`<div class="mut">${esc([...new Set(due.map(r=>r.job))].join(", "))}</div>`:""}${later>.004?`<div class="mut">${n?"και ":""}${eur(later)} που περιμένεις</div>`:""}${unset||!Object.values(S.jobs||{}).some(j=>j.payday)?`<div style="color:#c07cf0;margin-top:6px;font-size:14px">Όρισε πότε πληρώνεσαι ›</div>`:""}</div>`}
 function viewWork(){
@@ -1518,6 +1581,7 @@ const GUIDE=[
   ["Κάτι που θα πληρώσεις αργότερα",["Γράψε το έξοδο με μελλοντική ημερομηνία, ή πάτα <b>Να το πληρώσω άλλη μέρα</b>.","Φαίνεται στην Αρχική, στο «Έχεις να πληρώσεις», και δεν μετράει στα έξοδα.","Τη μέρα του σε ρωτά το καμπανάκι αν το πλήρωσες.","<b>Από το ημερολόγιο:</b> στις Ρυθμίσεις → Δουλειά, στις λέξεις, βάλε π.χ. «κούρεμα» και διάλεξε <b>Γίνεται έξοδο</b>. Τη μέρα του ραντεβού σε ρωτά πόσο πλήρωσες. Αν το μετακινήσεις ή το σβήσεις στο ημερολόγιο, ακολουθεί."]],
   ["Ενοίκιο και συνδρομές",["<b>Ρυθμίσεις → Επαναλαμβανόμενα έξοδα.</b> Βάζεις ποσό, κάθε πότε και ποια μέρα, και μπαίνει μόνο του.","Ακύρωσες τη συνδρομή και μπήκε χρέωση; Πάτα την και διάλεξε <b>Διαγραφή και διακοπή</b>."]],
   ["Δουλειά και πληρωμές",["Το <b>Ρυθμίσεις → Δουλειά</b> δείχνει έσοδα, ώρες και μέρες, συνολικά και ανά δουλειά.","<b>Τι είναι αυτά;</b> Βάρδιες που δεν αναγνωρίστηκαν. Λες μία φορά σε ποια δουλειά ανήκουν.","<b>Προσθήκη μέρας δουλειάς</b> για μεροκάματο με το χέρι.","<b>Η μέρα που δούλεψες δεν είναι έσοδο.</b> Τα μεροκάματα μαζεύονται, και μπαίνουν όλα μαζί σε κάρτα ή μετρητά όταν πεις ότι πληρώθηκες. Στο ημερολόγιο οι μέρες δουλειάς έχουν μια μωβ τελεία.","Στη σελίδα της δουλειάς ορίζεις <b>πότε πληρώνεσαι</b>, και σε ρωτά αν μπήκαν τα χρήματα. Εκεί βάζεις και <b>αλλαγή αμοιβής</b> από μια ημερομηνία, χωρίς να αλλάξουν οι παλιές μέρες.","<b>Βάρδια 1 ώρας που πληρώνεται σαν 4ωρο;</b> Στη σελίδα της δουλειάς, στο «Πληρώνονται τουλάχιστον κάποιες ώρες», βάλε τη λέξη του ημερολογίου (π.χ. transfer) και τις ώρες."]],
+  ["Στατιστικά",["Διάλεξε <b>Εβδομάδα</b>, <b>Μήνας</b> ή <b>Έτος</b>. Με swipe πάνω στην κάρτα, ή με τα βελάκια, αλλάζεις περίοδο.","Κάθε χρώμα στις μπάρες είναι μία από τις μεγαλύτερες κατηγορίες σου, όπως στα εικονίδια της λίστας. Πάτα την για να δεις τη μέρα ή τον μήνα.","Η σύγκριση γίνεται ως την ίδια μέρα της προηγούμενης περιόδου, και μόνο όταν έγραφες ήδη τότε.","Διάλεξε <b>Ανά κατηγορία</b> ή <b>Ανά μαγαζί</b>, και πάτα μια γραμμή για όλες τις αγορές. Μαγαζί είναι η υποκατηγορία που έφτιαξες ή η σημείωση."]],
   ["Στόχοι και κουμπαράς",["<b>Ρυθμίσεις → Στόχοι και όρια:</b> πόσα θες να αποταμιεύεις και να επενδύεις τον μήνα, και πόσα το πολύ να ξοδεύεις.","Κάθε φορά που βάζεις κάτι στην άκρη πάτα <b>Πρόσθεσα</b> στον στόχο. Βλέπεις πόσα μένουν και όλα όσα έβαλες.","Στα <b>Στατιστικά → Κουμπαράς</b> φτιάχνεις στόχο για κάτι συγκεκριμένο, π.χ. PlayStation. Όταν τα μαζέψεις, πάτα <b>Το αγόρασα</b> και μπαίνει στα έξοδα.","Τα λεφτά του κουμπαρά μένουν μέσα στο σύνολό σου. Δεν είναι έξοδο.","<b>Επενδύσεις και Στην άκρη:</b> στα Στατιστικά γράφεις πόσα έχεις ήδη και μεταφέρεις από και προς μετρητά ή κάρτα. Δεν φαίνονται στην Αρχική και δεν μετράνε ως έσοδο ή έξοδο.","<b>Ρυθμίσεις → Ξεκίνησα να γράφω από:</b> από ποια μέρα συγκρίνονται έσοδα και έξοδα. Οι παλιότερες μέρες δουλειάς μένουν ορατές."]],
   ["Καμπανάκι και ειδοποιήσεις",["Το καμπανάκι δείχνει πληρωμές, όρια, συνδρομές και την ανασκόπηση κάθε 1η του μήνα.","Διώχνεις μια ειδοποίηση με <b>✕</b> ή με swipe, και όλες με το <b>Καθάρισμα</b>. Μια πληρωμή που διώχνεις μένει στο «Ρυθμίσεις → Δουλειά» ή στο «Έχεις να πληρώσεις».","Για να χτυπά και το κινητό με κλειστή εφαρμογή: <b>Ρυθμίσεις → Ειδοποιήσεις στο κινητό</b>. Σε iPhone θέλει iOS 16.4 ή νεότερο και το BuckMe στην οθόνη Αφετηρίας."]],
   ["Μετάλλια και ανασκόπηση",["<b>Σερί:</b> την πρώτη φορά που γράφεις κάτι μέσα στη μέρα, η φλόγα ανάβει και το σερί μεγαλώνει. Πάτα τη φλόγα στην Αρχική για να το ξαναδείς. Στις 3, 7, 14, 30, 50 και 100 μέρες (και μετά) βγαίνει και το ορόσημο.","<b>Κατάταξη:</b> μαζεύεις πόντους κάθε εβδομάδα και ανεβαίνεις από Wood μέχρι Diamond. Στην καρτέλα <b>Κατάταξη</b> πάτα το σήμα σου για να δεις πώς τους μαζεύεις και πόσους θες.","<b>Πάγωμα σερί:</b> το παίρνεις σε κάθε νέα κατάταξη. Αν χάσεις μια μέρα, ξοδεύεται μόνο του και το σερί σου μένει.","Τα μετάλλια βγαίνουν από τις συνήθειές σου. Πάτα ένα για να δεις τι θέλει και πόσους πόντους δίνει. Όσα γράφουν <b>Bad</b> αφαιρούν πόντους.","Κάτω από κάθε μετάλλιο που δεν έχεις βλέπεις πόσο κοντά είσαι. Τα περισσότερα μετράνε μέσα σε έναν μήνα. Όσα θέλουν παραπάνω, όπως το The Long Run, συνεχίζουν και όταν αλλάζει ο μήνας.","<b>Platinum:</b> το παίρνεις μία φορά, όταν μαζέψεις 12 διαφορετικά Common, 8 Rare και 3 Legendary, καλά ή Bad, από 6 μήνες.","<b>Ρυθμίσεις → Ιστορικό και ανασκόπηση</b> για κάθε μήνα και χρονιά. Η χρονιά δείχνει τι έχεις στ' αλήθεια, και περίπου πόσα έφυγαν χωρίς να τα γράψεις."]],
@@ -1528,7 +1592,7 @@ const GUIDE=[
 const GUIDE_BET=["Παρακολούθηση τζόγου",["Εμφανίζεται μόνο σε όποιον την ανοίξει από τις <b>Ρυθμίσεις</b>.","Τα πονταρίσματα γράφονται ως έξοδο στην κατηγορία «Τζόγος», και όσα πήρες πίσω ως έσοδο «Κέρδη από τζόγο».","Στο <b>Όριο, στόχος και στοιχεία</b> βάζεις όριο τον μήνα και στόχο 7, 30 ή 90 ημερών. Εκεί βλέπεις πότε και γιατί παίζεις πιο πολύ, και πόσα χάθηκαν."]];
 function guidePage(){return back(null,"Ρυθμίσεις")+`<div class="list guide">${[...GUIDE,...(GB()?[GUIDE_BET]:[])].map(([t,l],i)=>`<details ${i?"":"open"}><summary>${t}</summary><ul>${l.map(x=>`<li>${x}</li>`).join("")}</ul></details>`).join("")}</div>`}
 // -- έκδοση και ενημέρωση --
-const APP_V="2.6";
+const APP_V="2.7";
 function setGamble(on){localStorage.wt_gamble=on?"1":"0";
   if(on&&!S.categories.some(c=>c.id==="bet")){const cats=cloneCats(),i=cats.findIndex(c=>c.id==="other");cats.splice(i<0?cats.length:i,0,{id:"bet",name:"Τζόγος",color:"#f97316"});act({op:"set_categories",cats})} // χωρίς αυτή την κατηγορία δεν υπάρχει τι να παρακολουθήσει
   else render()}
@@ -1838,6 +1902,7 @@ function recFromForm(){keepTyped();openRec(null,{name:form.note,amount:num(form.
 // τα νέα κάθε έκδοσης, η πιο πρόσφατη πρώτη
 const NEWS_ON=false; // κλειστό προς το παρόν, οι ενημερώσεις μπαίνουν μόνες τους. Για να ξαναβγαίνει ειδοποίηση για νέα έκδοση, true
 const NEWS=[
+  {v:"2.7",t:["Στατιστικά: σύνοψη εξόδων ανά εβδομάδα, μήνα ή έτος, με σύγκριση με πριν και λίστα ανά κατηγορία ή μαγαζί"]},
   {v:"2.6",t:["Βάζεις από ποια μέρα ξεκίνησες να γράφεις, και τα σύνολα μετράνε από εκεί","Επενδύσεις και Στην άκρη στα Στατιστικά: δικά τους ποσά, έξω από μετρητά και κάρτα","Κατάταξη από Wood μέχρι Diamond: μαζεύεις πόντους κάθε εβδομάδα και ανεβαίνεις ή πέφτεις","Κάθε νέα κατάταξη αλλάζει χρώμα στη φλόγα και δίνει ένα πάγωμα σερί, που το κρατά αν χάσεις μια μέρα","Κάτω από το ημερολόγιο στα Έξοδα γράφει τι σημαίνει η μωβ τελεία, και η μέρα λέει σε ποια δουλειά ήσουν","Η ανασκόπηση μήνα και χρονιάς δείχνει την κατάταξή σου, πόσα έβαλες στην άκρη και σε ποιο μαγαζί έδωσες τα πιο πολλά σε κάθε κατηγορία","Πιο καθαρή φόρμα για έσοδα, έξοδα και μεταφορές, με κατηγορίες που ανοίγουν σε μία γραμμή","Κάθε μετάλλιο δείχνει πόσο κοντά είσαι, και όσα θέλουν πάνω από έναν μήνα συνεχίζουν την επόμενη 1η","31 νέα μετάλλια και ένα Platinum. Κάθε μετάλλιο δίνει πόντους, και τα Bad αφαιρούν όσο κακά είναι","Νέα καρτέλα Κατάταξη με τα μετάλλια. Η Δουλειά είναι πια πρώτη στις Ρυθμίσεις, μαζί με τις ρυθμίσεις κάθε δουλειάς","Όταν βάζεις λεφτά σε στόχο, τα κέρματα πέφτουν μέσα και η μπάρα γεμίζει. Το «Στην άκρη» έχει γουρουνάκι και οι Επενδύσεις γράφημα που ανεβαίνει","Ορόσημα στο σερί: στις 3, 7, 14, 30 μέρες και μετά, το ημερολόγιο παίρνει φωτιά"]},
   {v:"2.5",t:["Το σερί σου γιορτάζει: η φλόγα ανάβει την πρώτη φορά που γράφεις κάτι κάθε μέρα"]},
   {v:"2.4",t:["Ιστορικό συναλλαγών στις Ρυθμίσεις: όλες οι κινήσεις, και επαναφορά όσων διέγραψες","Η μπάρα «Αναίρεση» φεύγει με swipe προς τα κάτω","Φαίνεται καθαρά ποια υποκατηγορία ή πρόσφατο διάλεξες","Βάρδιες που πληρώνονται σαν περισσότερες ώρες, π.χ. transfer 1 ώρας σαν 4ωρο: στη σελίδα της δουλειάς"]},
@@ -2013,9 +2078,10 @@ let quiet=false,swiping=false,renderLater=false; // quiet: η αλλαγή έγ�
     ending=()=>{ending=null;moving.forEach(a=>a.cancel());if(ghost)ghost.remove();if(c.n)c.n.el.remove();for(const e of [app,top])e.style.willChange="";pill().transition="";if(renderLater)render()};
     const mine=ending;moving[0].onfinish=()=>{if(ending===mine)ending()}}
   app.addEventListener("touchstart",e=>{if(ending)ending();if(s){if(s.on)settle(false,0);s=null;return}if(e.touches.length>1)return;
-    const t=e.touches[0];if(t.clientX<28||t.clientX>innerWidth-28||e.target.closest("input,select,textarea"))return;s={x0:t.clientX,y0:t.clientY,x:0,on:false,h:[[e.timeStamp,t.clientX]]}},{passive:true});
+    const t=e.touches[0];if(t.clientX<28||t.clientX>innerWidth-28||e.target.closest("input,select,textarea"))return;s={sp:!!e.target.closest(".spc"),x0:t.clientX,y0:t.clientY,x:0,on:false,h:[[e.timeStamp,t.clientX]]}},{passive:true});
   app.addEventListener("touchmove",e=>{if(!s)return;const t=e.touches[0],dx=t.clientX-s.x0,dy=t.clientY-s.y0;
-    if(!s.on){if(Math.abs(dy)>8&&Math.abs(dy)>=Math.abs(dx)*.9){s=null;return}if(Math.abs(dx)<9)return;
+    if(!s.on){if(Math.abs(dy)>8&&Math.abs(dy)>=Math.abs(dx)*.9){s=null;return}if(Math.abs(dx)<9)return;if(s.sp&&spCan(dx<0?1:-1)){s=null;return} // η κάρτα εξόδων αλλάζει περίοδο
+
       s.on=swiping=true;s.dir=dx>0?1:-1;s.x0+=s.dir*9;clearTimeout(holdTimer);app.style.willChange=top.style.willChange="transform";pill().transition="none";s.n=neighbour(s.dir)}
     s.h.push([e.timeStamp,t.clientX]);if(s.h.length>6)s.h.shift();let x=t.clientX-s.x0;x=s.dir>0?Math.max(0,x):Math.min(0,x); // μέχρι να αφήσεις, κινείται μόνο προς τη σελίδα που άνοιξε
     s.x=s.n?x:x*.22;cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>s&&s.on&&put(s.x))},{passive:true});
@@ -2037,6 +2103,12 @@ let quiet=false,swiping=false,renderLater=false; // quiet: η αλλαγή έγ�
   nav.addEventListener("click",e=>{if(Date.now()-skip<500){e.stopPropagation();e.preventDefault()}},true);
 })();
 addEventListener("scroll",()=>$("#bar").classList.toggle("show",scrollY>52),{passive:true});
+// swipe πάνω στην κάρτα των εξόδων: άλλη περίοδος, όσο υπάρχει
+(()=>{let s=null;const a=$("#app");a.addEventListener("touchstart",e=>{const c=e.target.closest(".spc"),t=e.touches[0];s=c&&e.touches.length===1&&t.clientX>28&&t.clientX<innerWidth-28?{c,x:t.clientX,y:t.clientY,d:0,on:false}:null},{passive:true});
+  a.addEventListener("touchmove",e=>{if(!s)return;const t=e.touches[0],dx=t.clientX-s.x,dy=t.clientY-s.y;if(!s.on){if(Math.abs(dy)>8&&Math.abs(dy)>=Math.abs(dx)){s=null;return}if(Math.abs(dx)<9)return;if(!spCan(dx<0?1:-1)){s=null;return}s.on=true}
+    s.d=dx;s.c.style.transform=`translateX(${dx*.6}px)`;s.c.style.opacity=Math.max(.35,1-Math.abs(dx)/420)},{passive:true});
+  const up=e=>{if(!s)return;const {c,d,on}=s;s=null;if(!on)return;if(e.type==="touchend"&&Math.abs(d)>56&&spCan(d<0?1:-1))return shiftSp(d<0?1:-1);const f=c.style.transform;c.style.transform=c.style.opacity="";c.animate([{transform:f},{transform:"none"}],{duration:180,easing:"ease-out"})};
+  a.addEventListener("touchend",up);a.addEventListener("touchcancel",up)})();
 document.addEventListener("touchstart",()=>{},{passive:true});  // ενεργοποιεί το «πάτημα» στο iPhone
 // το φύλλο ακολουθεί το δάχτυλο προς τα κάτω και κλείνει
 (()=>{const m=$("#modal");let d=null;

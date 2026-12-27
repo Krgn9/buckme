@@ -1,6 +1,6 @@
 // Cache της σελίδας ώστε να ανοίγει και χωρίς σύνδεση. Τα δεδομένα μένουν στο localStorage της συσκευής.
-const VERSION = "2.6";
-const C = "wt-v86", FILES = ["./", "index.html", "engine.js?v=26", "manifest.json", "icon.svg?v=3", "icon-180.png?v=3", "icon-512.png?v=3", "pig.webp", ...["wood", "bronze", "silver", "gold", "platinum", "diamond"].map(r => `ranks/${r}.webp?v=3`)];
+const VERSION = "2.7";
+const C = "wt-v88", FILES = ["./", "index.html", "engine.js?v=27", "manifest.json", "icon.svg?v=3", "icon-180.png?v=3", "icon-512.png?v=3", "pig.webp", ...["wood", "bronze", "silver", "gold", "platinum", "diamond"].map(r => `ranks/${r}.webp?v=3`)];
 self.addEventListener("install", e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {
