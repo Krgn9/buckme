@@ -193,7 +193,7 @@ html,body{overflow-x:clip}
 #bell,.bell{position:relative;flex:none;width:46px;height:46px;padding:0;border-radius:50%;background:#1c1c1e;border:1px solid #ffffff24;display:flex;align-items:center;justify-content:center;margin-left:10px}.top .st{margin-left:auto}
 #bell i,.bell i{position:absolute;top:-5px;right:-5px;min-width:21px;height:21px;border-radius:11px;padding:0 5px;background:#e5804f;color:#000;font:700 13px/21px -apple-system,system-ui,sans-serif;text-align:center}
 .note{background:#2c2c2e}.note .mut{margin:4px 0}.note ul{margin:8px 0 0;padding-left:18px;font-size:14px;line-height:1.45;color:#ebebf5cc}.note li{margin:4px 0}.note input{margin:10px 0;font-size:26px;font-weight:700;text-align:center;background:#1c1c1e}.note .row button{flex:1}
-#toast{z-index:20}
+#toast{z-index:46}
 .nw{position:relative;overflow:hidden;touch-action:pan-y}.nw .note{padding-right:46px}.nw .note input,.nw .note .row:last-of-type,.nw .note .row{margin-right:-30px}.nw .note input.amt{width:calc(100% + 30px);max-width:none}.nx{position:absolute;top:2px;right:2px;width:44px;height:44px;padding:0;background:none;color:var(--mut);font-size:15px}
 .day.worked::after{content:"";position:absolute;bottom:5px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#c07cf0}
 .guide details+details{border-top:.5px solid var(--sep)}.guide summary{list-style:none;cursor:pointer;padding:14px 40px 14px 16px;font-size:16px;font-weight:600;position:relative}.guide summary::-webkit-details-marker{display:none}.guide summary::after{content:"";position:absolute;right:18px;top:50%;width:8px;height:8px;margin-top:-6px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg)}.guide details[open] summary::after{transform:rotate(-135deg);margin-top:-2px}.guide ul{margin:0;padding:0 18px 14px 34px}.guide li{margin:0 0 9px;font-size:15px;line-height:1.45;color:#ebebf5cc}.guide li b{color:var(--tx)}
@@ -201,6 +201,26 @@ html,body{overflow-x:clip}
 .qr{background:#fff;border-radius:20px;width:min(270px,75vw);margin:6px auto 18px;overflow:hidden}.qr svg{display:block;width:100%;height:auto}
 .scode{flex:1;text-align:center;font:600 17px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.02em;line-height:1.6;-webkit-user-select:all;user-select:all;word-break:break-word}
 #cam{display:block;width:100%;max-height:60vh;object-fit:cover;border-radius:20px;background:#000;margin-bottom:18px}
+/* το σερί μεγάλωσε: η φλόγα ανάβει, ο αριθμός αλλάζει, μετά η εβδομάδα και το κουμπί. Οι κανόνες δείχνουν το τέλος, οι κινήσεις μόνο το πώς φτάνει εκεί */
+#flame{position:fixed;inset:0;z-index:45;background:radial-gradient(circle at 50% 34%,#3a1d06,#0c0a0f 62%);display:flex;flex-direction:column;align-items:center;padding:calc(max(var(--sat),12px) + 20px) 24px calc(var(--sab) + 24px);text-align:center;overflow:hidden;-webkit-user-select:none;user-select:none;animation:fadein .25s}
+#flame .mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;max-width:400px}
+#flame .hero{position:relative;animation:fl-up .55s 1.9s cubic-bezier(.3,1.2,.5,1) backwards}
+#flame svg{display:block;width:132px;height:154px;margin:0 auto;transform-origin:50% 100%;overflow:visible;animation:fl-jump 1.5s .3s ease-in-out backwards,fl-idle 1.6s 2.6s ease-in-out infinite}
+#flame .o{fill:#ff9500;animation:fl-o 1.5s .3s backwards}#flame .in{fill:#ffd60a;animation:fl-in 1.5s .3s backwards}
+#flame .num{display:grid;font-size:104px;font-weight:900;line-height:1.05;letter-spacing:-.04em;color:#ff9f0a;font-variant-numeric:tabular-nums}#flame .num>*{grid-area:1/1;animation:fl-num .5s 1.3s cubic-bezier(.3,1.7,.5,1) backwards}#flame .num .old{color:#4a4a50;opacity:0;animation:fl-old 1.3s .1s backwards}
+#flame .lab{font-size:22px;font-weight:700;color:#ff9f0a;margin-bottom:28px}#flame .week{width:100%;margin:0 0 20px}#flame .week i.on{background:#ff9500;color:#2a1500}#flame .say{font-size:17px;line-height:1.4;min-height:3em;color:#ebebf5cc}#flame .say b{color:#ffb340}
+#flame .lab,#flame .week,#flame .say,#flame button{animation:fl-in-up .45s var(--d,2.1s) cubic-bezier(.22,1.2,.36,1) backwards}#flame .week{--d:2.2s}#flame .say{--d:3.1s}#flame button{--d:3.3s;width:100%;max-width:400px;min-height:52px;border-radius:999px;background:var(--ac);color:#fff;font-size:17px;font-weight:700}
+#flame .week .now i.on{animation:fl-drop .6s 2.7s cubic-bezier(.4,0,.6,1) backwards}
+#flame .sp{position:absolute;left:50%;top:78px;width:9px;height:9px;margin:-4px;border-radius:3px;background:var(--c);opacity:0;animation:fl-sp .9s 1.3s cubic-bezier(.15,.7,.4,1)}
+@keyframes fl-up{from{transform:translateY(110px)}}@keyframes fl-in-up{from{opacity:0;transform:translateY(22px)}}
+@keyframes fl-jump{0%{opacity:0;transform:scale(.5)}18%,34%{opacity:1;transform:none}46%{transform:scale(1.28,.7)}58%{transform:translateY(-70px) scale(.82,1.22)}70%{transform:scale(1.2,.8)}84%{transform:scale(.95,1.07)}}
+@keyframes fl-idle{50%{transform:scale(1.035,.97) rotate(-1.5deg)}}
+@keyframes fl-o{0%,46%{fill:#3f3f46}58%{fill:#ff9500}}@keyframes fl-in{0%,46%{fill:#57575f}58%{fill:#ffd60a}}
+@keyframes fl-num{from{opacity:0;transform:translateY(26px) scale(.5)}}@keyframes fl-old{0%{opacity:0;transform:scale(.6)}16%,88%{opacity:1;transform:none}to{opacity:0;transform:translateY(-20px)}}
+@keyframes fl-drop{0%{opacity:0;transform:translateY(-70px) scale(.7)}55%{opacity:1;transform:scale(1.25,.75)}78%{transform:translateY(-7px)}}
+@keyframes fl-sp{0%{opacity:1;transform:scale(.4)}60%{opacity:1}to{opacity:0;transform:translate(var(--x),var(--y)) rotate(200deg)}}
+@media (max-height:640px){#flame svg{width:92px;height:107px}#flame .num{font-size:76px}#flame .lab{margin-bottom:14px}}
+@media (prefers-reduced-motion:reduce){#flame,#flame *{animation:none!important}}
 @keyframes fadein{from{opacity:0}}@keyframes pop{from{opacity:0;transform:scale(1.12)}}
 /* iPhone: το iOS θολώνει μια ζώνη λίγο πιο κάτω από την ώρα. Τίποτα δεν ξεκινά μέσα σε αυτήν */
 @supports (-webkit-touch-callout:none){:root{--edge:min(var(--sat),30px)}
@@ -215,7 +235,7 @@ body{padding-top:calc(max(var(--sat),6px) + 8px + var(--edge))}#bar{padding-top:
 <nav id="nav"></nav>
 <div id="modal"></div>
 <div id="bar"><span></span></div>
-<script src="engine.js?v=2.4"></script>
+<script src="engine.js?v=2.5"></script>
 <script>
 "use strict";
 // ---- παράθυρα της εφαρμογής (στη θέση των alert/confirm/prompt του browser) ----
@@ -292,7 +312,7 @@ function applyLocal(op){
   else if(op.op==="del_mark")S.marks=(S.marks||[]).filter(m=>m.date!==op.date);
 }
 let cloudTimer;
-function act(op){if(/^del_/.test(op.op))op.at=today()+"T"+new Date().toTimeString().slice(0,5);applyLocal(op);Q.push(op);save();render();sync();clearTimeout(cloudTimer);cloudTimer=setTimeout(cloud,1500)}
+function act(op){if(/^del_/.test(op.op))op.at=today()+"T"+new Date().toTimeString().slice(0,5);const had=wroteToday();applyLocal(op);if(!had&&wroteToday()&&localStorage.wt_streak!==today()){localStorage.wt_streak=today();setTimeout(openFlame,450)}Q.push(op);save();render();sync();clearTimeout(cloudTimer);cloudTimer=setTimeout(cloud,1500)}
 const api=WT.api; // τοπικός «server» (engine.js)
 async function sync(refresh){
   if(busy){if(!refresh)return;while(busy)await new Promise(r=>setTimeout(r,30))} // μια ανανέωση που ζήτησες δεν χάνεται
@@ -741,7 +761,7 @@ let toastTimer;
 function toast(text,undo){
   $("#toast")?.remove();const t=document.createElement("div");t.id="toast";document.body.appendChild(t);const hideIn=ms=>{clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.remove(),ms)};
   t.innerHTML=`<span style="padding:8px 0"></span>${undo?"<button>Αναίρεση</button>":""}`;t.firstChild.textContent=text;
-  if(undo)t.lastChild.onclick=()=>{undo();t.remove()};hideIn(5000);
+  if(undo)t.lastChild.onclick=()=>{undo();t.remove();$("#flame")?.remove()};hideIn(5000);
   // swipe προς τα κάτω: φεύγει αμέσως, χωρίς να περιμένεις
   let y=null,dy=0,at=0;
   t.addEventListener("touchstart",e=>{y=e.touches[0].clientY;dy=0;at=Date.now();clearTimeout(toastTimer)},{passive:true});
@@ -904,10 +924,21 @@ const medalView=(m,sub)=>`<div class="medal ${m.shame?"shame":m.rank?"":"off"}" 
 const grid=list=>`<div class="medals">${list.join("")}</div>`;
 function streakCard(){
   const {cur,best,all}=streaks(),days=[6,5,4,3,2,1,0].map(i=>addDays(today(),-i)),free=betFree();
-  return `<div class="card"><div class="streak"><span class="flame">${ic("flame",30,"#FF9F0A")}</span><div style="flex:1"><div><span class="n">${cur}</span> <span class="mut">${cur===1?"μέρα":"μέρες"} σερί καταγραφής</span></div><div class="mut">καλύτερο: ${best}</div></div></div>
+  return `<div class="card"><div class="streak"><span class="flame" role="button" aria-label="Δες το σερί σου" onclick="event.stopPropagation();openFlame()">${ic("flame",30,"#FF9F0A")}</span><div style="flex:1"><div><span class="n">${cur}</span> <span class="mut">${cur===1?"μέρα":"μέρες"} σερί καταγραφής</span></div><div class="mut">καλύτερο: ${best}</div></div></div>
   <div class="week">${days.map(d=>`<div class="${d===today()?"now":""}" onclick="event.stopPropagation();openDay('${d}')"><i class="${all.has(d)?"on":""}">${all.has(d)?"✓":""}</i>${DN[(new Date(d+"T12:00").getDay()+6)%7]}</div>`).join("")}</div>
   ${GB()?`<div class="betfree">${ic("shield",18,"#30D158")}<span style="flex:1">Μέρες χωρίς τζόγο: <b>${free}</b>${betGoal()&&betClean()<betGoal().days?` · στόχος ${betClean()}/${betGoal().days}`:""}</span><button class="link" onclick="event.stopPropagation();openSet('bet')">Δες</button></div>`:""}</div>`;
 }
+// έγραψες εσύ κάτι σήμερα; Όσα μπαίνουν μόνα τους (rec:) δεν γιορτάζονται
+const wroteToday=()=>S.expenses.some(e=>e.date===today()&&!e.id.startsWith("rec:"))||(S.money||[]).some(m=>m.kind==="income"&&m.date===today())||(S.marks||[]).some(m=>m.date===today());
+function openFlame(){const {cur,best,all}=streaks();if(!cur||$("#flame"))return;const el=document.createElement("div"),d=n=>`<b>${n} ${n===1?"μέρα":"μέρες"}</b>`;el.id="flame";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.setAttribute("aria-label",`${cur} ${cur===1?"μέρα":"μέρες"} σερί`);
+  const say=cur===1?"Η αρχή έγινε. Γράψε κάτι και αύριο για να συνεχίσει.":cur>=best?`Είναι το <b>μεγαλύτερο σερί</b> σου μέχρι τώρα!`:`Το καλύτερό σου είναι ${d(best)}. Θες ${d(best-cur)} ακόμα για να το φτάσεις.`;
+  el.innerHTML=`<div class="mid"><div class="hero">${[...Array(16)].map((_,i)=>{const a=i*Math.PI/8,r=95+i%3*28;return `<i class="sp" style="--x:${Math.round(Math.cos(a)*r)}px;--y:${Math.round(Math.sin(a)*r)}px;--c:${["#ff9500","#ffd60a","#c07cf0"][i%3]}"></i>`}).join("")}
+    <svg viewBox="0 0 120 140" aria-hidden="true"><path class="o" d="M64 4C70 30 108 46 108 88a48 48 0 0 1-96 0c0-22 10-34 18-46 4 8 8 12 14 14C42 34 50 16 64 4z"/><path class="in" d="M62 62c4 14 22 20 22 42a24 24 0 0 1-48 0c0-12 6-18 11-24 2 4 4 6 7 7 0-9 3-18 8-25z"/></svg>
+    <div class="num"><span class="old" aria-hidden="true">${cur-1}</span><span>${cur}</span></div></div><div class="lab">${cur===1?"μέρα":"μέρες"} σερί</div>
+    <div class="week">${[6,5,4,3,2,1,0].map(i=>addDays(today(),-i)).map(d=>`<div class="${d===today()?"now":""}"><i class="${all.has(d)?"on":""}">${all.has(d)?"✓":""}</i>${DN[(new Date(d+"T12:00").getDay()+6)%7]}</div>`).join("")}</div><div class="say">${say}</div></div><button>Συνέχεια</button>`;
+  // ένα πάτημα οπουδήποτε προσπερνά την κίνηση, το κουμπί κλείνει
+  el.onclick=e=>e.target.closest("button")?el.remove():el.getAnimations({subtree:true}).forEach(a=>{if(a.effect.getTiming().iterations!==Infinity)a.finish()});
+  document.body.appendChild(el);el.querySelector("button").focus({preventScroll:true})}
 // ---- achievements: Common / Rare / Legendary (με ποσοστά, όχι μόνο ποσά) ----
 const prevM=k=>addDays(k+"-01",-1).slice(0,7);
 const pct=(a,b)=>b>0?a/b:0;
@@ -1227,7 +1258,7 @@ const GUIDE=[
   ["Δουλειά και πληρωμές",["Η «Δουλειά» δείχνει έσοδα, ώρες και μέρες, συνολικά και ανά δουλειά.","<b>Τι είναι αυτά;</b> Βάρδιες που δεν αναγνωρίστηκαν. Λες μία φορά σε ποια δουλειά ανήκουν.","<b>Προσθήκη μέρας δουλειάς</b> για μεροκάματο με το χέρι.","<b>Η μέρα που δούλεψες δεν είναι έσοδο.</b> Τα μεροκάματα μαζεύονται, και μπαίνουν όλα μαζί σε κάρτα ή μετρητά όταν πεις ότι πληρώθηκες. Στο ημερολόγιο οι μέρες δουλειάς έχουν μια μωβ τελεία.","Στη σελίδα της δουλειάς ορίζεις <b>πότε πληρώνεσαι</b>, και σε ρωτά αν μπήκαν τα χρήματα. Εκεί βάζεις και <b>αλλαγή αμοιβής</b> από μια ημερομηνία, χωρίς να αλλάξουν οι παλιές μέρες.","<b>Βάρδια 1 ώρας που πληρώνεται σαν 4ωρο;</b> Στη σελίδα της δουλειάς, στο «Πληρώνονται τουλάχιστον κάποιες ώρες», βάλε τη λέξη του ημερολογίου (π.χ. transfer) και τις ώρες."]],
   ["Στόχοι και κουμπαράς",["<b>Ρυθμίσεις → Στόχοι και όρια:</b> πόσα θες να αποταμιεύεις και να επενδύεις τον μήνα, και πόσα το πολύ να ξοδεύεις.","Κάθε φορά που βάζεις κάτι στην άκρη πάτα <b>Πρόσθεσα</b> στον στόχο. Βλέπεις πόσα μένουν και όλα όσα έβαλες.","Στα <b>Στατιστικά → Κουμπαράς</b> φτιάχνεις στόχο για κάτι συγκεκριμένο, π.χ. PlayStation. Όταν τα μαζέψεις, πάτα <b>Το αγόρασα</b> και μπαίνει στα έξοδα.","Τα λεφτά του κουμπαρά μένουν μέσα στο σύνολό σου. Δεν είναι έξοδο."]],
   ["Καμπανάκι και ειδοποιήσεις",["Το καμπανάκι δείχνει πληρωμές, όρια, συνδρομές και την ανασκόπηση κάθε 1η του μήνα.","Διώχνεις μια ειδοποίηση με <b>✕</b> ή με swipe, και όλες με το <b>Καθάρισμα</b>. Μια πληρωμή που διώχνεις μένει στη «Δουλειά» ή στο «Έχεις να πληρώσεις».","Για να χτυπά και το κινητό με κλειστή εφαρμογή: <b>Ρυθμίσεις → Ειδοποιήσεις στο κινητό</b>. Σε iPhone θέλει iOS 16.4 ή νεότερο και το BuckMe στην οθόνη Αφετηρίας."]],
-  ["Μετάλλια και ανασκόπηση",["Τα μετάλλια βγαίνουν από τις συνήθειές σου. Πάτα ένα για να δεις τι θέλει.","<b>Ρυθμίσεις → Ιστορικό και ανασκόπηση</b> για κάθε μήνα και χρονιά. Η χρονιά δείχνει τι έχεις στ' αλήθεια, και περίπου πόσα έφυγαν χωρίς να τα γράψεις."]],
+  ["Μετάλλια και ανασκόπηση",["<b>Σερί:</b> την πρώτη φορά που γράφεις κάτι μέσα στη μέρα, η φλόγα ανάβει και το σερί μεγαλώνει. Πάτα τη φλόγα στην Αρχική για να το ξαναδείς.","Τα μετάλλια βγαίνουν από τις συνήθειές σου. Πάτα ένα για να δεις τι θέλει.","<b>Ρυθμίσεις → Ιστορικό και ανασκόπηση</b> για κάθε μήνα και χρονιά. Η χρονιά δείχνει τι έχεις στ' αλήθεια, και περίπου πόσα έφυγαν χωρίς να τα γράψεις."]],
   ["Κινητό και υπολογιστής μαζί",["<b>Ρυθμίσεις → Συγχρονισμός → Ενεργοποίηση</b> στη συσκευή με τα σωστά δεδομένα.","Στην άλλη συσκευή σκανάρεις το QR ή γράφεις τον κωδικό.","Κράτα τον κωδικό κάπου ασφαλή. Όποιος τον έχει βλέπει τα δεδομένα σου, και αν χαθεί δεν βρίσκεται."]],
   ["Αντίγραφο και ενημερώσεις",["Χωρίς συγχρονισμό, τα δεδομένα υπάρχουν μόνο σε αυτή τη συσκευή. <b>Ρυθμίσεις → Ημερολόγιο → Κατέβασμα αντιγράφου</b> για να τα κρατήσεις.","Οι νέες εκδόσεις μπαίνουν μόνες τους όταν ανοίγεις την εφαρμογή με σύνδεση."]],
   ["Κινήσεις",["Σύρε δεξιά ή αριστερά για να αλλάξεις καρτέλα.","Πάτα ξανά την ίδια καρτέλα για να πας πάνω πάνω.","Το «πίσω» του κινητού πάει ένα βήμα πίσω."]],
@@ -1235,7 +1266,7 @@ const GUIDE=[
 const GUIDE_BET=["Παρακολούθηση τζόγου",["Εμφανίζεται μόνο σε όποιον την ανοίξει από τις <b>Ρυθμίσεις</b>.","Τα πονταρίσματα γράφονται ως έξοδο στην κατηγορία «Τζόγος», και όσα πήρες πίσω ως έσοδο «Κέρδη από τζόγο».","Στο <b>Όριο, στόχος και στοιχεία</b> βάζεις όριο τον μήνα και στόχο 7, 30 ή 90 ημερών. Εκεί βλέπεις πότε και γιατί παίζεις πιο πολύ, και πόσα χάθηκαν."]];
 function guidePage(){return back(null,"Ρυθμίσεις")+`<div class="list guide">${[...GUIDE,...(GB()?[GUIDE_BET]:[])].map(([t,l],i)=>`<details ${i?"":"open"}><summary>${t}</summary><ul>${l.map(x=>`<li>${x}</li>`).join("")}</ul></details>`).join("")}</div>`}
 // -- έκδοση και ενημέρωση --
-const APP_V="2.4";
+const APP_V="2.5";
 function setGamble(on){localStorage.wt_gamble=on?"1":"0";
   if(on&&!S.categories.some(c=>c.id==="bet")){const cats=cloneCats(),i=cats.findIndex(c=>c.id==="other");cats.splice(i<0?cats.length:i,0,{id:"bet",name:"Τζόγος",color:"#f97316"});act({op:"set_categories",cats})} // χωρίς αυτή την κατηγορία δεν υπάρχει τι να παρακολουθήσει
   else render()}
@@ -1539,6 +1570,7 @@ function recFromForm(){keepTyped();openRec(null,{name:form.note,amount:num(form.
 // τα νέα κάθε έκδοσης, η πιο πρόσφατη πρώτη
 const NEWS_ON=false; // κλειστό προς το παρόν, οι ενημερώσεις μπαίνουν μόνες τους. Για να ξαναβγαίνει ειδοποίηση για νέα έκδοση, true
 const NEWS=[
+  {v:"2.5",t:["Το σερί σου γιορτάζει: η φλόγα ανάβει την πρώτη φορά που γράφεις κάτι κάθε μέρα"]},
   {v:"2.4",t:["Ιστορικό συναλλαγών στις Ρυθμίσεις: όλες οι κινήσεις, και επαναφορά όσων διέγραψες","Η μπάρα «Αναίρεση» φεύγει με swipe προς τα κάτω","Φαίνεται καθαρά ποια υποκατηγορία ή πρόσφατο διάλεξες","Βάρδιες που πληρώνονται σαν περισσότερες ώρες, π.χ. transfer 1 ώρας σαν 4ωρο: στη σελίδα της δουλειάς"]},
   {v:"2.2",t:["Ραντεβού από το ημερολόγιο γίνονται έξοδο, π.χ. κούρεμα: Ρυθμίσεις, Δουλειές, λέξεις ημερολογίου","Ο αριθμός στο εικονίδιο και πιο καθαρές ειδοποιήσεις στο κινητό"]},
   {v:"2.1",t:["Πιο ομαλό swipe: η διπλανή σελίδα μπαίνει μαζί με το δάχτυλό σου","Διώχνεις ειδοποιήσεις με ✕, με swipe ή όλες μαζί με το «Καθάρισμα»","Από το καμπανάκι ανοίγεις και τις ειδοποιήσεις στο κινητό"]},
@@ -1672,13 +1704,13 @@ function go(k){
 // ---- «πίσω» του κινητού: παράθυρο, υποσελίδα, Ρυθμίσεις, Αρχική και μόνο μετά έξοδος ----
 // κάθε επίπεδο που ανοίγει έχει τη δική του εγγραφή στο ιστορικό του browser
 const parentPage=p=>p.startsWith("cat:")?"cats":p.startsWith("job:")?"jobs":null;
-const depth=()=>(tab!=="home")+(setPage?(parentPage(setPage)?2:1):0)+!!$("#modal").firstChild+!!$("#story")+!!$("#warn")+!!$("#dlg");
+const depth=()=>(tab!=="home")+(setPage?(parentPage(setPage)?2:1):0)+!!$("#modal").firstChild+!!$("#story")+!!$("#warn")+!!$("#dlg")+!!$("#flame");
 let histTimer=0,histBusy=false;
 function syncHist(){clearTimeout(histTimer);histTimer=setTimeout(()=>{if(histBusy)return;
   let cur=(history.state&&history.state.d)||0;const d=depth();
   if(d<cur){histBusy=true;history.go(d-cur)}else while(cur<d)history.pushState({d:++cur},"")},0)}
 function stepBack(){
-  if($("#dlg"))closeDlg();else if($("#warn"))$("#warn").remove();else if($("#story"))closeStory();else if($("#modal").firstChild)closeForm();
+  if($("#flame"))$("#flame").remove();else if($("#dlg"))closeDlg();else if($("#warn"))$("#warn").remove();else if($("#story"))closeStory();else if($("#modal").firstChild)closeForm();
   else if(setPage)openSet(parentPage(setPage));else go("home")}
 addEventListener("popstate",e=>{
   if(histBusy){histBusy=false;return syncHist()}
