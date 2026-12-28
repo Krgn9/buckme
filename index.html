@@ -90,7 +90,7 @@ nav button.on{background:none;color:var(--ac)}nav button:active{transform:scale(
 .day{height:auto;aspect-ratio:1/1;min-width:0;border-radius:12px}.day b{font-size:13px;margin-top:9px}
 /* ρυθμίσεις: λίστες όπως στο iPhone */
 .list{background:var(--card);border-radius:14px;margin:0 0 22px;overflow:hidden}
-.li{display:flex;align-items:center;gap:12px;min-height:50px;padding:6px 14px;position:relative;cursor:pointer}
+.li{display:flex;align-items:center;gap:12px;min-height:50px;padding:6px 14px;position:relative;cursor:pointer}.li[hidden]{display:none}
 .li+.li::before{content:"";position:absolute;top:0;left:14px;right:0;border-top:.5px solid var(--sep)}
 .li:active{background:#2c2c2e}.li .t{flex:1;min-width:0}.li .t small{display:block;color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .li .v{color:var(--mut);white-space:nowrap}.li.go::after{content:"›";color:#636366;font-size:22px}
@@ -427,22 +427,43 @@ function walletCard(){const w=wallet(),jar=inJars(),has=(S.money||[]).length;
   <div class="split">${[["Μετρητά","cash"],["Κάρτα","card"]].map(([l,k])=>{const kept=(S.jars||[]).reduce((a,j)=>a+j[k],0);return `<div><span>${l}</span><b class="${w[k]<0?"neg":""}">${eur(w[k])}</b>${kept?`<span>διαθέσιμα ${eur(w[k]-kept)}</span>`:""}</div>`}).join("")}</div>
   ${jar?`<div class="mut">Στον κουμπαρά ${eur(jar)} · ελεύθερα ${eur(w.total-jar)}</div>`:""}${has?"":`<div class="mut" style="color:var(--warn)">Πάτα εδώ και γράψε πόσα έχεις τώρα.</div>`}</div>`}
 let walletMode="set";
+// διόρθωση ποσού: την πρώτη φορά είναι απλώς το αρχικό ποσό. Μετά, λιγότερα = έξοδο που δεν θυμάσαι, περισσότερα = σκέτη διόρθωση (όχι έσοδο),
+// και ό,τι λείπει από το ένα αλλά περισσεύει στο άλλο = μεταφορά που δεν γράφτηκε
+const FORGOT="Δεν θυμάμαι",forgot=e=>plain((e.note||"").trim())===plain(FORGOT);
+function fixPlan(){const w=wallet(),d={},p={set:[],out:[],move:null},r=x=>Math.round(x*100)/100;
+  for(const acc of ["cash","card"]){const v=signedNum($("#w_"+acc).value);if(isNaN(v))continue;const diff=r(v-w[acc]);
+    if(!(S.money||[]).some(m=>m.kind==="set"&&m.acc===acc))p.set.push([acc,diff]);else if(diff)d[acc]=diff}
+  if(d.cash*d.card<0){const src=d.cash<0?"cash":"card",dst=src==="cash"?"card":"cash",a=Math.min(-d[src],d[dst]);p.move={src,amount:a};d[src]=r(d[src]+a);d[dst]=r(d[dst]-a)}
+  for(const acc in d)if(d[acc]<0)p.out.push([acc,-d[acc]]);else if(d[acc]>0)p.set.push([acc,d[acc]]);
+  return p}
+const FIXHINT="Γράψε όσα έχεις πραγματικά τώρα. Αν είναι λιγότερα, η διαφορά μπαίνει στα έξοδα.";
+function fixHint(){const p=fixPlan(),n=a=>a==="card"?"κάρτα":"μετρητά",at=a=>a==="card"?"στην κάρτα":"στα μετρητά",keep=$("#w_exp").checked,later=a=>(S.money||[]).some(m=>m.kind==="set"&&m.acc===a);
+  $("#w_exprow").hidden=!p.out.length;
+  const t=[p.move&&`Μεταφορά ${eur(p.move.amount)} από ${n(p.move.src)} σε ${n(p.move.src==="cash"?"card":"cash")}.`,
+    ...p.out.map(([a,x])=>keep?`Θα μπει έξοδο ${eur(x)} από ${n(a)}, στην κατηγορία «${cat("other").name}».`:`${eur(x)} λιγότερα ${at(a)}, χωρίς να μπουν στα έξοδα.`),
+    ...p.set.filter(([a,x])=>x&&later(a)).map(([a,x])=>`${eur(x)} περισσότερα ${at(a)}. Δεν μετράνε ως έσοδο.`)].filter(Boolean);
+  $("#w_hint").textContent=t.join(" ")||FIXHINT}
 function openWallet(mode){walletMode="set";const w=wallet();
   const modes={set:"Έχω τώρα"};
   const field=(id,l,ph)=>`<div class="li field"><label>${l}</label><input id="${id}" class="amt" type="text" inputmode="decimal" autocomplete="off" placeholder="${ph}" oninput="walletOk()"></div>`;
   const hist=(S.money||[]).filter(m=>m.kind!=="income").slice().reverse().slice(0,8);
   const due=walletMode==="in"?payRows().filter(r=>!r.paid):[];
   sheet(sheetBar("Πορτοφόλι","saveWallet()")+`<div class="list"><div class="li act" onclick="openIncome()">＋ Πήρα χρήματα (έσοδο)</div><div class="li act" onclick="openMove()">⇄ Μεταφορά μετρητά ↔ κάρτα</div></div><div class="cap">Διόρθωση υπολοίπου</div>`+
-  (walletMode==="set"?`<div class="list">${field("w_cash","Μετρητά",shown(w.cash))}${field("w_card","Κάρτα",shown(w.card))}</div><div class="hint">Γράψε όσα έχεις πραγματικά τώρα. Όσα χρωστάς γράψ' τα ξεχωριστά στο «Χρωστάω».</div>`
+  (walletMode==="set"?`<div class="list">${field("w_cash","Μετρητά",shown(w.cash))}${field("w_card","Κάρτα",shown(w.card))}<div class="li" id="w_exprow" hidden><span class="t">Να μπει στα έξοδα<small>Κλείσ' το αν το παλιό ποσό ήταν λάθος</small></span><input type="checkbox" id="w_exp" checked onchange="fixHint()"></div></div><div class="hint" id="w_hint" aria-live="polite">${FIXHINT}</div><div class="hint">Όσα χρωστάς γράψ' τα ξεχωριστά στο «Χρωστάω».</div>`
    :`<div class="list">${field("w_amt","Ποσό (€)","0")}${pad("w_amt")}<div class="li field"><label>Πού</label><select id="w_acc"><option value="cash">Μετρητά</option><option value="card">Κάρτα</option></select></div><div class="li field"><label>Σημείωση</label><input id="w_note" placeholder="${walletMode==="in"?"π.χ. δώρο":walletMode==="borrow"?"από ποιον":"προαιρετικό"}"></div></div>`)+
   (due.length?`<div class="cap">Είναι μισθός; Πάτα εδώ</div><div class="list">${due.map(r=>`<div class="li go" onclick="openPay('${esc(r.id)}')"><span class="t">${esc(r.job)}<small>${mName(r.month)}</small></span><span class="v">${eur(r.expected)}</span></div>`).join("")}</div>`:"")+
   (hist.length?`<div class="cap">Τελευταίες κινήσεις</div><div class="list">${hist.map(m=>`<div class="li" onclick="delMoney('${esc(m.id)}')"><span class="t">${esc(m.note||{set:"Διόρθωση υπολοίπου",in:"Πήρα",out:"Έβγαλα",borrow:"Δανείστηκα",repay:"Ξεπλήρωσα"}[m.kind])}<small>${m.date.split("-").reverse().join("/")} · ${m.acc==="card"?"κάρτα":"μετρητά"}</small></span><b class="${m.amount<0?"neg":"pos"}">${signed(m.amount)}€</b></div>`).join("")}</div>`:""));
 }
 const signedNum=v=>{const t=String(v).trim().replace(/^\+/,"").replace("−","-"),neg=t.startsWith("-"),n=num(neg?t.slice(1):t);return neg?-n:n};
-function walletOk(){const ok=walletMode==="set"?!isNaN(signedNum($("#w_cash").value))||!isNaN(signedNum($("#w_card").value)):num($("#w_amt").value)>0;$("#s_save").disabled=!ok}
+function walletOk(){const ok=walletMode==="set"?!isNaN(signedNum($("#w_cash").value))||!isNaN(signedNum($("#w_card").value)):num($("#w_amt").value)>0;$("#s_save").disabled=!ok;if(walletMode==="set")fixHint()}
 function saveWallet(){
-  if(walletMode==="set"){const w=wallet();for(const acc of ["cash","card"]){const v=signedNum($("#w_"+acc).value);if(isNaN(v))continue;const diff=Math.round((v-w[acc])*100)/100;
-      if(diff||!(S.money||[]).length)act({op:"put_money",e:{id:uid(),date:today(),acc,amount:diff,kind:"set",note:""}})}}
+  if(walletMode==="set"){const p=fixPlan(),spent=$("#w_exp").checked,undo=[],date=today(),put=(what,e)=>{e={id:uid(),date,...e};act({op:"put_"+what,e});undo.push({op:"del_"+what,id:e.id,undo:true})};
+    if(p.move)put("transfer",p.move);
+    for(const [acc,x] of p.set)put("money",{acc,amount:x,kind:"set",note:""});
+    for(const [acc,x] of p.out)spent?put("expense",{amount:x,cat:"other",note:FORGOT,pay:acc,time:new Date().toTimeString().slice(0,5),reimb_job:""}):put("money",{acc,amount:-x,kind:"set",note:""});
+    closeForm();const out=spent?p.out.reduce((a,x)=>a+x[1],0):0;
+    if(undo.length)toast(out?`Μπήκε έξοδο ${eur(out)}`:p.move?"Μπήκε η μεταφορά":"Το ποσό διορθώθηκε",()=>undo.forEach(act));
+    return}
   else{const a=num($("#w_amt").value);if(!(a>0))return;act({op:"put_money",e:{id:uid(),date:today(),acc:$("#w_acc").value,amount:walletMode==="out"?-a:a,kind:walletMode,note:$("#w_note").value}})}
   closeForm()}
 async function delMoney(id){if(await ask("Διαγραφή αυτής της κίνησης;")){act({op:"del_money",id});closeForm()}}
@@ -708,7 +729,7 @@ function reality(y,inc,out){const end=y===today().slice(0,4)?today():y+"-12-31",
   const moved=(S.debts||[]).reduce((a,q)=>a+(q.into&&inY(q.date)&&counts(q)?q.total:0)-(q.pays||[]).filter(x=>x.acc&&inY(x.date)&&counts(x)).reduce((s,x)=>s+x.amount,0),0)+sum((S.money||[]).filter(m=>["out","borrow","repay"].includes(m.kind)&&inY(m.date)&&counts(m)))-sum((S.pots||[]).filter(x=>x.acc&&inY(x.date)&&counts(x)));
   return {have,cash:bal("cash"),card:bal("card"),jars:end===today()?inJars():0,owed,lost:Math.max(0,Math.round((known?-sum(sets.filter(m=>inY(m.date)&&!begin.includes(m))):inc+moved-out-have)*100)/100)}}
 // μαγαζί: η υποκατηγορία που έφτιαξες εσύ (id από το uid), αλλιώς η σημείωση. Το plain ενώνει κεφαλαία, τόνους, greeklish και κενά
-function shopOf(e){const c=rawCat(e.cat),n=c.parent&&/^[0-9a-z]{13}$/.test(c.id)?c.name:(e.note||"").trim();return n&&{id:plain(n).replace(/ /g,""),name:n}}
+function shopOf(e){if(forgot(e))return "";const c=rawCat(e.cat),n=c.parent&&/^[0-9a-z]{13}$/.test(c.id)?c.name:(e.note||"").trim();return n&&{id:plain(n).replace(/ /g,""),name:n}}
 function periodStats(p){
   const year=p.length===4,keys=histMonths().filter(k=>k.startsWith(p)).sort(),ex=mexp(p),out=sum(ex);
   const inc=keys.reduce((a,k)=>a+monthMoney(k).inc,0),w=workFor(p.slice(0,4))||{};
@@ -1577,7 +1598,7 @@ const GUIDE=[
   ["Ξεκίνα από εδώ",["<b>Ρυθμίσεις → Δουλειά → Νέα δουλειά.</b> Βάλε όνομα, πώς πληρώνεσαι και ποσό.","Στις <b>Λέξεις στο ημερολόγιο</b> γράψε λέξεις από τους τίτλους των βαρδιών σου, με κόμμα. Δεν πειράζουν τόνοι, κεφαλαία ή greeklish.","<b>Ρυθμίσεις → Ημερολόγιο.</b> Βάλε τον σύνδεσμο του ημερολογίου σου. Αν δεν έχεις, γράφεις τις μέρες με το χέρι στο <b>Ρυθμίσεις → Δουλειά</b>.","Στην <b>Αρχική</b> πάτα το «Σύνολο» και γράψε πόσα μετρητά και πόσα στην κάρτα έχεις τώρα."]],
   ["Ημερολόγιο σε iPhone",["Εφαρμογή <b>Ημερολόγιο → Ημερολόγια</b> (κάτω).","Πάτα το <b>ⓘ</b> δίπλα στο ημερολόγιο με τις βάρδιες. Πρέπει να είναι στο iCloud.","Άνοιξε το <b>Δημόσιο ημερολόγιο</b> και πάτα <b>Κοινή χρήση συνδέσμου → Αντιγραφή</b>.","Εδώ: <b>Ρυθμίσεις → Ημερολόγιο → Σύνδεσμος</b>, επικόλληση και Αποθήκευση. Μετά ανανεώνεται μόνο του."]],
   ["Ημερολόγιο σε Android",["Οι βάρδιες πρέπει να είναι στο <b>Google Ημερολόγιο</b>.","Άνοιξε το <b>calendar.google.com</b> σε υπολογιστή, ή στο Chrome με «Ιστότοπος για υπολογιστές».","<b>Ρυθμίσεις</b>, διάλεξε το ημερολόγιό σου, και στο «Ενσωμάτωση ημερολογίου» αντίγραψε τη <b>Μυστική διεύθυνση σε μορφή iCal</b>.","Εδώ: <b>Ρυθμίσεις → Ημερολόγιο → Σύνδεσμος</b>, επικόλληση και Αποθήκευση. Μην δίνεις τον σύνδεσμο πουθενά."]],
-  ["Έξοδα και έσοδα",["Το <b>＋</b> γράφει έξοδο, έσοδο ή μεταφορά από κάρτα σε μετρητά.","Πάτα ένα έξοδο για να το αλλάξεις ή να το σβήσεις. Μετά τη διαγραφή έχεις 5 δευτερόλεπτα για <b>Αναίρεση</b>. Αν σε ενοχλεί η μπάρα, σύρε τη προς τα κάτω.","<b>Ρυθμίσεις → Ιστορικό συναλλαγών:</b> όλες οι κινήσεις μαζί. Όσες διέγραψες είναι κι αυτές εκεί, με <b>Επαναφορά</b>.","Αγόρασες κάτι συχνά; Κάν' το <b>γρήγορο κουμπί</b> στην Αρχική.","Για μεταφορικά που θα σου δώσουν πίσω, άνοιξε το <b>Επιστρέφεται από τη δουλειά</b>."]],
+  ["Έξοδα και έσοδα",["<b>Έχεις λιγότερα από όσα γράφει;</b> Πάτα το <b>Σύνολο</b> στην Αρχική και γράψε πόσα έχεις τώρα. Η διαφορά μπαίνει έξοδο στο «Άλλο», με όνομα «Δεν θυμάμαι». Αν θυμηθείς τι ήταν, πάτα το και άλλαξέ το.","Το <b>＋</b> γράφει έξοδο, έσοδο ή μεταφορά από κάρτα σε μετρητά.","Πάτα ένα έξοδο για να το αλλάξεις ή να το σβήσεις. Μετά τη διαγραφή έχεις 5 δευτερόλεπτα για <b>Αναίρεση</b>. Αν σε ενοχλεί η μπάρα, σύρε τη προς τα κάτω.","<b>Ρυθμίσεις → Ιστορικό συναλλαγών:</b> όλες οι κινήσεις μαζί. Όσες διέγραψες είναι κι αυτές εκεί, με <b>Επαναφορά</b>.","Αγόρασες κάτι συχνά; Κάν' το <b>γρήγορο κουμπί</b> στην Αρχική.","Για μεταφορικά που θα σου δώσουν πίσω, άνοιξε το <b>Επιστρέφεται από τη δουλειά</b>."]],
   ["Κάτι που θα πληρώσεις αργότερα",["Γράψε το έξοδο με μελλοντική ημερομηνία, ή πάτα <b>Να το πληρώσω άλλη μέρα</b>.","Φαίνεται στην Αρχική, στο «Έχεις να πληρώσεις», και δεν μετράει στα έξοδα.","Τη μέρα του σε ρωτά το καμπανάκι αν το πλήρωσες.","<b>Από το ημερολόγιο:</b> στις Ρυθμίσεις → Δουλειά, στις λέξεις, βάλε π.χ. «κούρεμα» και διάλεξε <b>Γίνεται έξοδο</b>. Τη μέρα του ραντεβού σε ρωτά πόσο πλήρωσες. Αν το μετακινήσεις ή το σβήσεις στο ημερολόγιο, ακολουθεί."]],
   ["Ενοίκιο και συνδρομές",["<b>Ρυθμίσεις → Επαναλαμβανόμενα έξοδα.</b> Βάζεις ποσό, κάθε πότε και ποια μέρα, και μπαίνει μόνο του.","Ακύρωσες τη συνδρομή και μπήκε χρέωση; Πάτα την και διάλεξε <b>Διαγραφή και διακοπή</b>."]],
   ["Δουλειά και πληρωμές",["Το <b>Ρυθμίσεις → Δουλειά</b> δείχνει έσοδα, ώρες και μέρες, συνολικά και ανά δουλειά.","<b>Τι είναι αυτά;</b> Βάρδιες που δεν αναγνωρίστηκαν. Λες μία φορά σε ποια δουλειά ανήκουν.","<b>Προσθήκη μέρας δουλειάς</b> για μεροκάματο με το χέρι.","<b>Η μέρα που δούλεψες δεν είναι έσοδο.</b> Τα μεροκάματα μαζεύονται, και μπαίνουν όλα μαζί σε κάρτα ή μετρητά όταν πεις ότι πληρώθηκες. Στο ημερολόγιο οι μέρες δουλειάς έχουν μια μωβ τελεία.","Στη σελίδα της δουλειάς ορίζεις <b>πότε πληρώνεσαι</b>, και σε ρωτά αν μπήκαν τα χρήματα. Εκεί βάζεις και <b>αλλαγή αμοιβής</b> από μια ημερομηνία, χωρίς να αλλάξουν οι παλιές μέρες.","<b>Βάρδια 1 ώρας που πληρώνεται σαν 4ωρο;</b> Στη σελίδα της δουλειάς, στο «Πληρώνονται τουλάχιστον κάποιες ώρες», βάλε τη λέξη του ημερολογίου (π.χ. transfer) και τις ώρες."]],
@@ -1592,7 +1613,7 @@ const GUIDE=[
 const GUIDE_BET=["Παρακολούθηση τζόγου",["Εμφανίζεται μόνο σε όποιον την ανοίξει από τις <b>Ρυθμίσεις</b>.","Τα πονταρίσματα γράφονται ως έξοδο στην κατηγορία «Τζόγος», και όσα πήρες πίσω ως έσοδο «Κέρδη από τζόγο».","Στο <b>Όριο, στόχος και στοιχεία</b> βάζεις όριο τον μήνα και στόχο 7, 30 ή 90 ημερών. Εκεί βλέπεις πότε και γιατί παίζεις πιο πολύ, και πόσα χάθηκαν."]];
 function guidePage(){return back(null,"Ρυθμίσεις")+`<div class="list guide">${[...GUIDE,...(GB()?[GUIDE_BET]:[])].map(([t,l],i)=>`<details ${i?"":"open"}><summary>${t}</summary><ul>${l.map(x=>`<li>${x}</li>`).join("")}</ul></details>`).join("")}</div>`}
 // -- έκδοση και ενημέρωση --
-const APP_V="2.7";
+const APP_V="2.8";
 function setGamble(on){localStorage.wt_gamble=on?"1":"0";
   if(on&&!S.categories.some(c=>c.id==="bet")){const cats=cloneCats(),i=cats.findIndex(c=>c.id==="other");cats.splice(i<0?cats.length:i,0,{id:"bet",name:"Τζόγος",color:"#f97316"});act({op:"set_categories",cats})} // χωρίς αυτή την κατηγορία δεν υπάρχει τι να παρακολουθήσει
   else render()}
@@ -1781,7 +1802,7 @@ function keepTyped(){form.amount=$("#f_amt").value;form.note=$("#f_note").value;
   form.reimb_job=$("#f_reimb").checked?$("#f_rjob").value:""}
 // προτάσεις από όσα έχεις ήδη γράψει στην ίδια κατηγορία
 let SUGG=[];
-function pastNotes(filter){const by={};S.expenses.filter(e=>e.note&&e.id!==(form&&form.id)&&filter(e)).forEach(e=>{const k=plain(e.note.trim()),x=by[k]||(by[k]={note:e.note.trim(),n:0,date:"",amount:0,cat:e.cat});
+function pastNotes(filter){const by={};S.expenses.filter(e=>e.note&&!forgot(e)&&e.id!==(form&&form.id)&&filter(e)).forEach(e=>{const k=plain(e.note.trim()),x=by[k]||(by[k]={note:e.note.trim(),n:0,date:"",amount:0,cat:e.cat});
   x.n++;if(e.date>=x.date){x.date=e.date;x.amount=e.amount;x.cat=e.cat}});return Object.values(by).sort((a,b)=>b.n-a.n||b.date.localeCompare(a.date))}
 function drawSugg(){const el=$("#sugg");if(!el)return;if(!form.cat){el.innerHTML="";return}
   const sub=rawCat(form.cat).parent,root=rootOf(form.cat),now=plain($("#f_note").value.trim());
@@ -1902,6 +1923,7 @@ function recFromForm(){keepTyped();openRec(null,{name:form.note,amount:num(form.
 // τα νέα κάθε έκδοσης, η πιο πρόσφατη πρώτη
 const NEWS_ON=false; // κλειστό προς το παρόν, οι ενημερώσεις μπαίνουν μόνες τους. Για να ξαναβγαίνει ειδοποίηση για νέα έκδοση, true
 const NEWS=[
+  {v:"2.8",t:["Έχεις λιγότερα από όσα γράφει; Άλλαξε το ποσό στο Πορτοφόλι και η διαφορά μπαίνει μόνη της στα έξοδα, στο «Άλλο»"]},
   {v:"2.7",t:["Στατιστικά: σύνοψη εξόδων ανά εβδομάδα, μήνα ή έτος, με σύγκριση με πριν και λίστα ανά κατηγορία ή μαγαζί"]},
   {v:"2.6",t:["Βάζεις από ποια μέρα ξεκίνησες να γράφεις, και τα σύνολα μετράνε από εκεί","Επενδύσεις και Στην άκρη στα Στατιστικά: δικά τους ποσά, έξω από μετρητά και κάρτα","Κατάταξη από Wood μέχρι Diamond: μαζεύεις πόντους κάθε εβδομάδα και ανεβαίνεις ή πέφτεις","Κάθε νέα κατάταξη αλλάζει χρώμα στη φλόγα και δίνει ένα πάγωμα σερί, που το κρατά αν χάσεις μια μέρα","Κάτω από το ημερολόγιο στα Έξοδα γράφει τι σημαίνει η μωβ τελεία, και η μέρα λέει σε ποια δουλειά ήσουν","Η ανασκόπηση μήνα και χρονιάς δείχνει την κατάταξή σου, πόσα έβαλες στην άκρη και σε ποιο μαγαζί έδωσες τα πιο πολλά σε κάθε κατηγορία","Πιο καθαρή φόρμα για έσοδα, έξοδα και μεταφορές, με κατηγορίες που ανοίγουν σε μία γραμμή","Κάθε μετάλλιο δείχνει πόσο κοντά είσαι, και όσα θέλουν πάνω από έναν μήνα συνεχίζουν την επόμενη 1η","31 νέα μετάλλια και ένα Platinum. Κάθε μετάλλιο δίνει πόντους, και τα Bad αφαιρούν όσο κακά είναι","Νέα καρτέλα Κατάταξη με τα μετάλλια. Η Δουλειά είναι πια πρώτη στις Ρυθμίσεις, μαζί με τις ρυθμίσεις κάθε δουλειάς","Όταν βάζεις λεφτά σε στόχο, τα κέρματα πέφτουν μέσα και η μπάρα γεμίζει. Το «Στην άκρη» έχει γουρουνάκι και οι Επενδύσεις γράφημα που ανεβαίνει","Ορόσημα στο σερί: στις 3, 7, 14, 30 μέρες και μετά, το ημερολόγιο παίρνει φωτιά"]},
   {v:"2.5",t:["Το σερί σου γιορτάζει: η φλόγα ανάβει την πρώτη φορά που γράφεις κάτι κάθε μέρα"]},
